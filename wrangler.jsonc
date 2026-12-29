@@ -1,29 +1,16 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "skillset-ai-api",
-  "main": "src/index.ts",
+  // One Worker: the game as static files, plus a small API under /api.
+  "name": "skillset-ai",
+  "main": "server/index.ts",
   "compatibility_date": "2026-04-03",
-  "compatibility_flags": ["nodejs_compat"],
-  "vars": {
-    "ACCESS_TOKEN_TTL_SECONDS": "900",
-    // Every reply is validated, so any Workers AI text model can go here.
-    "AI_TEXT_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    // Tried when the first model errors, is retired, or returns something unusable.
-    "AI_FALLBACK_MODEL": "@cf/google/gemma-4-26b-a4b-it",
-    "AUTH_RATE_LIMIT_MAX_REQUESTS": "10",
-    "CLASSES_PER_DAY_GUEST": "1",
-    "CLASSES_PER_DAY_USER": "3",
-    // Ceiling across all users together: the most AI lessons one day can cost you.
-    "CLASSES_PER_DAY_SITE": "300",
-    "FRONTEND_ORIGIN": "http://localhost:3000",
-    "RATE_LIMIT_MAX_REQUESTS": "60",
-    "RATE_LIMIT_WINDOW_SECONDS": "60",
-    "REFRESH_TOKEN_TTL_SECONDS": "2592000",
-    "ROOM_TOKEN_TTL_SECONDS": "300"
+  "assets": {
+    "directory": "./out",
+    // Static files never wake the Worker, so they cost nothing.
+    "run_worker_first": ["/api/*", "/r/*"],
+    "not_found_handling": "404-page"
   },
-  "ai": {
-    "binding": "AI"
-  },
+  "ai": { "binding": "AI" },
   "d1_databases": [
     {
       "binding": "DB",
@@ -32,25 +19,5 @@
       "migrations_dir": "d1/migrations"
     }
   ],
-  "kv_namespaces": [
-    {
-      "binding": "CACHE",
-      "id": "f6e12208448f4db7b1fb79e4786a7fab",
-      "preview_id": "01a35d9918d146ff96f44db27147fb99"
-    }
-  ],
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "ROOM_HUB",
-        "class_name": "RoomHub"
-      }
-    ]
-  },
-  "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": ["RoomHub"]
-    }
-  ]
+  "observability": { "enabled": true }
 }
