@@ -1,4 +1,6 @@
-# SkillSet AI: the idea and the plan
+# SkillSet AI: the idea
+
+How and in what order we build it is in [PLAN.md](PLAN.md).
 
 ## In one line
 
@@ -29,7 +31,7 @@ They practise these on real knowledge of the field. Theory still matters, but it
 
 ## How one mission plays
 
-The PNGs all show the same mission: **Full tables, empty till**. It takes about 20 minutes.
+The first set of PNGs shows this example: **Full tables, empty till**. The missions we launch with are about programming and are described in [PLAN.md](PLAN.md). The steps are the same.
 
 1. **Meet Rosa.** Her diner is full every night, sales are up by a third, and she lost $3,140 this month. She talks freely, but only tells you some things if you ask.
 2. **Plan.** Before any agent can start, you write what you need to find out and what would prove it.
@@ -63,52 +65,22 @@ Three rules keep it honest:
 
 **How it reaches any field:** a mission is a file with the people, the hidden truth, the documents, the gap and the scoring rules. A clinic, a newsroom or a law office is a new file and a new building, not new code. Skills that live in the hands (surgery, welding, cooking) are out of reach. Planning and deciding in those jobs are not.
 
-## First audience, first field, first money
+## Your choices
 
-These are my picks. The research report has the evidence and the alternatives.
+- **Who:** anyone. Students of any grade, graduates and working people. One question at the start sets the level.
+- **First field:** programming, because that is where the bar has moved the most.
+- **What it is for now:** a side project, launched free to see how people respond. Then a better version.
 
-- **Who first:** final-year students and new graduates trying to get a first office job. The need is sharpest in India, where close to 40% of graduates aged 15 to 25 are unemployed. That is partly a shortage of jobs, so we must never promise one.
-- **First field:** business and growth analysis. The answers are numbers, so code can check them, and it leads to many jobs.
-- **Who pays:** colleges, per student. The report suggests testing about ₹1,000. Students get the first mission free. Selling only to students is hard: 10,000 sign-ups in India might bring about 140 buyers.
-- **Cost to run:** about $0.12 to $0.17 for each 20-minute mission, using a small model for play and a stronger one for scoring. This is an estimate until we measure real sessions.
+The research report argued for a different start: graduates in India, business analysis, colleges paying. Keep it in mind for when money matters.
 
 **Closest rival:** Anthropos. It already scores people on directing AI agents, but its site says only technical staff get that. I found no game that does this for non-technical work.
 
 ## The look
 
-| Direction | What it feels like | Good for | Watch out for |
-|---|---|---|---|
-| **A. Town** | A small 3D world you want to look around | Any field is a new building. Works on phones | Must be tested on a cheap Android phone |
-| **B. Pixel studio** | A cosy night-time office you run | Lightest to load, lots of charm | Long documents are harder to read. Can look like a hobby game to a college |
-| **C. Desk** | A detective with papers and stamps | The best screen for checking work | Less of a world. Every mission is a desk |
-| **D. Comic** | A showdown with someone you must convince | Conversations | Tiring for 20 minutes. Weak for numbers |
-
-**My pick is A for the world, and C's desk whenever you open "Check the working".** A gives you the game. C is where the learning happens.
-
-The 3D models are free for commercial use (KayKit, CC0) and the fonts are open licence. The three robots are original.
-
-## Build order
-
-Each step has a reason to stop, so you don't pay for scenery around something that doesn't work.
-
-1. **Rosa's mission, playable, with real AI.** One mission, no map. The report suggests plain 2D first. I'd build it in the town style, because the scene already exists. *Stop if the small model can't play Rosa and Ledger well.*
-2. **Twenty players.** Record where they get bored, what they miss and what each session costs. *Stop if they don't want a second mission.*
-3. **Prove it teaches.** A week later, test players without AI against people who only read the same material. *Stop if players do no better.*
-4. **Ask for money.** Show five colleges the recordings and results. *Change the buyer if none will pay for a pilot.*
-5. **Six missions and the town map**, all in the first field.
-6. **Second field**, made by the mission makers and checked by an expert.
-7. **Friends:** two people share one crew and one client.
-
-From the current code we keep accounts, sessions, the AI connection, live rooms and the Cloudflare setup. The classroom screens go.
+You chose a mix: **the town (A), the pixel studio (B) and the desk (C), with some comic (D)**. The three `M` pictures in [design](design) show it. The 3D models are free for commercial use (KayKit, CC0) and the fonts are open licence. The three robots are original.
 
 ## What nobody knows yet
 
-- **Whether this carries over to a real job.** I found no study of people managing AI teammates in a simulation. Step 3 is our own test of it.
+- **Whether this carries over to a real job.** I found no study of people managing AI teammates in a simulation. We should run our own test: a week later, players without AI against people who only read the same material.
 - **Whether employers care about the portfolio.** Show it to ten hiring managers early.
 - **Most research figures here came from search summaries**, because many sites were blocked from this workspace. The report marks each one. Check them before they go in a pitch.
-
-## Decisions I need from you
-
-1. **Look:** A, B, C, D, or my mix of A and C?
-2. **First players:** students and graduates in India through colleges, or somewhere you have better contacts?
-3. **First field:** business analysis, or one you know well enough to check the missions yourself?
