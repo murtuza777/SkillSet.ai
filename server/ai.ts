@@ -55,6 +55,8 @@ const openAi: Provider = async (env, job) => {
       messages: [{ role: 'system', content: shape(job) }, { role: 'user', content: job.user }],
       response_format: { type: 'json_object' },
       max_tokens: job.maxTokens,
+      // Extra settings for this service, for example how to stop a model from thinking out loud.
+      ...(JSON.parse(env.AI_OPTIONS || '{}') as object),
     }),
     signal: AbortSignal.timeout(25_000),
   });
@@ -93,6 +95,14 @@ export const isOn = (env: Env) => env.AI_PROVIDER in PROVIDERS;
 
 export type Result<T> = { live: true; value: T } | { live: false; why: Quiet };
 
+/** One question to the chosen model, without the money rules. Only `ask` below and dev/try-model.ts use it. */
+export const complete = async <T>(env: Env, job: Job<T>) => {
+  const answer = await PROVIDERS[env.AI_PROVIDER](env, job);
+  return { ...answer, read: () => job.schema.parse(readJson(answer.text)) };
+};
+
+export const promptLength = (job: Job<unknown>) => shape(job).length + job.user.length;
+
 /**
  * The only door to an AI model. It counts the visitor, sets the money aside,
  * asks, checks the shape of the answer, and never throws: the game always has a plan B.
@@ -102,15 +112,15 @@ export const ask = async <T>(env: Env, request: Request, job: Job<T>): Promise<R
   if (!(await allow(env, request, 'ai', Number(env.AI_CALLS_PER_VISITOR)))) return { live: false, why: 'limit' };
 
   // English has about four letters to a token, other languages fewer. Setting aside too much is fine: the rest is given back.
-  const worst = priceOf(env, (shape(job).length + job.user.length) / 2, job.maxTokens);
+  const worst = priceOf(env, promptLength(job) / 2, job.maxTokens);
   const day = await reserve(env, worst);
   if (!day) return { live: false, why: 'budget' };
 
   let real = worst;
   try {
-    const answer = await PROVIDERS[env.AI_PROVIDER](env, job);
+    const answer = await complete(env, job);
     if (answer.tokensIn || answer.tokensOut) real = priceOf(env, answer.tokensIn, answer.tokensOut);
-    return { live: true, value: job.schema.parse(readJson(answer.text)) };
+    return { live: true, value: answer.read() };
   } catch (error) {
     console.error(JSON.stringify({ event: 'ai-failed', provider: env.AI_PROVIDER, model: env.AI_MODEL, error: String(error).slice(0, 300) }));
     return { live: false, why: 'error' };

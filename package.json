@@ -15,7 +15,8 @@
     "db:remote": "wrangler d1 migrations apply skillset-ai-db --remote",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server",
-    "test": "vitest run"
+    "test": "vitest run",
+    "try-model": "esbuild dev/try-model.ts --bundle --platform=node --log-level=warning --outfile=.wrangler/try-model.cjs && node .wrangler/try-model.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

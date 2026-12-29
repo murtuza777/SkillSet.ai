@@ -6,6 +6,8 @@ export interface Env {
   AI_MODEL: string;
   AI_BASE_URL?: string;
   AI_API_KEY?: string;
+  /** Extra settings as JSON, only for "openai". For example {"reasoning_effort":"low"}. */
+  AI_OPTIONS?: string;
   /** Dollars per million tokens, used to count what we spend. */
   AI_PRICE_IN: string;
   AI_PRICE_OUT: string;

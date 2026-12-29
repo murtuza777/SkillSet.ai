@@ -16,6 +16,7 @@
     "AI_PROVIDER": "off",
     "AI_MODEL": "",
     "AI_BASE_URL": "",
+    "AI_OPTIONS": "",
     // Dollars per million tokens. The daily limit is counted with these, so keep them right.
     "AI_PRICE_IN": "0.15",
     "AI_PRICE_OUT": "0.50",
