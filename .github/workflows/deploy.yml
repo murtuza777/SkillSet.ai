@@ -17,28 +17,37 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      SITE_URL: ${{ vars.SITE_URL }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://skillset-ai-web.mdmurtuzaali777.workers.dev' }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
-      - name: Are the Cloudflare secrets there?
-        id: ready
+      - name: Is the Cloudflare token there?
+        env:
+          # Only needed when the token can see more than one Cloudflare account.
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "go=yes" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Nothing was deployed. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to the repository secrets."
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Nothing was deployed. Add the secret CLOUDFLARE_API_TOKEN in Settings, Secrets and variables, Actions. Then run this job again."
+            exit 1
           fi
+          if [ -n "$ACCOUNT_ID" ]; then echo "CLOUDFLARE_ACCOUNT_ID=$ACCOUNT_ID" >> "$GITHUB_ENV"; fi
       - uses: actions/checkout@v4
-        if: steps.ready.outputs.go == 'yes'
       - uses: actions/setup-node@v4
-        if: steps.ready.outputs.go == 'yes'
         with:
           node-version: 22
           cache: npm
-      - name: Test, build, update the database, publish
-        if: steps.ready.outputs.go == 'yes'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Update the database
+        run: npm run db:remote
+      - name: Publish
+        env:
+          AZURE_API_KEY: ${{ secrets.AZURE_API_KEY }}
+          OWNER_KEY: ${{ secrets.OWNER_KEY }}
         run: |
-          npm ci
-          npm test
-          npm run deploy
+          secrets="$RUNNER_TEMP/secrets.json"
+          jq -n '{AI_API_KEY: env.AZURE_API_KEY, OWNER_KEY: env.OWNER_KEY} | with_entries(select(.value != ""))' > "$secrets"
+          npx wrangler deploy --secrets-file "$secrets"
+          rm "$secrets"
+      - name: Try the live site
+        run: bash dev/try-site.sh "$SITE_URL"
