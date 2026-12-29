@@ -1,6 +1,6 @@
 # SkillSet: what we built, how it works, and how we launch
 
-**Status: approved and built.** The first version uses one AI model on Microsoft Azure, and it goes live on Cloudflare with every push to `main`. The idea and the reasons behind it are in [IDEA.md](IDEA.md). How to run it is in the [README](../README.md).
+**Status: live at https://skillset-ai-web.mdmurtuzaali777.workers.dev with the practice crew.** The next step is to connect one AI model on Microsoft Azure. Every push to `main` goes live. The idea and the reasons behind it are in [IDEA.md](IDEA.md). How to run it is in the [README](../README.md).
 
 ## The game
 
@@ -114,7 +114,7 @@ flowchart LR
 
 | | Amount |
 |---|---|
-| Hosting | $0 on Cloudflare's free plan, unless it gets very popular. To be confirmed on the live site |
+| Hosting | $0 on Cloudflare's free plan, unless it gets very popular |
 | A play that uses ready-made choices, after the first brief | Well under a tenth of a cent |
 | A play where everything is in the player's own words | About a tenth of a cent |
 | Inventing one new job | About three hundredths of a cent |
@@ -134,7 +134,9 @@ These are estimates from our real prompts at $0.15 in and $0.50 out for a millio
 | Keyboard only, refresh in the middle, broken save, nine screen widths | Work |
 | Accessibility scan of the screens (WCAG AA) | No known problems |
 
-**Not tested yet:** a real AI model, the live site, Safari and Firefox, and real people.
+**The live site** was played from start to end on desktop and phone sizes, with the practice crew.
+
+**Not tested yet:** the real AI model, Safari and Firefox, real phones, and real people.
 
 ## Launch
 
