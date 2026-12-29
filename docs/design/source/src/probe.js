@@ -1,0 +1,6 @@
+import {THREE,make,load,stage,iso,sun,finish} from './kit.js';
+(async()=>{ const S=stage({w:1600,h:760,bg:'#dfe6e8'}); S.s.add(new THREE.HemisphereLight('#fff','#99a',1.6)); sun(S.s,{area:20}); let i=0;
+ for(const n of ['Rogue','Mage','Knight','Barbarian']){ const g=await load('character/'+n); const names=[]; g.scene.traverse(m=>{if(m.isMesh)names.push(m.name)}); console.log(n,names.join(' '),'| clips',i?'':g.animations.map(a=>a.name).join(' '),'| tex',[...new Set((()=>{const t=[];g.scene.traverse(m=>m.isMesh&&t.push(m.material.name+':'+m.material.map?.image?.width));return t})())].join(','));
+  const o=await make('character/'+n); o.traverse(m=>{ if(m.isMesh && !/Body|Head|Arm|Leg/i.test(m.name.replace(/^[^_]+_/,''))) m.visible=false; if(m.isMesh&&/hat|helmet|cape|hood/i.test(m.name)) m.visible=false; }); o.position.x=(i-1.5)*3.2; S.s.add(o); 
+  const img=g.scene.getObjectByProperty('isSkinnedMesh',true)?.material.map?.image; if(img){const c=document.createElement('canvas');c.width=c.height=180;c.getContext('2d').drawImage(img,0,0,180,180);c.style.cssText=`position:absolute;left:${i*400+20}px;top:560px`;document.body.append(c);} i++; }
+ finish(S,iso(3.4,1600,760,[0,.35,1],[0,.6,0]),{ao:0}); document.title='done'; })().catch(e=>{document.title='fail';console.log(e.stack)});

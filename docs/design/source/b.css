@@ -1,0 +1,6 @@
+body{font-family:'Jersey 15';font-size:27px;line-height:1;color:#0e1a2b}#stage{position:absolute;inset:0}
+.w{position:absolute;--b:#0e1a2b;--f:#fff;--s:#a3b3bd;background:var(--f);margin:4px;box-shadow:0 -4px 0 var(--b),0 4px 0 var(--b),-4px 0 0 var(--b),4px 0 0 var(--b),inset -4px -4px 0 var(--s);padding:14px 18px 18px}
+.w h2,.t{font-family:'Pixelify Sans';font-weight:700}
+.dk{--f:#17293f;--s:#0e1a2b;color:#fff}
+.btn{font:inherit;border:0;background:#ffc83d;color:#0e1a2b;padding:11px 18px 13px;margin:4px;box-shadow:0 -4px 0 #0e1a2b,0 4px 0 #0e1a2b,-4px 0 0 #0e1a2b,4px 0 0 #0e1a2b,inset -4px -4px 0 #f08a2c;white-space:nowrap}.btn.q{background:#d3efe0;box-shadow:0 -4px 0 #0e1a2b,0 4px 0 #0e1a2b,-4px 0 0 #0e1a2b,4px 0 0 #0e1a2b,inset -4px -4px 0 #86c5bd}
+.cells{display:flex;gap:4px}.cells i{width:16px;height:20px;background:#2f5f78}.cells i.on{background:#ffc83d;box-shadow:inset -4px -4px 0 #f08a2c}

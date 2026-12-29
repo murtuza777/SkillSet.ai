@@ -1,0 +1,36 @@
+<!doctype html><meta charset=utf8><title>done</title><link rel=stylesheet href=fonts.css>
+<style>
+:root{--cob:#1f3fe0;--yel:#ffd60a;--red:#ff3b30;--ink:#08080f}
+body{font-family:'Familjen Grotesk Variable';font-weight:700;background:var(--ink);color:var(--ink)}
+.abs{position:absolute}.pn{position:absolute;inset:0;overflow:hidden}
+.p1{clip-path:polygon(0 0,1010px 0,770px 900px,0 900px);background:var(--yel)}
+.p1:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#ff9d0a 34%,transparent 36%) 0 0/20px 20px;-webkit-mask:linear-gradient(200deg,transparent 30%,#000)}
+.p1 .ray{position:absolute;inset:-300px;background:repeating-conic-gradient(from 4deg at 47% 44%,#fff 0 3deg,transparent 3deg 14deg);opacity:.75}
+.p1 img{position:absolute;width:960px;left:-10px;top:-130px}
+.p2{clip-path:polygon(1026px 0,1600px 0,1600px 372px,927px 372px);background:#ff5a4d}
+.p2:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#c4142b 32%,transparent 34%) 0 0/16px 16px;-webkit-mask:linear-gradient(90deg,transparent 60%,#000)}
+.p2 img{position:absolute;width:430px;left:985px;top:-6px}
+.p3{clip-path:polygon(923px 388px,1600px 388px,1600px 900px,786px 900px);background:var(--cob)}
+.p3:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#0f1f8c 34%,transparent 36%) 0 0/18px 18px;-webkit-mask:linear-gradient(0deg,#000,transparent 80%)}
+.say{left:44px;bottom:40px;width:690px;background:#fff;color:var(--ink);padding:44px 40px 34px;clip-path:polygon(0 26px,300px 12px,322px 0,352px 14px,100% 0,calc(100% - 22px) 100%,16px calc(100% - 12px));font-size:36px;line-height:1.12;letter-spacing:-.01em}
+.nm{left:66px;bottom:214px;background:var(--ink);color:var(--yel);font:400 34px 'Dela Gothic One';padding:6px 22px 10px;transform:rotate(-4deg)}
+.op{position:absolute;height:92px;background:#fff;display:flex;align-items:center;gap:18px;padding:0 34px 2px 40px;font-size:27px;line-height:1.08;clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%)}
+.op.sel{background:var(--yel);height:112px;font-size:31px}.op svg{width:36px;height:36px}
+.op small{display:block;font-size:19px;font-weight:600;margin-top:4px}
+.tr{right:0;top:0;background:var(--ink);color:#fff;padding:14px 26px 18px 50px;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%);display:flex;gap:14px;align-items:center;font-size:22px}
+.hz{display:flex;gap:5px}.hz i{width:30px;height:18px;background:#3a3a4a;transform:skewX(-14deg)}.hz i.on{background:var(--yel)}
+.th{left:1328px;top:112px;width:236px;background:#fff;padding:18px 20px 20px 26px;font-size:24px;line-height:1.12;clip-path:polygon(12px 0,100% 8px,calc(100% - 10px) 100%,14px calc(100% - 8px),16px 60%,0 50%,14px 42%)}
+.ttl{left:34px;top:26px;font:400 25px 'Dela Gothic One';color:#fff;background:var(--ink);padding:8px 18px 12px;transform:rotate(-2deg)}
+</style>
+<div class="pn p1"><div class=ray></div><img src=out/d-rosa.png></div>
+<div class="pn p2"><img src=out/d-ledger.png></div>
+<div class="pn p3"></div>
+<div class="abs ttl">Tell Rosa the truth</div>
+<div class="abs tr">Rosa’s trust<span class=hz><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span></div>
+<div class="abs th">I only counted the tables. Sorry, boss.</div>
+<div class="abs say">You’re telling me my busiest nights are the ones losing me money?</div><div class="abs nm">Rosa</div>
+<div class="op sel" style="left:884px;top:432px;width:660px"><i data-i=receipt-text></i><span>Show her one burger box<small>Uses your clue: $1.00 left from a $12.00 order</small></span></div>
+<div class="op" style="left:850px;top:566px;width:640px"><i data-i=message-circle-question></i><span>Ask what she sees on a Friday night</span></div>
+<div class="op" style="left:824px;top:680px;width:620px"><i data-i=trending-up></i><span>Tell her to raise prices by 8%</span></div>
+<div class="op" style="left:798px;top:794px;width:560px;height:70px;background:var(--ink);color:#fff;font-size:24px"><i data-i=pencil></i><span>Say it in your own words</span></div>
+<script src=icons.js></script>
