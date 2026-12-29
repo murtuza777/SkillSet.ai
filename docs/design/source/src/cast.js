@@ -11,6 +11,13 @@ const BODY=['ArmLeft','ArmRight','Body','LegLeft','LegRight'];
 export const people={
   rosa:{head:'Rogue',skin:'#b9764a',hair:'#2a1a17',body:'Mage',cloth:{'0,1':'#f4f6f5','1,1':'#f4f6f5','7,1':'#dfe5e4','0,2':'#e4503a','3,0':'#e4503a','4,0':'#e4503a','5,0':'#e4503a','2,2':'#e4503a','3,2':'#7a3a2c','5,1':'#33424a','6,1':'#33424a','6,0':'#33424a'}},
   you:{head:'Mage',skin:'#8d5a3b',hair:'#1c1614',body:'Knight',cloth:null,main:'#ffc83d'},
+  omar:{head:'Knight',skin:'#a9714c',hair:'#1f1a1a',body:'Mage',cloth:{'0,1':'#3f6fd8','1,1':'#3f6fd8','7,1':'#2d52a3','0,2':'#2d52a3','2,2':'#ffc83d','3,2':'#22314a','5,1':'#22314a','6,1':'#22314a','6,0':'#22314a'}},
+  june:{head:'Mage',skin:'#f1c6a6',hair:'#b5482a',body:'Rogue',cloth:{'0,1':'#2fa58a','1,1':'#1f7a66','1,2':'#fff0c9'}},
+  theo:{head:'Barbarian',skin:'#e2ac86',hair:'#5a4032',body:'Mage',cloth:{'0,1':'#e9eef0','1,1':'#e9eef0','7,1':'#c9d5d9','0,2':'#1e4553','3,0':'#1e4553','4,0':'#1e4553','5,0':'#1e4553','2,2':'#1e4553','3,2':'#14323d','5,1':'#33424a','6,1':'#33424a','6,0':'#33424a'}},
+  mina:{head:'Rogue',skin:'#f0c9a2',hair:'#191a20',body:'Mage',cloth:{'0,1':'#f7fafa','1,1':'#f7fafa','7,1':'#dbe9e6','0,2':'#2fa58a','2,2':'#2fa58a','3,2':'#1f7a66','3,0':'#dbe9e6','4,0':'#dbe9e6','5,0':'#dbe9e6','5,1':'#24555f','6,1':'#24555f','6,0':'#24555f'}},
+  walt:{head:'Barbarian',skin:'#edc3a2',hair:'#ecebe5',body:'Rogue',cloth:{'0,1':'#7a5b3c','1,1':'#5e442b','1,2':'#d9b04a'}},
+  ines:{head:'Mage',skin:'#c98c5e',hair:'#3a2218',body:'Mage',cloth:{'0,1':'#8a5bc7','1,1':'#8a5bc7','7,1':'#6a419f','0,2':'#6a419f','2,2':'#ffd9e0','3,2':'#432a66','5,1':'#432a66','6,1':'#432a66','6,0':'#432a66'}},
+  kofi:{head:'Knight',skin:'#5f3d2a',hair:'#15110f',body:'Rogue',cloth:{'0,1':'#ff9f43','1,1':'#e07f1e','1,2':'#14323d'}},
   guest1:{head:'Knight',skin:'#f0c09a',hair:'#7c4a2a',body:'Mage',cloth:{'0,1':'#3f7f8c','1,1':'#3f7f8c','7,1':'#2f5f6a','0,2':'#2f5f6a'}},
   guest2:{head:'Rogue',skin:'#e8b48f',hair:'#d8a24a',body:'Rogue',cloth:{'0,1':'#c4553c','1,1':'#8d3426','1,2':'#f2d9a0'}},
   guest3:{head:'Barbarian',skin:'#a9714c',hair:'#e8e6e0',body:'Mage',cloth:{'0,1':'#6a7f3a','1,1':'#6a7f3a','7,1':'#55662f','0,2':'#55662f'}},

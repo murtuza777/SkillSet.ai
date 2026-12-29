@@ -1,262 +1,104 @@
-# SkillSet.ai
+# SkillSet
 
-SkillSet.ai is a Cloudflare-native collaborative learning platform. It combines structured learning-path generation, curated content discovery, peer matching, realtime chat, project rooms, and gamified progress tracking in one production-oriented stack.
+**The AI does the work. You make the calls.**
 
-`impl.md` is the single source of truth for the implementation scope. This repo now aligns to that plan with:
+A free browser game about the skills that still matter when AI can do the work: finding the real problem, briefing an AI well, catching its mistakes, deciding, and explaining it to people. You run a small software studio at night with three AI agents. They are fast, friendly and sometimes wrong. No code needed, no sign-up.
 
-- a Cloudflare Worker API built with Hono
-- a Next.js App Router frontend prepared for Cloudflare with OpenNext
-- D1, KV, R2, Vectorize, Durable Objects, Queues, and Workers AI integrations
-- custom email/password auth plus guest sessions
-- GitHub Actions for CI and deployment
+![The studio at night](docs/screens/start.webp)
 
-## Features
+| The town | Checking the work | You caught it |
+|---|---|---|
+| ![The town](docs/screens/town.webp) | ![The desk](docs/screens/desk.webp) | ![Comic scene](docs/screens/caught.webp) |
 
-- Email/password authentication with refresh-token rotation
-- Temporary guest access backed by Workers + KV
-- Profile management and skill onboarding
-- Skill discovery and content discovery flows
-- AI-generated learning paths with modules, lessons, and tasks
-- Task submission and AI feedback
-- Peer matching with accept/reject and room creation
-- Realtime rooms and chat using Durable Objects + WebSockets
-- Project creation, joining, completion, and room chat
-- Points, badges, levels, and leaderboards
-- Admin metrics, content curation, badge creation, and reindex jobs
+- **What it is and why:** [docs/IDEA.md](docs/IDEA.md)
+- **How the game works, costs, tests, launch:** [docs/PLAN.md](docs/PLAN.md)
+- **The research behind it:** [docs/reports](docs/reports)
 
-## Stack
+## Run it on your computer
 
-- Frontend: Next.js App Router, React Query, Zustand, OpenNext for Cloudflare
-- Backend: Hono on Cloudflare Workers
-- Database: Cloudflare D1
-- Cache and lightweight state: Cloudflare KV
-- File storage: Cloudflare R2
-- Embeddings and retrieval: Workers AI + Vectorize
-- Realtime: Durable Objects + WebSockets
-- Background jobs: Cloudflare Queues
-- CI/CD: GitHub Actions + Wrangler
-
-## Repository Layout
-
-```text
-SkillSet.ai/
-├─ apps/
-│  └─ web/                 # Next.js frontend for Cloudflare
-├─ src/                    # Hono Worker API
-├─ schema.sql              # D1 schema
-├─ seed.sql                # Seed data
-├─ wrangler.jsonc          # API worker config
-├─ impl.md                 # Source-of-truth implementation plan
-├─ README.md               # Contributor-facing project guide
-└─ uni.md                  # Final-year project documentation
-```
-
-## Cloudflare Services
-
-The API worker expects these resources:
-
-- `D1`: relational application data
-- `KV`: cache, rate limits, email verification, guest-session state
-- `R2`: raw content payloads and cache assets
-- `Vectorize`: content embeddings
-- `Queues`: content ingestion and gamification jobs
-- `Durable Objects`: realtime room coordination
-- `Workers AI`: generation and embeddings
-
-The frontend worker uses:
-
-- OpenNext worker bundle
-- R2 incremental cache bucket
-- Cloudflare Images binding
-
-## Authentication Model
-
-SkillSet.ai uses custom auth rather than Cloudflare Access or a third-party identity provider.
-
-- `POST /auth/register`
-- `POST /auth/login`
-- `POST /auth/refresh`
-- `POST /auth/logout`
-- `GET /auth/me`
-- `POST /auth/verify-email`
-- `POST /auth/guest`
-
-Implementation details:
-
-- access tokens are short-lived JWTs
-- refresh tokens are stored as hashed records in D1
-- verification tokens are stored in KV
-- guest users are persisted in D1 with temporary KV-backed guest-session state
-- the frontend uses same-origin Next.js API proxy routes so browser clients never need to store raw bearer tokens in local storage
-
-## Local Development
-
-### 1. Install dependencies
-
-Backend:
+You need Node 22.18 or newer.
 
 ```bash
-npm ci
+npm install
 ```
 
-Frontend:
+With a pretend AI, so every feature works without a key or a bill:
 
 ```bash
-cd apps/web
-npm ci
+npm run dev:fake
 ```
 
-### 2. Configure local variables
+Then open http://localhost:3000. `npm run dev` starts it with the practice crew instead, which is what players see when the AI is off.
 
-Backend `.dev.vars`:
+| Command | What it does |
+|---|---|
+| `npm test` | All tests: rules, puzzles, API, money limits |
+| `npm run lint` and `npm run typecheck` | Code checks |
+| `npm run preview` | Builds the real site and serves it with the pretend AI on port 8787 |
+| `npm run try-model` | Cost for each play, and how well a real model plays Quill |
+| `npm run deploy` | Builds, updates the database and puts it live |
+
+## Choosing the AI
+
+The AI is `off` until you choose one. All settings are in `wrangler.jsonc`:
+
+| Setting | Meaning |
+|---|---|
+| `AI_PROVIDER` | `off`, `workers-ai` (Cloudflare, no key), `anthropic`, or `openai` (any service with the same API: Gemini, Groq, DeepSeek, OpenRouter, OpenAI) |
+| `AI_MODEL` | The model's exact name |
+| `AI_BASE_URL` | Only for `openai`. For example `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `AI_OPTIONS` | Only for `openai`. Extra settings as JSON, for example `{"reasoning_effort":"low"}` |
+| `AI_PRICE_IN`, `AI_PRICE_OUT` | Dollars for a million tokens. The daily limit is counted with these, so keep them right |
+| `AI_DOLLARS_PER_DAY` | The most it may spend in a day (UTC). After that, the practice crew plays |
+| `AI_CALLS_PER_VISITOR`, `MISSIONS_PER_VISITOR` | Limits for one visitor in a day |
+
+The key is a secret and never goes in a file:
 
 ```bash
-Copy-Item .dev.vars.example .dev.vars
+npx wrangler secret put AI_API_KEY
 ```
 
-Required backend values:
-
-- `JWT_SECRET`
-- `YOUTUBE_API_KEY` is optional
-
-Frontend `.dev.vars`:
+Compare models before you choose. This lets a model solve all nine puzzles and invent three jobs, and our own checks decide if its code works. Put the key in your shell first, as `AI_API_KEY`:
 
 ```bash
-Copy-Item apps/web/.dev.vars.example apps/web/.dev.vars
+AI_PROVIDER=openai AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai AI_MODEL=gemini-2.5-flash-lite AI_PRICE_IN=0.10 AI_PRICE_OUT=0.40 npm run try-model
 ```
 
-Required frontend value:
+## Put it live
 
-- `SKILLSET_API_BASE_URL=http://127.0.0.1:8787`
+It is one Cloudflare Worker and one D1 database, made to fit the free plan.
 
-### 3. Prepare the database
+1. In GitHub, open Settings, Secrets and variables, Actions. Add `CLOUDFLARE_API_TOKEN` (made from Cloudflare's "Edit Cloudflare Workers" template, plus "D1: Edit") and `CLOUDFLARE_ACCOUNT_ID`.
+2. Add a variable `SITE_URL` with the address of the site, so shared links show the picture.
+3. If you use another Cloudflare account, run `npx wrangler d1 create skillset-ai-db` and put the new id in `wrangler.jsonc`.
+4. Merge to `main`. The deploy job updates the database and publishes the site. Without the two secrets it stops with a warning and changes nothing.
 
-Remote D1:
+To see your numbers, set a long random secret with `npx wrangler secret put OWNER_KEY` and ask:
 
 ```bash
-npx wrangler d1 execute skillset-ai-db --remote --file=schema.sql
-npx wrangler d1 execute skillset-ai-db --remote --file=seed.sql
+curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://YOUR-SITE/api/stats
 ```
 
-Local D1:
+## Where things are
 
-```bash
-npx wrangler d1 execute skillset-ai-db --local --file=schema.sql
-npx wrangler d1 execute skillset-ai-db --local --file=seed.sql
-```
+| Folder | What is in it |
+|---|---|
+| `game/` | The rules, puzzles, scoring and the locked box. No React, no network |
+| `game/families/` | One file for each type of problem: the client's app, causes, fixes and checks |
+| `game/skins.ts` | The people and places of our own jobs |
+| `ui/`, `app/` | The screens and styles |
+| `server/` | The API: AI switchboard, prompts, limits, results |
+| `d1/migrations/` | The database |
+| `dev/` | The pretend AI and the model comparison |
+| `test/` | Tests, with robot players |
+| `public/art/` | Ready-made pictures. Sources are in `docs/design/source` |
 
-### 4. Run the services
+**To add a job:** add people and words to `game/skins.ts`. **To add a type of problem:** add a file to `game/families/`. The tests prove it before anyone plays it.
 
-Backend API:
+## Privacy
 
-```bash
-npm run dev
-```
+The game is saved on the player's device. The server keeps anonymous results, the jobs people make, and the notes they send. No accounts, cookies or trackers. The full list is on the site under "How it works and what we keep".
 
-Frontend:
+## Licence
 
-```bash
-cd apps/web
-npm run dev
-```
-
-Open these URLs in development:
-
-- frontend: `http://localhost:3000`
-- backend: `http://127.0.0.1:8787`
-
-## Build and Validation
-
-Backend:
-
-```bash
-npm run lint
-npm run typecheck
-npx wrangler deploy --dry-run
-```
-
-Frontend:
-
-```bash
-cd apps/web
-npm run lint
-npm run typecheck
-npm run build
-```
-
-Notes:
-
-- `npm run build:cloudflare` uses `opennextjs-cloudflare build`
-- OpenNext currently behaves best on Linux/WSL; plain `next build` is the reliable validation command on Windows
-
-## Deployment
-
-### API worker
-
-Deploy the backend with environment-specific runtime vars:
-
-```bash
-npx wrangler deploy --keep-vars \
-  --var APP_BASE_URL:https://YOUR_API_URL \
-  --var FRONTEND_ORIGIN:https://YOUR_WEB_URL
-```
-
-### Frontend worker
-
-Build the OpenNext bundle and deploy the worker:
-
-```bash
-cd apps/web
-npm run build:cloudflare
-npx wrangler deploy --keep-vars --var SKILLSET_API_BASE_URL:https://YOUR_API_URL
-```
-
-### Required one-time Cloudflare setup
-
-- create and bind D1, KV, R2, Vectorize, Queues, and Durable Objects for the API worker
-- create the frontend R2 cache bucket for OpenNext
-- set `JWT_SECRET` as a Wrangler secret on the API worker
-- optionally set `YOUTUBE_API_KEY`
-
-## CI/CD
-
-Two workflows are included:
-
-- `.github/workflows/ci.yml`
-- `.github/workflows/deploy.yml`
-
-### CI workflow
-
-- installs backend and frontend dependencies
-- runs lint and typecheck on both apps
-- runs a backend dry-run bundle
-- runs a frontend production build
-
-### Deploy workflow
-
-- triggers automatically on push to `main`
-- deploys the API worker first
-- builds and deploys the frontend worker second
-
-### Required GitHub secrets
-
-- `CLOUDFLARE_API_TOKEN`
-- `CLOUDFLARE_ACCOUNT_ID`
-- `SKILLSET_API_BASE_URL`
-- `SKILLSET_WEB_BASE_URL`
-
-`SKILLSET_API_BASE_URL` and `SKILLSET_WEB_BASE_URL` are used to inject runtime URLs during deployment without hardcoding production domains into the repo.
-
-## Contributing
-
-1. Read `impl.md` before changing product behavior.
-2. Keep feature work aligned to the existing schema and route contracts.
-3. Run backend lint/typecheck and frontend lint/typecheck/build before opening a PR.
-4. Prefer changes that preserve Cloudflare-native architecture rather than introducing off-platform dependencies.
-5. Update `README.md` and `uni.md` whenever architecture, API surface, or deployment flow changes materially.
-
-## Open Source Notes
-
-- This repo is designed as a modular monolith on Cloudflare.
-- The frontend talks to the backend through Next.js proxy routes for secure cookie-based session handling.
-- If you are contributing from Windows, validate with `next build` locally and rely on Linux CI for the OpenNext adapter build.
+Apache 2.0, see [LICENSE](LICENSE). The characters and buildings are based on [KayKit](https://github.com/KayKit-Game-Assets) models (CC0). The fonts are open licence.

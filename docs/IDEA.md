@@ -1,6 +1,6 @@
 # SkillSet AI: the idea
 
-How and in what order we build it is in [PLAN.md](PLAN.md).
+How the game works today is in [PLAN.md](PLAN.md).
 
 ## In one line
 
@@ -19,19 +19,20 @@ You walk into a town full of businesses with real problems. You take a job, brie
 
 ## What players learn
 
-Five skills, the same in every field. These are the bars on the town map.
+Six skills, the same in every field. These are the bars in the town.
 
 1. **Frame it.** Turn a vague request into a clear question.
 2. **Delegate.** Decide what to hand to an agent, and brief it well.
 3. **Check.** Find what is wrong or missing in work that looks finished.
 4. **Decide.** Make a call and own it.
 5. **Explain.** Convince a real person, in plain words.
+6. **On your own.** Do one key part with no AI at all. This is how you know the skill is yours.
 
 They practise these on real knowledge of the field. Theory still matters, but it arrives as a short field card at the moment it is needed.
 
 ## How one mission plays
 
-The first set of PNGs shows this example: **Full tables, empty till**. The missions we launch with are about programming and are described in [PLAN.md](PLAN.md). The steps are the same.
+The first set of PNGs shows this example: **Full tables, empty till**. The missions in the first version are about software and are described in [PLAN.md](PLAN.md). The steps are the same.
 
 1. **Meet Rosa.** Her diner is full every night, sales are up by a third, and she lost $3,140 this month. She talks freely, but only tells you some things if you ask.
 2. **Plan.** Before any agent can start, you write what you need to find out and what would prove it.
@@ -51,11 +52,11 @@ There are no points for showing up and no leaderboard. The reward is that the to
 | **Crew**: Ledger, Scout, Quill | Real AI agents that do the tasks you give them |
 | **People**: Rosa and others | AI characters with their own mood, memory and level of trust |
 | **Coach**: Sana | Asks questions and hands over field cards. Never gives the answer |
-| **Judge** | Scores your work, and must quote the part it is scoring |
+| **The report** | Plain code, not an AI. Every mark points at something you did |
 
 | Behind the scenes | Job |
 |---|---|
-| **Mission makers** | One agent researches the field, one writes the case, one tries to break it, and test players run it. A human expert approves it before anyone plays |
+| **Mission makers** | Today the AI writes the client and the story for a problem we built, and the machine proves the job before anyone plays it. Later, for fields like medicine or law, a human expert must approve each case |
 
 Three rules keep it honest:
 
