@@ -1,13 +1,15 @@
 export interface Env {
-  AI: Ai;
   DB: D1Database;
-  /** off | workers-ai | openai | anthropic. "openai" is any service that speaks the same language. */
-  AI_PROVIDER: string;
+  /** The Azure resource, for example https://my-name.openai.azure.com */
+  AI_ENDPOINT: string;
+  /** The name of the deployment in Azure, which can differ from the name of the model. */
   AI_MODEL: string;
-  AI_BASE_URL?: string;
+  /** A secret. Never in a file. */
   AI_API_KEY?: string;
-  /** Extra settings as JSON, only for "openai". For example {"reasoning_effort":"low"}. */
+  /** Extra settings for the model as JSON. For example {"reasoning_effort":"low"}. */
   AI_OPTIONS?: string;
+  /** Only in dev and tests: answers in place of Azure. */
+  AI_FETCH?: typeof fetch;
   /** Dollars per million tokens, used to count what we spend. */
   AI_PRICE_IN: string;
   AI_PRICE_OUT: string;

@@ -41,9 +41,15 @@ const answer = (system: string, user: string): unknown => {
   return {};
 };
 
-export const fakeAi = {
-  run: async (_model: string, { messages }: Chat) => {
-    const text = JSON.stringify(answer(messages[0].content, messages[1].content));
-    return { response: `Sure! \`\`\`json\n${text}\n\`\`\``, usage: { prompt_tokens: Math.round(messages.map(({ content }) => content).join('').length / 4), completion_tokens: Math.round(text.length / 4) } };
-  },
-} as unknown as Ai;
+/** The form of an Azure answer. */
+export const azureReply = (content: string, usage?: { prompt_tokens: number; completion_tokens: number }) => Response.json({ choices: [{ message: { content }, finish_reason: 'stop' }], usage });
+
+/** Reads the request and answers in the same form as Azure. */
+export const fakeAzure: typeof fetch = async (_url, init) => {
+  const { messages } = JSON.parse(String(init?.body)) as Chat;
+  const text = JSON.stringify(answer(messages[0].content, messages[1].content));
+  return azureReply(`Sure! \`\`\`json\n${text}\n\`\`\``, {
+    prompt_tokens: Math.round(messages.map(({ content }) => content).join('').length / 4),
+    completion_tokens: Math.round(text.length / 4),
+  });
+};

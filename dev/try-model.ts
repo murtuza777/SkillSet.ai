@@ -1,21 +1,21 @@
 /**
- * Compare AI models before you pay for one: npm run try-model
+ * See how good and how expensive a model is: npm run try-model
  *
  * Without a key it only works out the cost of a play from our real prompts.
- * With AI_PROVIDER, AI_MODEL, AI_API_KEY (and AI_BASE_URL) set, the model plays Quill
+ * With AI_ENDPOINT, AI_MODEL and AI_API_KEY set, the model plays Quill
  * in all nine puzzles, and our own checks decide if its code works.
  */
 import { buildMission, FAMILIES, withFix } from '../game/mission';
 import { prove } from '../game/prove';
 import { toSkin } from '../game/skin-rules';
 import { SKINS } from '../game/skins';
-import { complete, promptLength, type Job } from '../server/ai';
+import { complete, isOn, promptLength, type Job } from '../server/ai';
 import type { Env } from '../server/env';
 import { build, listen, makeMission, talk, understandCheck } from '../server/jobs';
 import { runInNode } from '../test/node-box';
 
-const { AI_PROVIDER = '', AI_MODEL = '', AI_API_KEY, AI_BASE_URL, AI_OPTIONS, AI_PRICE_IN = '0.15', AI_PRICE_OUT = '0.50' } = process.env;
-const env = { AI_PROVIDER, AI_MODEL, AI_API_KEY, AI_BASE_URL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT } as Env;
+const { AI_ENDPOINT = '', AI_MODEL = '', AI_API_KEY, AI_OPTIONS, AI_PRICE_IN = '0.15', AI_PRICE_OUT = '0.50' } = process.env;
+const env = { AI_ENDPOINT, AI_MODEL, AI_API_KEY, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT } as Env;
 const dollars = (tokensIn: number, tokensOut: number) => (tokensIn * Number(AI_PRICE_IN) + tokensOut * Number(AI_PRICE_OUT)) / 1e6;
 const show = (value: number) => `$${value.toFixed(5)}`;
 const tokens = (job: Job<unknown>) => Math.round(promptLength(job) / 3.6);
@@ -99,5 +99,5 @@ const letItPlay = async () => {
 };
 
 guessCost();
-if (AI_PROVIDER && AI_MODEL) void letItPlay();
-else console.log('\nSet AI_PROVIDER, AI_MODEL and AI_API_KEY to let a model play.');
+if (isOn(env)) void letItPlay();
+else console.log('\nSet AI_ENDPOINT, AI_MODEL and AI_API_KEY to let a model play.');

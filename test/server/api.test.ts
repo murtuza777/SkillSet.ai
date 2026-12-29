@@ -1,13 +1,14 @@
 import { env as testEnv } from 'cloudflare:test';
 import { describe, expect, it, vi } from 'vitest';
 
-import { fakeAi } from '../../dev/fake-ai';
+import { azureReply, fakeAzure } from '../../dev/fake-ai';
 import { buildMission } from '../../game/mission';
 import { SKINS } from '../../game/skins';
+import { chatUrl } from '../../server/ai';
 import app from '../../server/index';
 import type { Env } from '../../server/env';
 
-const base = { ...(testEnv as unknown as Env), AI: fakeAi, AI_PROVIDER: 'workers-ai', AI_MODEL: 'fake', AI_DOLLARS_PER_DAY: '5' };
+const base = { ...(testEnv as unknown as Env), AI_FETCH: fakeAzure, AI_ENDPOINT: 'https://studio.openai.azure.com/', AI_MODEL: 'small-model', AI_API_KEY: 'key', AI_DOLLARS_PER_DAY: '5' };
 let visitor = 0;
 // Answers are checked field by field below.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -29,8 +30,8 @@ describe('people and crew', () => {
   it('Quill can only change files from the envelope', async () => {
     const good = await call('/api/build', { ...rosa, text: '', clues: ['log'], files: ['app.js', 'server.js'], current: {} });
     expect(Object.keys(good.data.files).sort()).toEqual(['app.js', 'server.js']);
-    const evil = { run: async () => ({ response: JSON.stringify({ say: 'ok', plain: 'ok', files: [{ name: 'server.js', code: 'x' }, { name: 'app.js', code: 'exports.make = 1' }, { name: '../../etc', code: 'x' }] }) }) } as unknown as Ai;
-    const { data } = await call('/api/build', { ...rosa, text: 'x', clues: [], files: ['app.js'], current: {} }, { AI: evil });
+    const evil = async () => azureReply(JSON.stringify({ say: 'ok', plain: 'ok', files: [{ name: 'server.js', code: 'x' }, { name: 'app.js', code: 'exports.make = 1' }, { name: '../../etc', code: 'x' }] }));
+    const { data } = await call('/api/build', { ...rosa, text: 'x', clues: [], files: ['app.js'], current: {} }, { AI_FETCH: evil });
     expect(Object.keys(data.files)).toEqual(['app.js']);
   });
 
@@ -56,8 +57,11 @@ describe('AI-made missions', () => {
 
   it('refuses bad wishes and stories that would break the code', async () => {
     expect((await call('/api/missions', { wish: 'a bomb shop' })).data).toEqual({ live: true, refused: true });
-    const evil = { run: async (_: string, { messages }: { messages: unknown[] }) => { const reply = (await fakeAi.run('x' as never, { messages } as never)) as unknown as { response: string }; return { response: reply.response.replace('"item":"court"', '"item":"x\'); fetch(1); (\'"') }; } } as unknown as Ai;
-    expect((await call('/api/missions', { wish: 'tennis' }, { AI: evil })).data).toEqual({ live: false, why: 'error' });
+    const evil: typeof fetch = async (url, init) => {
+      const { choices } = (await (await fakeAzure(url, init)).json()) as { choices: { message: { content: string } }[] };
+      return azureReply(choices[0].message.content.replace('"item":"court"', '"item":"x\'); fetch(1); (\'"'));
+    };
+    expect((await call('/api/missions', { wish: 'tennis' }, { AI_FETCH: evil })).data).toEqual({ live: false, why: 'error' });
   });
 
   it('stops after three new missions per visitor', async () => {
@@ -72,18 +76,19 @@ describe('AI-made missions', () => {
 describe('money', () => {
   it('counts the real price', async () => {
     const before = await spent();
-    const ai = { run: async () => ({ response: '{"check":"none"}', usage: { prompt_tokens: 1000, completion_tokens: 10 } }) } as unknown as Ai;
-    await call('/api/check', { ...rosa, text: 'hello' }, { AI: ai, AI_PRICE_IN: '0.15', AI_PRICE_OUT: '0.5' });
+    const ai = async () => azureReply('{"check":"none"}', { prompt_tokens: 1000, completion_tokens: 10 });
+    await call('/api/check', { ...rosa, text: 'hello' }, { AI_FETCH: ai, AI_PRICE_IN: '0.15', AI_PRICE_OUT: '0.5' });
     expect((await spent()).micros - before.micros).toBe(155);
   });
 
   it('never goes over the daily limit, even with forty players at once', async () => {
     const already = (await spent()).micros;
-    const run = vi.fn(async () => ({ response: '{"check":"none"}', usage: { prompt_tokens: 300, completion_tokens: 30 } }));
-    const limit = String((already + 1500) / 1e6);
-    const answers = await Promise.all(Array.from({ length: 40 }, () => call('/api/check', { ...rosa, text: 'hello' }, { AI: { run } as unknown as Ai, AI_DOLLARS_PER_DAY: limit, AI_PRICE_IN: '1', AI_PRICE_OUT: '1' })));
+    const run = vi.fn(async () => azureReply('{"check":"none"}', { prompt_tokens: 300, completion_tokens: 30 }));
+    const limit = String((already + 9000) / 1e6);
+    const answers = await Promise.all(Array.from({ length: 40 }, () => call('/api/check', { ...rosa, text: 'hello' }, { AI_FETCH: run, AI_DOLLARS_PER_DAY: limit, AI_PRICE_IN: '1', AI_PRICE_OUT: '1' })));
     expect(answers.some(({ data }) => data.why === 'budget')).toBe(true);
-    expect((await spent()).micros).toBeLessThanOrEqual(already + 1500);
+    expect((await spent()).micros).toBeLessThanOrEqual(already + 9000);
+    expect(run.mock.calls.length).toBeGreaterThan(0);
     expect(run.mock.calls.length).toBeLessThan(40);
   });
 
@@ -91,16 +96,32 @@ describe('money', () => {
     const answers = [];
     for (let i = 0; i < 4; i++) answers.push((await call('/api/check', { ...rosa, text: 'hello' }, { AI_CALLS_PER_VISITOR: '3' }, '10.8.8.8')).data);
     expect(answers[3]).toEqual({ live: false, why: 'limit' });
-    expect((await call('/api/check', { ...rosa, text: 'hello' }, { AI_PROVIDER: 'off' })).data).toEqual({ live: false, why: 'off' });
-    expect((await call('/api/status', undefined, { AI_PROVIDER: 'off' })).data).toEqual({ live: false, why: 'off' });
+    expect((await call('/api/check', { ...rosa, text: 'hello' }, { AI_API_KEY: '' })).data).toEqual({ live: false, why: 'off' });
+    expect((await call('/api/status', undefined, { AI_API_KEY: '' })).data).toEqual({ live: false, why: 'off' });
   });
 
   it('a broken AI never breaks the game', async () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
-    for (const run of [async () => { throw new Error('down'); }, async () => ({ response: 'I would rather not' }), async () => ({ response: '{"nope":1}' })]) {
-      expect((await call('/api/tell', { ...rosa, text: 'hello' }, { AI: { run } as unknown as Ai })).data).toEqual({ live: false, why: 'error' });
+    for (const AI_FETCH of [async () => { throw new Error('down'); }, async () => azureReply('I would rather not'), async () => azureReply('{"nope":1}'), async () => azureReply('')]) {
+      expect((await call('/api/tell', { ...rosa, text: 'hello' }, { AI_FETCH })).data).toEqual({ live: false, why: 'error' });
     }
+    const before = (await spent()).micros;
+    const busy = async () => new Response('too many requests', { status: 429 });
+    expect((await call('/api/tell', { ...rosa, text: 'hello' }, { AI_FETCH: busy })).data).toEqual({ live: false, why: 'error' });
+    expect((await spent()).micros).toBe(before);
     quiet.mockRestore();
+  });
+
+  it('asks Azure in the way Azure expects', async () => {
+    const send = vi.fn<typeof fetch>(async () => azureReply('{"check":"none"}'));
+    await call('/api/check', { ...rosa, text: 'hello' }, { AI_FETCH: send, AI_OPTIONS: '{"reasoning_effort":"low"}' });
+    const [url, init] = send.mock.calls[0];
+    expect(url).toBe('https://studio.openai.azure.com/openai/v1/chat/completions');
+    expect(init?.headers).toMatchObject({ 'api-key': 'key' });
+    expect(JSON.parse(String(init?.body))).toMatchObject({ model: 'small-model', reasoning_effort: 'low', response_format: { type: 'json_object' } });
+    const full = 'https://a.cognitiveservices.azure.com/openai/deployments/b/chat/completions?api-version=1';
+    expect(chatUrl(full)).toBe(full);
+    expect(chatUrl('https://a.services.ai.azure.com/api/projects/b')).toBe('https://a.services.ai.azure.com/openai/v1/chat/completions');
   });
 });
 
