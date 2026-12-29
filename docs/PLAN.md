@@ -1,6 +1,6 @@
 # SkillSet: what we built, how it works, and how we launch
 
-**Status: approved and built. Not live yet.** Before launch, one AI model has to be chosen and the owner has to say go. The idea and the reasons behind it are in [IDEA.md](IDEA.md). How to run it is in the [README](../README.md).
+**Status: approved and built.** The first version uses one AI model on Microsoft Azure, and it goes live on Cloudflare with every push to `main`. The idea and the reasons behind it are in [IDEA.md](IDEA.md). How to run it is in the [README](../README.md).
 
 ## The game
 
@@ -71,7 +71,7 @@ flowchart LR
     MONEY["Money and visitor limits"]
     DB[("Database: results, notes, made jobs")]
   end
-  AI["One AI model of your choice"]
+  AI["One AI model on Azure"]
   FILES --> UI
   UI --- RULES
   RULES --- SAVE
@@ -119,7 +119,7 @@ flowchart LR
 | A play where everything is in the player's own words | About a tenth of a cent |
 | Inventing one new job | About three hundredths of a cent |
 
-These are estimates from our real prompts at $0.15 in and $0.50 out for a million tokens. `npm run try-model` works them out for any price, and measures them with a real model.
+These are estimates from our real prompts at $0.15 in and $0.50 out for a million tokens. They change with the model you use on Azure. `npm run try-model` works them out for any price, and measures them with the real model.
 
 **There is no surprise bill.** The money for each question is set aside before it is asked. When the day's limit is reached, the practice crew takes over. There is also a limit for each visitor.
 
@@ -128,7 +128,7 @@ These are estimates from our real prompts at $0.15 in and $0.50 out for a millio
 | | Result |
 |---|---|
 | Rules, all nine puzzles in four different stories, robot players | 93 automatic tests |
-| API: limits, broken AI, 40 players at the same moment, private statistics | 14 automatic tests |
+| API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics | 15 automatic tests |
 | Full plays in a real browser, desktop and phone, all three levels, with and without a pretend AI | Work from start to end |
 | Hostile code in the locked box: page, storage, network, endless loops, endless memory, faked results | All blocked. Code that eats memory without end crashed the tab with the first, longer timer. With the shorter one it is stopped, but on a weak device it could still happen. A refresh brings the game back |
 | Keyboard only, refresh in the middle, broken save, nine screen widths | Work |
@@ -138,8 +138,8 @@ These are estimates from our real prompts at $0.15 in and $0.50 out for a millio
 
 ## Launch
 
-1. Choose the AI and compare models with `npm run try-model`.
-2. Go live with a low daily limit.
+1. Go live with a low daily limit ($1 a day).
+2. Connect the Azure model and measure it with `npm run try-model`.
 3. Ten friends play first. We fix what confuses them.
 4. Small Reddit and Discord communities, then Show HN and Product Hunt.
 

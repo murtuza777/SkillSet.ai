@@ -10,6 +10,8 @@ A free browser game about the skills that still matter when AI can do the work: 
 |---|---|---|
 | ![The town](docs/screens/town.webp) | ![The desk](docs/screens/desk.webp) | ![Comic scene](docs/screens/caught.webp) |
 
+**Play it:** https://skillset-ai-web.mdmurtuzaali777.workers.dev
+
 - **What it is and why:** [docs/IDEA.md](docs/IDEA.md)
 - **How the game works, costs, tests, launch:** [docs/PLAN.md](docs/PLAN.md)
 - **The research behind it:** [docs/reports](docs/reports)
@@ -35,48 +37,63 @@ Then open http://localhost:3000. `npm run dev` starts it with the practice crew 
 | `npm test` | All tests: rules, puzzles, API, money limits |
 | `npm run lint` and `npm run typecheck` | Code checks |
 | `npm run preview` | Builds the real site and serves it with the pretend AI on port 8787 |
-| `npm run try-model` | Cost for each play, and how well a real model plays Quill |
+| `npm run try-model` | Cost for each play, and how well the real model plays Quill |
 | `npm run deploy` | Builds, updates the database and puts it live |
 
-## Choosing the AI
+## The AI
 
-The AI is `off` until you choose one. All settings are in `wrangler.jsonc`:
+One model on Microsoft Azure plays Quill and the clients, and invents new jobs. Three things turn it on. If one is missing, the practice crew plays and nothing is spent.
+
+| Setting | Where | Meaning |
+|---|---|---|
+| `AI_ENDPOINT` | `wrangler.jsonc` | The address of your Azure resource, for example `https://my-name.openai.azure.com`. The long address from Azure's sample code works too |
+| `AI_MODEL` | `wrangler.jsonc` | The name of the **deployment** in Azure |
+| `AZURE_API_KEY` | GitHub secret | The key. It never goes in a file |
+
+These are optional, and also in `wrangler.jsonc`:
 
 | Setting | Meaning |
 |---|---|
-| `AI_PROVIDER` | `off`, `workers-ai` (Cloudflare, no key), `anthropic`, or `openai` (any service with the same API: Gemini, Groq, DeepSeek, OpenRouter, OpenAI) |
-| `AI_MODEL` | The model's exact name |
-| `AI_BASE_URL` | Only for `openai`. For example `https://generativelanguage.googleapis.com/v1beta/openai` |
-| `AI_OPTIONS` | Only for `openai`. Extra settings as JSON, for example `{"reasoning_effort":"low"}` |
-| `AI_PRICE_IN`, `AI_PRICE_OUT` | Dollars for a million tokens. The daily limit is counted with these, so keep them right |
+| `AI_OPTIONS` | Extra settings for the model as JSON, for example `{"reasoning_effort":"low"}`. This keeps "thinking" models fast and cheap |
+| `AI_PRICE_IN`, `AI_PRICE_OUT` | Your model's price in dollars for a million tokens. The daily limit is counted with these, so keep them right |
 | `AI_DOLLARS_PER_DAY` | The most it may spend in a day (UTC). After that, the practice crew plays |
 | `AI_CALLS_PER_VISITOR`, `MISSIONS_PER_VISITOR` | Limits for one visitor in a day |
 
-The key is a secret and never goes in a file:
+**How good is a model at this game?** This lets it solve all nine puzzles and invent three jobs. Our own checks decide if its code works, and it prints the real cost. Put the key in your shell first, as `AI_API_KEY`:
 
 ```bash
-npx wrangler secret put AI_API_KEY
+AI_ENDPOINT=https://my-name.openai.azure.com AI_MODEL=my-deployment AI_PRICE_IN=0.15 AI_PRICE_OUT=0.50 npm run try-model
 ```
 
-Compare models before you choose. This lets a model solve all nine puzzles and invent three jobs, and our own checks decide if its code works. Put the key in your shell first, as `AI_API_KEY`:
-
-```bash
-AI_PROVIDER=openai AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai AI_MODEL=gemini-2.5-flash-lite AI_PRICE_IN=0.10 AI_PRICE_OUT=0.40 npm run try-model
-```
+Without a key, `npm run try-model` works out what a play costs at any price.
 
 ## Put it live
 
-It is one Cloudflare Worker and one D1 database, made to fit the free plan.
+The game is one Cloudflare Worker (`skillset-ai-web`) and one D1 database, made to fit the free plan. **Every push to `main` tests it, builds it, updates the database, publishes it and then tries the live site.**
 
-1. In GitHub, open Settings, Secrets and variables, Actions. Add `CLOUDFLARE_API_TOKEN` (made from Cloudflare's "Edit Cloudflare Workers" template, plus "D1: Edit") and `CLOUDFLARE_ACCOUNT_ID`.
-2. Add a variable `SITE_URL` with the address of the site, so shared links show the picture.
-3. If you use another Cloudflare account, run `npx wrangler d1 create skillset-ai-db` and put the new id in `wrangler.jsonc`.
-4. Merge to `main`. The deploy job updates the database and publishes the site. Without the two secrets it stops with a warning and changes nothing.
+It needs these secrets in GitHub, under Settings, Secrets and variables, Actions:
 
-To see your numbers, set a long random secret with `npx wrangler secret put OWNER_KEY` and ask:
+| Secret | What it is |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | From [Cloudflare](https://dash.cloudflare.com/profile/api-tokens): the "Edit Cloudflare Workers" template, plus the permission "Account, D1, Edit" |
+| `AZURE_API_KEY` | The key of your Azure resource |
+| `OWNER_KEY` | Optional. A long random text that opens your numbers |
+| `CLOUDFLARE_ACCOUNT_ID` | Only if the token can see more than one account |
+
+After adding or changing a secret, open Actions, Deploy, and choose "Run workflow".
+
+You can also publish from your own computer, if Wrangler is signed in there. Set the key once with `npx wrangler secret put AI_API_KEY`, then:
 
 ```bash
-curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://YOUR-SITE/api/stats
+npm run deploy
+```
+
+**Another address or account?** Change `name` in `wrangler.jsonc`, and set the GitHub variable `SITE_URL` to the new address, so shared links show the picture. In a new account, run `npx wrangler d1 create skillset-ai-db` and put its id in `wrangler.jsonc`.
+
+**Your numbers** (starts, finishes, shares, votes and notes):
+
+```bash
+curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuzaali777.workers.dev/api/stats
 ```
 
 ## Where things are
@@ -87,9 +104,9 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://YOUR-SITE/api/stats
 | `game/families/` | One file for each type of problem: the client's app, causes, fixes and checks |
 | `game/skins.ts` | The people and places of our own jobs |
 | `ui/`, `app/` | The screens and styles |
-| `server/` | The API: AI switchboard, prompts, limits, results |
+| `server/` | The API: Azure model, prompts, limits, results |
 | `d1/migrations/` | The database |
-| `dev/` | The pretend AI and the model comparison |
+| `dev/` | The pretend AI, the model test and the live-site test |
 | `test/` | Tests, with robot players |
 | `public/art/` | Ready-made pictures. Sources are in `docs/design/source` |
 
@@ -97,7 +114,7 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://YOUR-SITE/api/stats
 
 ## Privacy
 
-The game is saved on the player's device. The server keeps anonymous results, the jobs people make, and the notes they send. No accounts, cookies or trackers. The full list is on the site under "How it works and what we keep".
+The game is saved on the player's device. The server keeps anonymous results, the jobs people make, and the notes they send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. The full list is on the site under "How it works and what we keep".
 
 ## Licence
 
