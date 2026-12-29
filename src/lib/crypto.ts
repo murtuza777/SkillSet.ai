@@ -22,6 +22,7 @@ const toBase64Url = (bytes: Uint8Array) =>
 export const randomId = () => crypto.randomUUID();
 export const isoNow = () => new Date().toISOString();
 export const addSeconds = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
+export const secondsAgo = (seconds: number) => addSeconds(-seconds);
 
 export const randomToken = (bytes = 32) => {
   const value = new Uint8Array(bytes);
@@ -54,43 +55,4 @@ export const verifyPassword = async (password: string, hash: string) => {
     password,
     hash,
   });
-};
-
-export const safeJsonParse = <T>(value: string | null | undefined, fallback: T): T => {
-  if (!value) {
-    return fallback;
-  }
-
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return fallback;
-  }
-};
-
-export const chunkText = (value: string, chunkSize = 1200) => {
-  const normalized = value.replace(/\s+/g, ' ').trim();
-
-  if (!normalized) {
-    return [];
-  }
-
-  const chunks: string[] = [];
-
-  for (let index = 0; index < normalized.length; index += chunkSize) {
-    chunks.push(normalized.slice(index, index + chunkSize));
-  }
-
-  return chunks;
-};
-
-export const stripHtml = (html: string) => {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
 };

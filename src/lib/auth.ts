@@ -45,16 +45,11 @@ export const verifyAccessToken = async (env: AppBindings, token: string) => {
 
 export const signRoomToken = async (
   env: AppBindings,
-  payload: { roomId: string; user: AuthUser },
+  payload: { roomId: string; userId: string },
 ) => {
-  return new SignJWT({
-    roomId: payload.roomId,
-    email: payload.user.email,
-    role: payload.user.role,
-    type: 'room',
-  })
+  return new SignJWT({ roomId: payload.roomId, type: 'room' })
     .setProtectedHeader({ alg: 'HS256' })
-    .setSubject(payload.user.id)
+    .setSubject(payload.userId)
     .setIssuedAt()
     .setExpirationTime(`${getRoomTtl(env)}s`)
     .setAudience('skillset-room')
@@ -73,7 +68,5 @@ export const verifyRoomToken = async (env: AppBindings, token: string) => {
   return {
     userId: verification.payload.sub as string,
     roomId: verification.payload.roomId as string,
-    email: verification.payload.email as string,
-    role: verification.payload.role as AuthUser['role'],
   };
 };

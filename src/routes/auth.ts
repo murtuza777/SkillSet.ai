@@ -1,18 +1,17 @@
+import { zValidator } from '@hono/zod-validator';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { Hono } from 'hono';
-import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 
 import { signAccessToken } from '../lib/auth';
-import { hashValue } from '../lib/crypto';
-import { jsonError, jsonSuccess } from '../lib/http';
+import { jsonError, jsonSuccess, parseInteger } from '../lib/http';
 import { requireCurrentUser } from '../lib/session';
 import { rateLimit, requireAuth } from '../middleware/auth';
 import {
-  createEmailVerificationToken,
   createGuestUser,
   createRefreshSession,
   createUser,
+  findSessionUserId,
   findUserByEmail,
   findUserById,
   getUserWithProfile,
@@ -20,169 +19,103 @@ import {
   mapUserRowToAuthUser,
   revokeRefreshToken,
   rotateRefreshSession,
+  upgradeGuest,
   validateUserPassword,
-  verifyEmailToken,
+  type UserRow,
 } from '../services/auth-service';
-import type { AppBindings, AppVariables } from '../types';
+import type { AppBindings, AppContext, AppEnv } from '../types';
 
-const app = new Hono<{
-  Bindings: AppBindings;
-  Variables: AppVariables;
-}>();
+const app = new Hono<AppEnv>();
 
 const registerSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-  displayName: z.string().min(2),
-  timezone: z.string().optional(),
-  language: z.string().optional(),
-  experienceLevel: z.string().optional(),
-  weeklyHours: z.number().int().positive().max(80).optional(),
+  email: z.email().max(254),
+  password: z.string().min(8).max(200),
+  displayName: z.string().trim().min(2).max(40),
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-});
-
-const verifyEmailSchema = z.object({
-  email: z.string().email(),
-  token: z.string().min(16),
+  email: z.email().max(254),
+  password: z.string().min(8).max(200),
 });
 
 const refreshCookieName = 'skillset_refresh';
+const GUEST_TTL_SECONDS = 7 * 24 * 60 * 60;
 
-const setRefreshCookie = (
-  c: typeof app extends Hono<infer T> ? import('hono').Context<T> : never,
-  token: string,
-  ttlSeconds: number,
-) => {
-  setCookie(c, refreshCookieName, token, {
+const refreshTtl = (env: AppBindings) => parseInteger(env.REFRESH_TOKEN_TTL_SECONDS, 2592000);
+const authLimit = (env: AppBindings) => parseInteger(env.AUTH_RATE_LIMIT_MAX_REQUESTS, 10);
+
+const requestOrigin = (c: AppContext) => ({
+  ipAddress: c.req.header('CF-Connecting-IP') ?? null,
+  userAgent: c.req.header('user-agent') ?? null,
+});
+
+const respondWithSession = async (c: AppContext, user: UserRow, refreshToken: string, status = 200) => {
+  const isHttps = c.req.url.startsWith('https://');
+  const ttlSeconds = refreshTtl(c.env);
+  const authUser = mapUserRowToAuthUser(user);
+
+  setCookie(c, refreshCookieName, refreshToken, {
     httpOnly: true,
-    sameSite: c.req.url.startsWith('https://') ? 'None' : 'Lax',
-    secure: c.req.url.startsWith('https://'),
+    sameSite: isHttps ? 'None' : 'Lax',
+    secure: isHttps,
     path: '/',
     maxAge: ttlSeconds,
   });
+
+  return jsonSuccess(
+    c,
+    {
+      accessToken: await signAccessToken(c.env, authUser),
+      refreshToken,
+      refreshTokenTtlSeconds: ttlSeconds,
+      user: authUser,
+    },
+    status,
+  );
 };
 
-app.post(
-  '/register',
-  rateLimit('auth-register', (env) => Number.parseInt(env.AUTH_RATE_LIMIT_MAX_REQUESTS, 10) || 10),
-  zValidator('json', registerSchema),
-  async (c) => {
-    const payload = c.req.valid('json');
-    const existingUser = await findUserByEmail(c.env.DB, payload.email);
+const startSession = async (c: AppContext, user: UserRow, status = 200) => {
+  const session = await createRefreshSession(c.env.DB, {
+    userId: user.id,
+    ttlSeconds: refreshTtl(c.env),
+    ...requestOrigin(c),
+  });
 
-    if (existingUser) {
-      return jsonError(c, 409, 'Email is already registered');
-    }
+  return respondWithSession(c, user, session.plainToken, status);
+};
 
-    const user = await createUser(c.env.DB, payload);
+app.post('/register', rateLimit('auth-register', authLimit), zValidator('json', registerSchema), async (c) => {
+  const payload = c.req.valid('json');
 
-    if (!user) {
-      return jsonError(c, 500, 'Unable to create user');
-    }
+  if (await findUserByEmail(c.env.DB, payload.email)) {
+    return jsonError(c, 409, 'Email is already registered');
+  }
 
-    const verificationToken = await createEmailVerificationToken(c.env, user.id, user.email);
+  // A guest who signs up keeps the classes they already attended.
+  const currentToken = getCookie(c, refreshCookieName);
+  const currentUserId = currentToken ? await findSessionUserId(c.env.DB, currentToken) : null;
+  const user =
+    (currentUserId ? await upgradeGuest(c.env.DB, currentUserId, payload) : null) ??
+    (await createUser(c.env.DB, payload));
 
-    const authUser = mapUserRowToAuthUser(user);
-    const accessToken = await signAccessToken(c.env, authUser);
-    const refreshTtl = Number.parseInt(c.env.REFRESH_TOKEN_TTL_SECONDS, 10) || 2592000;
-    const refreshSession = await createRefreshSession(c.env.DB, {
-      userId: user.id,
-      ttlSeconds: refreshTtl,
-      ipAddress: c.req.header('CF-Connecting-IP') ?? null,
-      userAgent: c.req.header('user-agent') ?? null,
-    });
+  return user ? startSession(c, user, 201) : jsonError(c, 500, 'Unable to create user');
+});
 
-    setRefreshCookie(c, refreshSession.plainToken, refreshTtl);
+app.post('/login', rateLimit('auth-login', authLimit), zValidator('json', loginSchema), async (c) => {
+  const payload = c.req.valid('json');
+  const user = await findUserByEmail(c.env.DB, payload.email);
 
-    return jsonSuccess(
-      c,
-      {
-        accessToken,
-        refreshToken: refreshSession.plainToken,
-        refreshTokenTtlSeconds: refreshTtl,
-        user: authUser,
-        verificationToken,
-      },
-      201,
-    );
-  },
-);
+  if (!user || !(await validateUserPassword(user, payload.password))) {
+    return jsonError(c, 401, 'Invalid email or password');
+  }
 
-app.post(
-  '/login',
-  rateLimit('auth-login', (env) => Number.parseInt(env.AUTH_RATE_LIMIT_MAX_REQUESTS, 10) || 10),
-  zValidator('json', loginSchema),
-  async (c) => {
-    const payload = c.req.valid('json');
-    const user = await findUserByEmail(c.env.DB, payload.email);
+  return startSession(c, user);
+});
 
-    if (!user) {
-      return jsonError(c, 401, 'Invalid email or password');
-    }
-
-    const isValidPassword = await validateUserPassword(user, payload.password);
-
-    if (!isValidPassword) {
-      return jsonError(c, 401, 'Invalid email or password');
-    }
-
-    const authUser = mapUserRowToAuthUser(user);
-    const accessToken = await signAccessToken(c.env, authUser);
-    const refreshTtl = Number.parseInt(c.env.REFRESH_TOKEN_TTL_SECONDS, 10) || 2592000;
-    const refreshSession = await createRefreshSession(c.env.DB, {
-      userId: user.id,
-      ttlSeconds: refreshTtl,
-      ipAddress: c.req.header('CF-Connecting-IP') ?? null,
-      userAgent: c.req.header('user-agent') ?? null,
-    });
-
-    setRefreshCookie(c, refreshSession.plainToken, refreshTtl);
-
-    return jsonSuccess(c, {
-      accessToken,
-      refreshToken: refreshSession.plainToken,
-      refreshTokenTtlSeconds: refreshTtl,
-      user: authUser,
-    });
-  },
-);
-
-app.post(
-  '/guest',
-  rateLimit('auth-guest', (env) => Number.parseInt(env.AUTH_RATE_LIMIT_MAX_REQUESTS, 10) || 10),
-  async (c) => {
-    const refreshTtl = Number.parseInt(c.env.REFRESH_TOKEN_TTL_SECONDS, 10) || 2592000;
-    const guest = await createGuestUser(c.env, c.env.DB, {
-      ttlSeconds: Math.min(refreshTtl, 7 * 24 * 60 * 60),
-    });
-
-    if (!guest) {
-      return jsonError(c, 500, 'Unable to create guest session');
-    }
-
-    const authUser = mapUserRowToAuthUser(guest);
-    const accessToken = await signAccessToken(c.env, authUser);
-    const refreshSession = await createRefreshSession(c.env.DB, {
-      userId: guest.id,
-      ttlSeconds: refreshTtl,
-      ipAddress: c.req.header('CF-Connecting-IP') ?? null,
-      userAgent: c.req.header('user-agent') ?? null,
-    });
-
-    setRefreshCookie(c, refreshSession.plainToken, refreshTtl);
-
-    return jsonSuccess(c, {
-      accessToken,
-      refreshToken: refreshSession.plainToken,
-      refreshTokenTtlSeconds: refreshTtl,
-      user: authUser,
-    });
-  },
-);
+app.post('/guest', rateLimit('auth-guest', authLimit), async (c) => {
+  const guest = await createGuestUser(c.env, c.env.DB, { ttlSeconds: GUEST_TTL_SECONDS });
+  return guest ? startSession(c, guest) : jsonError(c, 500, 'Unable to create guest session');
+});
 
 app.post('/refresh', async (c) => {
   const refreshToken = getCookie(c, refreshCookieName);
@@ -191,83 +124,35 @@ app.post('/refresh', async (c) => {
     return jsonError(c, 401, 'Refresh token missing');
   }
 
-  const refreshTtl = Number.parseInt(c.env.REFRESH_TOKEN_TTL_SECONDS, 10) || 2592000;
   const session = await rotateRefreshSession(c.env.DB, {
     plainToken: refreshToken,
-    ttlSeconds: refreshTtl,
-    ipAddress: c.req.header('CF-Connecting-IP') ?? null,
-    userAgent: c.req.header('user-agent') ?? null,
+    ttlSeconds: refreshTtl(c.env),
+    ...requestOrigin(c),
   });
+  const user = session ? await findUserById(c.env.DB, session.userId) : null;
 
-  if (!session) {
+  if (!session || !user || (user.status === 'guest' && !(await isGuestSessionValid(c.env, user.id)))) {
     deleteCookie(c, refreshCookieName, { path: '/' });
-    return jsonError(c, 401, 'Invalid refresh token');
+    return jsonError(c, 401, 'Session expired');
   }
 
-  const user = await findUserById(c.env.DB, session.userId);
-
-  if (!user) {
-    deleteCookie(c, refreshCookieName, { path: '/' });
-    return jsonError(c, 401, 'Refresh token user no longer exists');
-  }
-
-  if (user.status === 'guest' && !(await isGuestSessionValid(c.env, user.id))) {
-    deleteCookie(c, refreshCookieName, { path: '/' });
-    return jsonError(c, 401, 'Guest session expired');
-  }
-
-  const accessToken = await signAccessToken(c.env, mapUserRowToAuthUser(user));
-  setRefreshCookie(c, session.plainToken, refreshTtl);
-
-  return jsonSuccess(c, {
-    accessToken,
-    refreshToken: session.plainToken,
-    refreshTokenTtlSeconds: refreshTtl,
-    user: mapUserRowToAuthUser(user),
-  });
+  return respondWithSession(c, user, session.plainToken);
 });
 
 app.post('/logout', async (c) => {
   const refreshToken = getCookie(c, refreshCookieName);
 
   if (refreshToken) {
-    const tokenHash = await hashValue(refreshToken);
-    await revokeRefreshToken(c.env.DB, tokenHash);
+    await revokeRefreshToken(c.env.DB, refreshToken);
   }
 
   deleteCookie(c, refreshCookieName, { path: '/' });
-
-  return jsonSuccess(c, {
-    loggedOut: true,
-  });
+  return jsonSuccess(c, { loggedOut: true });
 });
 
 app.get('/me', requireAuth, async (c) => {
-  const authUser = requireCurrentUser(c);
-  const user = await getUserWithProfile(c.env.DB, authUser.id);
-
-  if (!user) {
-    return jsonError(c, 404, 'User not found');
-  }
-
-  return jsonSuccess(c, user);
+  const user = await getUserWithProfile(c.env.DB, requireCurrentUser(c).id);
+  return user ? jsonSuccess(c, user) : jsonError(c, 401, 'User not found');
 });
-
-app.post(
-  '/verify-email',
-  zValidator('json', verifyEmailSchema),
-  async (c) => {
-    const payload = c.req.valid('json');
-    const verified = await verifyEmailToken(c.env, c.env.DB, payload);
-
-    if (!verified) {
-      return jsonError(c, 400, 'Invalid verification token');
-    }
-
-    return jsonSuccess(c, {
-      verified: true,
-    });
-  },
-);
 
 export default app;

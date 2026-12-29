@@ -1,97 +1,123 @@
+import { z } from 'zod';
+
 import type { AppBindings } from '../types';
 
-const extractText = (response: unknown): string => {
-  if (!response || typeof response !== 'object') {
-    return '';
+export interface Prompt {
+  system: string;
+  user: string;
+  maxTokens: number;
+}
+
+export class AiUnavailableError extends Error {
+  constructor(cause: unknown) {
+    super('The AI did not return a usable reply', { cause });
+    this.name = 'AiUnavailableError';
+  }
+}
+
+/**
+ * Workers AI models answer in different shapes: `{ response: "text" }`,
+ * `{ response: {...} }` when a model parses its own JSON, or the OpenAI-style
+ * `{ choices: [{ message: { content } }] }`.
+ */
+const readContent = (output: unknown): unknown => {
+  if (!output || typeof output !== 'object') {
+    return output;
   }
 
-  if ('response' in response && typeof response.response === 'string') {
-    return response.response;
+  if ('response' in output && output.response) {
+    return output.response;
   }
 
-  if ('result' in response && typeof response.result === 'object' && response.result) {
-    const result = response.result as Record<string, unknown>;
-    if (typeof result.response === 'string') {
-      return result.response;
+  if ('choices' in output && Array.isArray(output.choices)) {
+    return (output.choices[0] as { message?: { content?: unknown } } | undefined)?.message?.content;
+  }
+
+  return null;
+};
+
+/** Models without a JSON mode like to wrap their JSON in prose or code fences. */
+const toJson = (content: unknown): unknown => {
+  if (typeof content !== 'string') {
+    return content;
+  }
+
+  const start = content.indexOf('{');
+  const end = content.lastIndexOf('}');
+
+  if (start === -1 || end <= start) {
+    throw new Error('No JSON object in the reply');
+  }
+
+  return JSON.parse(content.slice(start, end + 1));
+};
+
+const run = (env: AppBindings, model: string, prompt: Prompt, extra: Record<string, unknown> = {}) =>
+  env.AI.run(
+    model as never,
+    {
+      messages: [
+        { role: 'system', content: prompt.system },
+        { role: 'user', content: prompt.user },
+      ],
+      max_tokens: prompt.maxTokens,
+      temperature: 0.7,
+      ...extra,
+    } as never,
+  ) as Promise<unknown>;
+
+/** Runs the main model, then the fallback, and returns the first reply that `accept` can read. */
+const firstUsableReply = async <T>(
+  attempts: Array<() => Promise<unknown>>,
+  accept: (output: unknown) => T,
+): Promise<T> => {
+  let lastError: unknown;
+
+  for (const attempt of attempts) {
+    try {
+      return accept(await attempt());
+    } catch (error) {
+      console.warn('AI attempt failed', error);
+      lastError = error;
     }
   }
 
-  if ('text' in response && typeof response.text === 'string') {
-    return response.text;
-  }
-
-  return '';
+  throw new AiUnavailableError(lastError);
 };
 
-export const generateJsonWithAi = async <T>(
+export const generateJson = async <Schema extends z.ZodType>(
   env: AppBindings,
-  payload: {
-    systemPrompt: string;
-    userPrompt: string;
-  },
-) => {
-  const response = (await env.AI.run(env.AI_TEXT_MODEL as never, {
-    messages: [
-      {
-        role: 'system',
-        content: payload.systemPrompt,
-      },
-      {
-        role: 'user',
-        content: payload.userPrompt,
-      },
+  schema: Schema,
+  prompt: Prompt,
+): Promise<z.output<Schema>> => {
+  const jsonSchema = z.toJSONSchema(schema, { io: 'input' });
+  const spelledOut = {
+    ...prompt,
+    system: `${prompt.system}\n\nReply with one JSON object and nothing else. It must match this JSON schema:\n${JSON.stringify(jsonSchema)}`,
+  };
+
+  return firstUsableReply(
+    [
+      () =>
+        run(env, env.AI_TEXT_MODEL, spelledOut, {
+          response_format: { type: 'json_schema', json_schema: jsonSchema },
+        }),
+      () => run(env, env.AI_FALLBACK_MODEL, spelledOut),
     ],
-    response_format: {
-      type: 'json_object',
-    },
-  } as never)) as unknown;
-
-  const text = extractText(response);
-
-  if (!text) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    return null;
-  }
+    (output) => schema.parse(toJson(readContent(output))),
+  );
 };
 
-export const embedTexts = async (env: AppBindings, texts: string[]) => {
-  const response = (await env.AI.run(env.AI_EMBEDDING_MODEL as never, {
-    text: texts,
-  } as never)) as unknown;
+export const generateText = async (env: AppBindings, prompt: Prompt): Promise<string> =>
+  firstUsableReply(
+    [() => run(env, env.AI_TEXT_MODEL, prompt), () => run(env, env.AI_FALLBACK_MODEL, prompt)],
+    (output) => {
+      const content = readContent(output);
 
-  if (!response || typeof response !== 'object') {
-    return [];
-  }
-
-  if ('data' in response && Array.isArray(response.data)) {
-    return response.data.map((item) => {
-      if (item && typeof item === 'object' && 'embedding' in item && Array.isArray(item.embedding)) {
-        return item.embedding as number[];
+      if (typeof content !== 'string' || !content.trim()) {
+        throw new Error('Empty reply');
       }
-      return [];
-    });
-  }
 
-  if ('shape' in response && 'data' in response && Array.isArray(response.data)) {
-    const data = response.data as number[];
-    const shape = Array.isArray((response as { shape?: unknown }).shape)
-      ? ((response as { shape: number[] }).shape as number[])
-      : [];
-    const width = shape[1] ?? 0;
-    if (!width) {
-      return [];
-    }
-    const vectors: number[][] = [];
-    for (let index = 0; index < data.length; index += width) {
-      vectors.push(data.slice(index, index + width));
-    }
-    return vectors;
-  }
-
-  return [];
-};
+      return content.trim();
+    },
+  );

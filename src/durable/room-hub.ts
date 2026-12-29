@@ -1,166 +1,77 @@
 import { DurableObject } from 'cloudflare:workers';
+import { z } from 'zod';
 
 import { verifyRoomToken } from '../lib/auth';
-import { createMessage } from '../services/chat-service';
 import type { AppBindings } from '../types';
 
-interface RoomEvent {
-  type: string;
-  payload: unknown;
-}
+/** What people in the same class may send each other. */
+const eventSchema = z.object({
+  type: z.enum(['hand', 'reaction', 'note', 'progress']),
+  payload: z.record(z.string(), z.unknown()).default({}),
+});
 
+/**
+ * One realtime room per class: who is here, and what they just did.
+ * Classes are solo with AI classmates for now; this is the piece that lets
+ * friends take a seat in the same class later.
+ */
 export class RoomHub extends DurableObject<AppBindings> {
-  constructor(ctx: DurableObjectState, env: AppBindings) {
-    super(ctx, env);
-  }
-
   async fetch(request: Request): Promise<Response> {
-    const url = new URL(request.url);
-    const roomsMatch = url.pathname.match(/\/rooms\/([^/]+)/);
-    const pathRoomId = roomsMatch?.[1] ?? null;
-
-    if (request.method === 'POST' && url.pathname.includes('/broadcast')) {
-      const event = (await request.json()) as RoomEvent;
-      this.broadcast(event);
-      return new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }
-
-    if (!pathRoomId) {
-      return new Response('Room id is required', { status: 400 });
-    }
-
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected websocket upgrade', { status: 426 });
     }
 
-    const token = url.searchParams.get('token');
+    const url = new URL(request.url);
+    const classId = url.pathname.split('/').pop();
+    const pass = await verifyRoomToken(this.env, url.searchParams.get('token') ?? '').catch(() => null);
 
-    if (!token) {
-      return new Response('Missing room token', { status: 401 });
-    }
-
-    let roomToken: Awaited<ReturnType<typeof verifyRoomToken>>;
-
-    try {
-      roomToken = await verifyRoomToken(this.env, token);
-    } catch {
+    if (!pass || pass.roomId !== classId) {
       return new Response('Invalid room token', { status: 401 });
     }
 
-    if (roomToken.roomId !== pathRoomId) {
-      return new Response('Room token does not match requested room', { status: 403 });
-    }
-
-    const pair = new WebSocketPair();
-    const client = pair[0];
-    const server = pair[1];
-
-    server.serializeAttachment({
-      roomId: pathRoomId,
-      userId: roomToken.userId,
-      email: roomToken.email,
-      role: roomToken.role,
-    });
-
+    const { 0: client, 1: server } = new WebSocketPair();
+    server.serializeAttachment({ userId: pass.userId });
     this.ctx.acceptWebSocket(server);
-    this.broadcast({
-      type: 'presence.update',
-      payload: {
-        roomId: pathRoomId,
-        userId: roomToken.userId,
-        status: 'online',
-      },
-    });
+    this.broadcast({ type: 'joined', userId: pass.userId });
 
-    return new Response(null, {
-      status: 101,
-      webSocket: client,
-    });
+    return new Response(null, { status: 101, webSocket: client });
   }
 
-  async webSocketMessage(webSocket: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    const attachment = webSocket.deserializeAttachment() as {
-      roomId: string;
-      userId: string;
-    };
+  webSocketMessage(socket: WebSocket, message: string | ArrayBuffer): void {
+    let input: unknown;
 
-    const event =
-      typeof message === 'string'
-        ? (JSON.parse(message) as RoomEvent)
-        : (JSON.parse(new TextDecoder().decode(message)) as RoomEvent);
-
-    if (event.type === 'message.send') {
-      const payload = event.payload as {
-        messageType?: string;
-        body: string;
-        attachments?: unknown;
-        replyToMessageId?: string | null;
-      };
-
-      const storedMessage = await createMessage(this.env.DB, {
-        roomId: attachment.roomId,
-        senderId: attachment.userId,
-        messageType: payload.messageType,
-        body: payload.body,
-        attachments: payload.attachments,
-        replyToMessageId: payload.replyToMessageId,
-      });
-
-      this.broadcast({
-        type: 'message.received',
-        payload: storedMessage,
-      });
-
+    try {
+      input = JSON.parse(typeof message === 'string' ? message : new TextDecoder().decode(message));
+    } catch {
       return;
     }
 
-    if (
-      event.type === 'typing.start' ||
-      event.type === 'typing.stop' ||
-      event.type === 'presence.update' ||
-      event.type === 'task.progress' ||
-      event.type === 'project.event'
-    ) {
-      this.broadcast({
-        type: event.type,
-        payload: {
-          ...(event.payload as Record<string, unknown>),
-          userId: attachment.userId,
-          roomId: attachment.roomId,
-        },
-      });
+    const event = eventSchema.safeParse(input);
+
+    if (event.success) {
+      this.broadcast({ ...event.data, userId: this.userOf(socket) });
     }
   }
 
-  webSocketClose(webSocket: WebSocket): void {
-    const attachment = webSocket.deserializeAttachment() as {
-      roomId: string;
-      userId: string;
-    };
-
-    this.broadcast({
-      type: 'presence.update',
-      payload: {
-        roomId: attachment.roomId,
-        userId: attachment.userId,
-        status: 'offline',
-      },
-    });
+  webSocketClose(socket: WebSocket): void {
+    this.broadcast({ type: 'left', userId: this.userOf(socket) }, socket);
   }
 
-  webSocketError(webSocket: WebSocket): void {
-    this.webSocketClose(webSocket);
+  webSocketError(socket: WebSocket): void {
+    this.webSocketClose(socket);
   }
 
-  private broadcast(event: RoomEvent) {
+  private userOf(socket: WebSocket) {
+    return (socket.deserializeAttachment() as { userId: string }).userId;
+  }
+
+  private broadcast(event: Record<string, unknown>, except?: WebSocket) {
     const encoded = JSON.stringify(event);
+
     for (const socket of this.ctx.getWebSockets()) {
-      socket.send(encoded);
+      if (socket !== except && socket.readyState === WebSocket.OPEN) {
+        socket.send(encoded);
+      }
     }
   }
 }

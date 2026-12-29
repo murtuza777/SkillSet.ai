@@ -1,28 +1,45 @@
-import { allRows, firstRow, runStatement } from '../db/client';
-import { addSeconds, hashPassword, hashValue, isoNow, randomId, randomToken, verifyPassword } from '../lib/crypto';
+import { firstRow, runStatement } from '../db/client';
+import {
+  addSeconds,
+  hashPassword,
+  hashValue,
+  isoNow,
+  randomId,
+  randomToken,
+  secondsAgo,
+  verifyPassword,
+} from '../lib/crypto';
 import type { AppBindings, AuthUser } from '../types';
 
-interface UserRow {
+/**
+ * A page that fires several requests with an expired access token refreshes several
+ * times with the same refresh token. A just-rotated token stays usable this long, so
+ * the slower requests do not sign the user out.
+ */
+const ROTATION_GRACE_SECONDS = 30;
+
+export interface UserRow {
   id: string;
   email: string;
   password_hash: string;
   role: AuthUser['role'];
   status: string;
   email_verified_at: string | null;
-  created_at: string;
-  updated_at: string;
 }
 
-interface ProfileRow {
-  user_id: string;
-  display_name: string;
-  bio: string | null;
-  avatar_url: string | null;
-  timezone: string | null;
-  language: string | null;
-  experience_level: string | null;
-  weekly_hours: number | null;
+interface NewUser {
+  email: string;
+  password: string;
+  displayName: string;
 }
+
+interface SessionInput {
+  ttlSeconds: number;
+  ipAddress: string | null;
+  userAgent: string | null;
+}
+
+const USER_COLUMNS = 'id, email, password_hash, role, status, email_verified_at';
 
 export const mapUserRowToAuthUser = (user: UserRow): AuthUser => ({
   id: user.id,
@@ -32,46 +49,16 @@ export const mapUserRowToAuthUser = (user: UserRow): AuthUser => ({
   emailVerifiedAt: user.email_verified_at,
 });
 
-export const findUserByEmail = async (db: D1Database, email: string) =>
-  firstRow<UserRow>(
-    db,
-    `SELECT id, email, password_hash, role, status, email_verified_at, created_at, updated_at
-     FROM users
-     WHERE email = ?
-     LIMIT 1`,
-    [email],
-  );
+export const findUserByEmail = (db: D1Database, email: string) =>
+  firstRow<UserRow>(db, `SELECT ${USER_COLUMNS} FROM users WHERE email = ? LIMIT 1`, [email]);
 
-export const findUserById = async (db: D1Database, userId: string) =>
-  firstRow<UserRow>(
-    db,
-    `SELECT id, email, password_hash, role, status, email_verified_at, created_at, updated_at
-     FROM users
-     WHERE id = ?
-     LIMIT 1`,
-    [userId],
-  );
+export const findUserById = (db: D1Database, userId: string) =>
+  firstRow<UserRow>(db, `SELECT ${USER_COLUMNS} FROM users WHERE id = ? LIMIT 1`, [userId]);
 
 export const getUserWithProfile = async (db: D1Database, userId: string) => {
-  const row = await firstRow<UserRow & ProfileRow>(
+  const row = await firstRow<UserRow & { display_name: string }>(
     db,
-    `SELECT
-       u.id,
-       u.email,
-       u.password_hash,
-       u.role,
-       u.status,
-       u.email_verified_at,
-       u.created_at,
-       u.updated_at,
-       p.user_id,
-       p.display_name,
-       p.bio,
-       p.avatar_url,
-       p.timezone,
-       p.language,
-       p.experience_level,
-       p.weekly_hours
+    `SELECT u.id, u.email, u.password_hash, u.role, u.status, u.email_verified_at, p.display_name
      FROM users u
      JOIN profiles p ON p.user_id = u.id
      WHERE u.id = ?
@@ -79,272 +66,134 @@ export const getUserWithProfile = async (db: D1Database, userId: string) => {
     [userId],
   );
 
-  if (!row) {
+  return row ? { user: mapUserRowToAuthUser(row), profile: { displayName: row.display_name } } : null;
+};
+
+const insertUser = async (
+  db: D1Database,
+  user: { id: string; email: string; passwordHash: string; status: 'active' | 'guest'; displayName: string },
+) => {
+  const now = isoNow();
+
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO users (id, email, password_hash, role, status, email_verified_at, created_at, updated_at)
+         VALUES (?, ?, ?, 'user', ?, NULL, ?, ?)`,
+      )
+      .bind(user.id, user.email, user.passwordHash, user.status, now, now),
+    db.prepare(`INSERT INTO profiles (user_id, display_name) VALUES (?, ?)`).bind(user.id, user.displayName),
+  ]);
+
+  return findUserById(db, user.id);
+};
+
+export const createUser = async (db: D1Database, payload: NewUser) =>
+  insertUser(db, {
+    id: randomId(),
+    email: payload.email,
+    passwordHash: await hashPassword(payload.password),
+    status: 'active',
+    displayName: payload.displayName,
+  });
+
+const guestKey = (userId: string) => `guest_session:${userId}`;
+
+export const createGuestUser = async (env: AppBindings, db: D1Database, payload: { ttlSeconds: number }) => {
+  const id = randomId();
+
+  await env.CACHE.put(guestKey(id), '1', { expirationTtl: payload.ttlSeconds });
+
+  return insertUser(db, {
+    id,
+    email: `guest-${id}@guest.skillset.ai`,
+    // Not a hash of anything, so no password can ever match it.
+    passwordHash: `guest:${randomToken(24)}`,
+    status: 'guest',
+    displayName: 'New kid',
+  });
+};
+
+export const isGuestSessionValid = async (env: AppBindings, userId: string) =>
+  Boolean(await env.CACHE.get(guestKey(userId)));
+
+/** Turns a guest into a full account in place. Returns null when the user is not a guest. */
+export const upgradeGuest = async (db: D1Database, userId: string, payload: NewUser) => {
+  const result = await runStatement(
+    db,
+    `UPDATE users SET email = ?, password_hash = ?, status = 'active', updated_at = ? WHERE id = ? AND status = 'guest'`,
+    [payload.email, await hashPassword(payload.password), isoNow(), userId],
+  );
+
+  if (result.meta.changes === 0) {
     return null;
   }
 
-  return {
-    user: mapUserRowToAuthUser(row),
-    profile: {
-      userId: row.user_id,
-      displayName: row.display_name,
-      bio: row.bio,
-      avatarUrl: row.avatar_url,
-      timezone: row.timezone,
-      language: row.language,
-      experienceLevel: row.experience_level,
-      weeklyHours: row.weekly_hours,
-    },
-  };
-};
-
-export const createUser = async (
-  db: D1Database,
-  payload: {
-    email: string;
-    password: string;
-    displayName: string;
-    timezone?: string;
-    language?: string;
-    experienceLevel?: string;
-    weeklyHours?: number;
-  },
-) => {
-  const userId = randomId();
-  const passwordHash = await hashPassword(payload.password);
-  const now = isoNow();
-
-  await runStatement(
-    db,
-    `INSERT INTO users (id, email, password_hash, role, status, email_verified_at, created_at, updated_at)
-     VALUES (?, ?, ?, 'user', 'active', NULL, ?, ?)`,
-    [userId, payload.email, passwordHash, now, now],
-  );
-
-  await runStatement(
-    db,
-    `INSERT INTO profiles (
-       user_id,
-       display_name,
-       bio,
-       avatar_url,
-       timezone,
-       language,
-       experience_level,
-       weekly_hours
-     )
-     VALUES (?, ?, NULL, NULL, ?, ?, ?, ?)`,
-    [
-      userId,
-      payload.displayName,
-      payload.timezone ?? null,
-      payload.language ?? null,
-      payload.experienceLevel ?? null,
-      payload.weeklyHours ?? null,
-    ],
-  );
-
-  return findUserById(db, userId);
-};
-
-export const createGuestUser = async (
-  env: AppBindings,
-  db: D1Database,
-  payload: {
-    ttlSeconds: number;
-  },
-) => {
-  const userId = randomId();
-  const passwordHash = await hashPassword(randomToken(48));
-  const now = isoNow();
-  const guestLabel = randomToken(6).slice(0, 8).toUpperCase();
-
-  await runStatement(
-    db,
-    `INSERT INTO users (id, email, password_hash, role, status, email_verified_at, created_at, updated_at)
-     VALUES (?, ?, ?, 'user', 'guest', ?, ?, ?)`,
-    [userId, `guest-${userId}@guest.skillset.ai`, passwordHash, now, now, now],
-  );
-
-  await runStatement(
-    db,
-    `INSERT INTO profiles (
-       user_id,
-       display_name,
-       bio,
-       avatar_url,
-       timezone,
-       language,
-       experience_level,
-       weekly_hours
-     )
-     VALUES (?, ?, ?, NULL, NULL, 'en', 'beginner', 4)`,
-    [userId, `Guest ${guestLabel}`, 'Temporary guest profile'],
-  );
-
-  await env.CACHE.put(
-    `guest_session:${userId}`,
-    JSON.stringify({
-      userId,
-      expiresAt: addSeconds(payload.ttlSeconds),
-    }),
-    {
-      expirationTtl: payload.ttlSeconds,
-    },
-  );
-
+  await runStatement(db, `UPDATE profiles SET display_name = ? WHERE user_id = ?`, [payload.displayName, userId]);
   return findUserById(db, userId);
 };
 
 export const validateUserPassword = async (user: UserRow, password: string) =>
-  verifyPassword(password, user.password_hash);
+  user.status !== 'guest' && verifyPassword(password, user.password_hash);
 
-export const createRefreshSession = async (
-  db: D1Database,
-  payload: {
-    userId: string;
-    ttlSeconds: number;
-    ipAddress?: string | null;
-    userAgent?: string | null;
-  },
-) => {
+export const createRefreshSession = async (db: D1Database, payload: SessionInput & { userId: string }) => {
   const plainToken = randomToken(48);
-  const tokenHash = await hashValue(plainToken);
-  const sessionId = randomId();
 
   await runStatement(
     db,
-    `INSERT INTO refresh_tokens
-      (id, user_id, token_hash, expires_at, revoked_at, created_at, ip_address, user_agent)
+    `INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at, revoked_at, created_at, ip_address, user_agent)
      VALUES (?, ?, ?, ?, NULL, ?, ?, ?)`,
     [
-      sessionId,
+      randomId(),
       payload.userId,
-      tokenHash,
+      await hashValue(plainToken),
       addSeconds(payload.ttlSeconds),
       isoNow(),
-      payload.ipAddress ?? null,
-      payload.userAgent ?? null,
+      payload.ipAddress,
+      payload.userAgent,
     ],
   );
 
-  return {
-    plainToken,
-    sessionId,
-    tokenHash,
-  };
+  return { plainToken };
 };
 
-export const revokeRefreshToken = async (db: D1Database, tokenHash: string) => {
-  await runStatement(
-    db,
-    `UPDATE refresh_tokens
-     SET revoked_at = ?
-     WHERE token_hash = ?
-       AND revoked_at IS NULL`,
-    [isoNow(), tokenHash],
-  );
+/** Logging out expires the token as well, so the rotation grace period does not apply to it. */
+export const revokeRefreshToken = async (db: D1Database, plainToken: string) => {
+  const now = isoNow();
+
+  await runStatement(db, `UPDATE refresh_tokens SET revoked_at = COALESCE(revoked_at, ?), expires_at = ? WHERE token_hash = ?`, [
+    now,
+    now,
+    await hashValue(plainToken),
+  ]);
 };
 
-export const rotateRefreshSession = async (
-  db: D1Database,
-  payload: {
-    plainToken: string;
-    ttlSeconds: number;
-    ipAddress?: string | null;
-    userAgent?: string | null;
-  },
-) => {
-  const tokenHash = await hashValue(payload.plainToken);
+export const findSessionUserId = async (db: D1Database, plainToken: string) => {
   const session = await firstRow<{ user_id: string }>(
     db,
     `SELECT user_id
      FROM refresh_tokens
      WHERE token_hash = ?
-       AND revoked_at IS NULL
        AND expires_at > ?
+       AND (revoked_at IS NULL OR revoked_at > ?)
      LIMIT 1`,
-    [tokenHash, isoNow()],
+    [await hashValue(plainToken), isoNow(), secondsAgo(ROTATION_GRACE_SECONDS)],
   );
 
-  if (!session) {
+  return session?.user_id ?? null;
+};
+
+export const rotateRefreshSession = async (db: D1Database, payload: SessionInput & { plainToken: string }) => {
+  const userId = await findSessionUserId(db, payload.plainToken);
+
+  if (!userId) {
     return null;
   }
 
-  await revokeRefreshToken(db, tokenHash);
+  await runStatement(db, `UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL`, [
+    isoNow(),
+    await hashValue(payload.plainToken),
+  ]);
 
-  const nextSession = await createRefreshSession(db, {
-    userId: session.user_id,
-    ttlSeconds: payload.ttlSeconds,
-    ipAddress: payload.ipAddress,
-    userAgent: payload.userAgent,
-  });
-
-  return {
-    userId: session.user_id,
-    ...nextSession,
-  };
+  return { userId, ...(await createRefreshSession(db, { ...payload, userId })) };
 };
-
-export const createEmailVerificationToken = async (
-  env: AppBindings,
-  userId: string,
-  email: string,
-) => {
-  const token = randomToken(32);
-
-  await env.CACHE.put(
-    `email_verification:${token}`,
-    JSON.stringify({
-      userId,
-      email,
-    }),
-    {
-      expirationTtl: 60 * 60 * 24,
-    },
-  );
-
-  return token;
-};
-
-export const verifyEmailToken = async (
-  env: AppBindings,
-  db: D1Database,
-  payload: { token: string; email: string },
-) => {
-  const value = await env.CACHE.get(`email_verification:${payload.token}`);
-
-  if (!value) {
-    return false;
-  }
-
-  const verification = JSON.parse(value) as { userId: string; email: string };
-
-  if (verification.email !== payload.email) {
-    return false;
-  }
-
-  await runStatement(
-    db,
-    `UPDATE users
-     SET email_verified_at = ?, updated_at = ?
-     WHERE id = ?
-       AND email = ?`,
-    [isoNow(), isoNow(), verification.userId, verification.email],
-  );
-
-  await env.CACHE.delete(`email_verification:${payload.token}`);
-
-  return true;
-};
-
-export const isGuestSessionValid = async (env: AppBindings, userId: string) =>
-  Boolean(await env.CACHE.get(`guest_session:${userId}`));
-
-export const listUsers = async (db: D1Database) =>
-  allRows<UserRow>(
-    db,
-    `SELECT id, email, password_hash, role, status, email_verified_at, created_at, updated_at
-     FROM users
-     ORDER BY created_at DESC`,
-  );

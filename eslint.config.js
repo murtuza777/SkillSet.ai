@@ -6,7 +6,7 @@ export default tseslint.config(
   { ignores: ['dist', 'apps', 'node_modules', '.wrangler'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
-    files: ['src/**/*.ts'],
+    files: ['**/*.ts'],
     languageOptions: {
       ecmaVersion: 2022,
       globals: {

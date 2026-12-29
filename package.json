@@ -1,15 +1,19 @@
 {
   "name": "skillset-ai",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "dev:offline": "wrangler dev dev/offline-worker.ts --local --var JWT_SECRET:offline-only",
+    "dev:all": "concurrently -n api,web \"npm run dev\" \"npm run dev --prefix apps/web\"",
+    "dev:all:offline": "concurrently -n api,web \"npm run dev:offline\" \"npm run dev --prefix apps/web\"",
+    "db:local": "wrangler d1 migrations apply skillset-ai-db --local",
+    "db:remote": "wrangler d1 migrations apply skillset-ai-db --remote",
     "deploy": "wrangler deploy",
-    "lint": "eslint src --ext .ts",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "cf-typegen": "wrangler types",
-    "dev:all": "concurrently \"npm run dev\" \"npm run dev --prefix apps/web\""
+    "test": "vitest run"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.7.6",
@@ -19,13 +23,15 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260402.1",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261225.1",
     "@eslint/js": "^10.0.1",
     "concurrently": "^9.2.1",
     "eslint": "^10.1.0",
     "globals": "^17.4.0",
     "typescript": "^6.0.2",
     "typescript-eslint": "^8.58.0",
-    "wrangler": "^4.80.0"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.124.0"
   }
 }
