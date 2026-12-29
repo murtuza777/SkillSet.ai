@@ -324,7 +324,7 @@ const harness = (s: Skin) => {
 const makeWorld = (kit) => {
   const W = ${words};
   const on = {}, list = [], charges = [];
-  let note = '', ids = 0, messages = 0, wanted = 0, lastTap = -1e9, dropped = false, busy = 0, open = 0;
+  let note = '', ids = 0, messages = 0, wanted = 0, lastTap = -1e9, dropped = false, busy = 0, open = 0, slow = 0;
   const show = (text) => { note = String(text); };
   const take = (thing) => { charges.push({ at: kit.now(), item: (thing && thing.item) || W.item, price: (thing && thing.price) || W.price }); };
   const payments = kit.load('payments.js').make({ take });
@@ -333,7 +333,7 @@ const makeWorld = (kit) => {
   const askToPay = (thing) => {
     const message = { id: 'message-' + ++messages, [W.one]: thing };
     later(700, () => payments.message(message));
-    if (on.card) later(60700, () => payments.message({ ...message }));
+    if (on.card) { slow++; later(60700, () => { slow--; payments.message({ ...message }); }); }
   };
   const server = kit.load('server.js').make({ [W.many]: list, askToPay });
   const post = async (thing) => {
@@ -370,6 +370,7 @@ const makeWorld = (kit) => {
         lines: [
           { text: W.item, right: usd(W.price) },
           ...(note ? [{ text: note, tone: /No answer|wrong/.test(note) ? 'bad' : 'soft' }] : []),
+          ...(slow ? [{ text: 'The card company is still busy...', tone: 'soft' }] : []),
           ...(charges.length ? [{ text: 'Taken from your card', right: usd(paid()), tone: extra ? 'bad' : 'good' }] : []),
         ],
         buttons: [{ id: 'now', label: W.button }, { id: 'later', label: 'Pay later' }],
