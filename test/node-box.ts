@@ -1,0 +1,20 @@
+import { Worker } from 'node:worker_threads';
+
+import { boxSource } from '../game/kit';
+import type { RunBox } from '../game/prove';
+
+/** Runs the same text as the browser's locked box, in a Node worker. */
+export const runInNode: RunBox = (job) =>
+  new Promise((resolve, reject) => {
+    const bridge = "const { parentPort } = require('node:worker_threads'); var onmessage = null; const postMessage = (m) => parentPort.postMessage(m);";
+    // The bridge lives outside strict mode, so the box text keeps its own 'use strict' inside a function.
+    const worker = new Worker(`${bridge}\n(function () {\n${boxSource(job)}\n})();`, { eval: true });
+    const timer = setTimeout(() => { void worker.terminate(); reject(new Error('The box never answered')); }, 4000);
+    worker.on('message', (message) => {
+      if (message.kind !== 'checks') return;
+      clearTimeout(timer);
+      void worker.terminate();
+      resolve(message.results);
+    });
+    worker.on('error', (error) => { clearTimeout(timer); reject(error); });
+  });

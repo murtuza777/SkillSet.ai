@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildMission, FAMILIES, pickCause } from '@/game/mission';
+import { prove } from '@/game/prove';
+import { SKINS } from '@/game/skins';
+import type { FamilyId, Skin } from '@/game/types';
+
+import { runInNode } from '../node-box';
+
+// A story with awkward words, like the ones an AI may write.
+const awkward: Skin = {
+  id: 'odd', family: 'twice', title: "It's a \"test\"", hook: 'x', place: "O'Neill & Sons </script>", client: { name: 'Zoë', job: 'boss', look: 'omar' },
+  hello: 'Hi', worry: 'Oh `no` ${x}', thing: { one: 'new class', many: 'classes' }, who: { one: 'user', many: 'users' },
+  item: 'return', price: 3, spots: ["Seat 'A'", 'Seat \\B'], spot: 'the back', button: 'Buy "now"',
+};
+
+describe('every story with every hidden cause', () => {
+  for (const family of Object.keys(FAMILIES) as FamilyId[])
+    for (const cause of Object.keys(FAMILIES[family].causes))
+      for (const skin of [...SKINS, awkward])
+        it.concurrent(`${family} / ${cause} / ${skin.id}`, async () => {
+          expect(await prove(buildMission({ ...skin, family }, cause), runInNode)).toEqual([]);
+        });
+});
+
+describe('changing causes', () => {
+  it('never repeats a cause until all were played', () => {
+    const [rosa] = SKINS;
+    const seen: string[] = [];
+    for (let i = 0; i < 3; i++) seen.push(pickCause(rosa, seen));
+    expect(new Set(seen).size).toBe(3);
+    expect(pickCause(rosa, seen)).not.toBe(seen[2]);
+  });
+});
