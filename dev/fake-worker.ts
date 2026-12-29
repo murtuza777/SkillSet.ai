@@ -1,0 +1,8 @@
+import app from '../server/index';
+import type { Env } from '../server/env';
+import { fakeAi } from './fake-ai';
+
+/** The real server with a pretend AI. Set FAKE_AI=off to see the game without any AI. */
+export default {
+  fetch: (request, env, ctx) => app.fetch(request, env.FAKE_AI === 'off' ? env : { ...env, AI: fakeAi, AI_PROVIDER: 'workers-ai', AI_MODEL: 'fake' }, ctx),
+} satisfies ExportedHandler<Env & { FAKE_AI?: string }>;

@@ -95,7 +95,7 @@ describe('the rules', () => {
   });
 
   it('tells you when the right file was missing', () => {
-    expect(practiceQuill(mission, { text: '', clues: ['log'], files: ['app.js'] }).say).toContain('send.js');
+    expect(practiceQuill(mission, { text: '', clues: ['log'], files: ['app.js'] }).say).toContain('server.js');
   });
 
   it('understands simple typed questions and checks', () => {

@@ -7,10 +7,22 @@
   "assets": {
     "directory": "./out",
     // Static files never wake the Worker, so they cost nothing.
-    "run_worker_first": ["/api/*", "/r/*"],
+    "run_worker_first": ["/api/*"],
     "not_found_handling": "404-page"
   },
   "ai": { "binding": "AI" },
+  "vars": {
+    // "off" means the practice crew plays and the AI costs nothing. See README, "Choosing the AI".
+    "AI_PROVIDER": "off",
+    "AI_MODEL": "",
+    "AI_BASE_URL": "",
+    // Dollars per million tokens. The daily limit is counted with these, so keep them right.
+    "AI_PRICE_IN": "0.15",
+    "AI_PRICE_OUT": "0.50",
+    "AI_DOLLARS_PER_DAY": "1",
+    "AI_CALLS_PER_VISITOR": "60",
+    "MISSIONS_PER_VISITOR": "3"
+  },
   "d1_databases": [
     {
       "binding": "DB",

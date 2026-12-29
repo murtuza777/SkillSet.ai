@@ -142,7 +142,7 @@ const causes: Family['causes'] = {
     const { one } = names(s);
     return {
       files: files(s, 'send'),
-      needs: { file: 'send.js' },
+      needs: { file: 'server.js' },
       fixes: [
         tempting(s, false),
         {
