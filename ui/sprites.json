@@ -1,0 +1,26 @@
+{
+  "scout": {
+    "left": 39.66,
+    "top": 23.28,
+    "width": 5.69,
+    "height": 17.11
+  },
+  "quill": {
+    "left": 52.69,
+    "top": 33.11,
+    "width": 5.91,
+    "height": 19.67
+  },
+  "ledger": {
+    "left": 65.31,
+    "top": 45.28,
+    "width": 7.47,
+    "height": 18.39
+  },
+  "you": {
+    "left": 47.91,
+    "top": 50.56,
+    "width": 5.41,
+    "height": 13.78
+  }
+}
