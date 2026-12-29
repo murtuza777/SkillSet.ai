@@ -1,4 +1,3 @@
-import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -20,7 +19,7 @@ import {
 } from '../classroom/store';
 import { answerQuestion, NotTeachableError, prepareClass, replyToNote, type Moment } from '../classroom/teach';
 import { signRoomToken } from '../lib/auth';
-import { jsonError, jsonSuccess, parseInteger } from '../lib/http';
+import { jsonBody, jsonError, jsonSuccess, parseInteger } from '../lib/http';
 import { requireCurrentUser } from '../lib/session';
 import { rateLimit, requireAuth } from '../middleware/auth';
 import { AiUnavailableError } from '../services/ai-service';
@@ -55,7 +54,7 @@ const loadClass = (c: AppContext) => findClass(c.env.DB, c.req.param('id') ?? ''
 const momentIn = (open: OpenClass, at: { part: number; beat: number }): Moment | null =>
   open.plan.parts[at.part] ? { request: open.request, plan: open.plan, ...at } : null;
 
-const notFound = (c: AppContext) => jsonError(c, 404, 'That class does not exist');
+const notFound = (c: AppContext) => jsonError(c, 404, 'That class does not exist.');
 
 /** AI trouble is a 503 the student can retry; anything else is a real bug. */
 const teacherAbsent = (c: AppContext, error: unknown) => {
@@ -75,7 +74,7 @@ app.get('/', async (c) => {
   return jsonSuccess(c, { classes, today: { used, limit: dailyLimit(c) } });
 });
 
-app.post('/', rateLimit('class-create'), zValidator('json', classRequest), async (c) => {
+app.post('/', rateLimit('class-create'), jsonBody(classRequest), async (c) => {
   const user = requireCurrentUser(c);
   const request = c.req.valid('json');
   const userLimit = dailyLimit(c);
@@ -88,7 +87,7 @@ app.post('/', rateLimit('class-create'), zValidator('json', classRequest), async
     const usedUp = (await countRecentClasses(c.env.DB, user.id)) >= userLimit;
 
     return usedUp
-      ? jsonError(c, 402, 'You have used your classes for today', { reason: 'daily_limit', limit: userLimit })
+      ? jsonError(c, 402, 'You have used your classes for today.', { reason: 'daily_limit', limit: userLimit })
       : jsonError(c, 503, 'Every classroom is full right now. Try again in a few hours.', { reason: 'site_full' });
   }
 
@@ -119,7 +118,7 @@ app.get('/:id', async (c) => {
   return jsonSuccess(c, { ...rest, ...request, answers, messages });
 });
 
-app.post('/:id/answers', zValidator('json', answerRequest), async (c) => {
+app.post('/:id/answers', jsonBody(answerRequest), async (c) => {
   const open = await loadClass(c);
   const { part, choice } = c.req.valid('json');
   const check = open?.plan.parts[part]?.check;
@@ -133,7 +132,7 @@ app.post('/:id/answers', zValidator('json', answerRequest), async (c) => {
   return jsonSuccess(c, { correct });
 });
 
-app.post('/:id/questions', rateLimit('class-talk'), zValidator('json', questionRequest), async (c) => {
+app.post('/:id/questions', rateLimit('class-talk'), jsonBody(questionRequest), async (c) => {
   const open = await loadClass(c);
   const { question, ...at } = c.req.valid('json');
   const moment = open && momentIn(open, at);
@@ -143,7 +142,7 @@ app.post('/:id/questions', rateLimit('class-talk'), zValidator('json', questionR
   }
 
   if (!(await hasRoomForMessages(c.env.DB, open.id))) {
-    return jsonError(c, 429, 'That is all the questions this class has time for');
+    return jsonError(c, 429, 'That is all the questions this class has time for.');
   }
 
   try {
@@ -154,7 +153,7 @@ app.post('/:id/questions', rateLimit('class-talk'), zValidator('json', questionR
   }
 });
 
-app.post('/:id/notes', rateLimit('class-talk'), zValidator('json', noteRequest), async (c) => {
+app.post('/:id/notes', rateLimit('class-talk'), jsonBody(noteRequest), async (c) => {
   const open = await loadClass(c);
   const { note, classmate, ...at } = c.req.valid('json');
   const moment = open && momentIn(open, at);
@@ -164,7 +163,7 @@ app.post('/:id/notes', rateLimit('class-talk'), zValidator('json', noteRequest),
   }
 
   if (!(await hasRoomForMessages(c.env.DB, open.id))) {
-    return jsonError(c, 429, 'You are out of paper for this class');
+    return jsonError(c, 429, 'You are out of paper for this class.');
   }
 
   const history = (await listMessages(c.env.DB, open.id))

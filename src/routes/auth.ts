@@ -1,10 +1,9 @@
-import { zValidator } from '@hono/zod-validator';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { signAccessToken } from '../lib/auth';
-import { jsonError, jsonSuccess, parseInteger } from '../lib/http';
+import { jsonBody, jsonError, jsonSuccess, parseInteger } from '../lib/http';
 import { requireCurrentUser } from '../lib/session';
 import { rateLimit, requireAuth } from '../middleware/auth';
 import {
@@ -84,11 +83,11 @@ const startSession = async (c: AppContext, user: UserRow, status = 200) => {
   return respondWithSession(c, user, session.plainToken, status);
 };
 
-app.post('/register', rateLimit('auth-register', authLimit), zValidator('json', registerSchema), async (c) => {
+app.post('/register', rateLimit('auth-register', authLimit), jsonBody(registerSchema), async (c) => {
   const payload = c.req.valid('json');
 
   if (await findUserByEmail(c.env.DB, payload.email)) {
-    return jsonError(c, 409, 'Email is already registered');
+    return jsonError(c, 409, 'That email already has an account. Sign in instead.');
   }
 
   // A guest who signs up keeps the classes they already attended.
@@ -101,12 +100,12 @@ app.post('/register', rateLimit('auth-register', authLimit), zValidator('json', 
   return user ? startSession(c, user, 201) : jsonError(c, 500, 'Unable to create user');
 });
 
-app.post('/login', rateLimit('auth-login', authLimit), zValidator('json', loginSchema), async (c) => {
+app.post('/login', rateLimit('auth-login', authLimit), jsonBody(loginSchema), async (c) => {
   const payload = c.req.valid('json');
   const user = await findUserByEmail(c.env.DB, payload.email);
 
   if (!user || !(await validateUserPassword(user, payload.password))) {
-    return jsonError(c, 401, 'Invalid email or password');
+    return jsonError(c, 401, 'That email and password do not match.');
   }
 
   return startSession(c, user);

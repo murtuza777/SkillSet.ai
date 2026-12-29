@@ -3,9 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { ApiError, apiRequest } from "@/lib/api-client";
-import type { AuthMe } from "@/types/domain";
+import type { AuthMe } from "@/types/api";
 
-export const useSessionQuery = () =>
+/** `data` is null when nobody is signed in. Guests have a session too. */
+export const useSession = () =>
   useQuery({
     queryKey: ["session"],
     queryFn: async () => {

@@ -1,8 +1,8 @@
 "use client";
 
-import type { ApiEnvelope } from "@/types/domain";
+import type { ApiEnvelope } from "@/types/api";
 
-type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+type HttpMethod = "GET" | "POST";
 
 const toApiPath = (path: string) => {
   if (!path.startsWith("/")) {
@@ -74,6 +74,3 @@ const request = async <T>(
 
 export const apiRequest = <T>(path: string) => request<T>(path, { method: "GET" });
 export const postJson = <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body });
-export const putJson = <T>(path: string, body?: unknown) => request<T>(path, { method: "PUT", body });
-export const patchJson = <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body });
-export const deleteJson = <T>(path: string, body?: unknown) => request<T>(path, { method: "DELETE", body });

@@ -48,7 +48,7 @@ export const rateLimit = (bucket: string, limitResolver?: (env: AppBindings) => 
     const result = await applyRateLimit(c.env, bucket, clientIp(c), limit);
 
     if (!result.allowed) {
-      return jsonError(c, 429, 'Slow down a little and try again in a minute', {
+      return jsonError(c, 429, 'Slow down a little and try again in a minute.', {
         retryAfter: result.retryAfter,
       });
     }

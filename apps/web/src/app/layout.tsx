@@ -1,42 +1,29 @@
-import type { Metadata } from "next";
-import { Source_Sans_3, Space_Grotesk } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Kalam, Lexend } from "next/font/google";
 
 import { AppProviders } from "@/components/providers/app-providers";
-import { SiteShell } from "@/components/layout/site-shell";
 
 import "./globals.css";
 
-const displayFont = Space_Grotesk({
-  variable: "--font-display",
-  subsets: ["latin"],
-});
-
-const bodyFont = Source_Sans_3({
-  variable: "--font-body",
-  subsets: ["latin"],
-});
+const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"] });
+const kalam = Kalam({ variable: "--font-kalam", subsets: ["latin", "latin-ext"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
-  title: "SkillSet.ai",
+  title: { default: "SkillSet: attend a class on anything", template: "%s | SkillSet" },
   description:
-    "Cloudflare-native collaborative learning paths, peer matching, chat, projects, and gamified progress.",
-  icons: {
-    icon: [{ url: "/logo.png", type: "image/png" }],
-    apple: [{ url: "/logo.png", type: "image/png" }],
-  },
+    "Type a topic and take a seat. An AI teacher runs a five-minute class just for you, with AI classmates who ask, joke and pass notes.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: "#d3e6f0",
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
-      <body className="min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased">
-        <AppProviders>
-          <SiteShell>{children}</SiteShell>
-        </AppProviders>
+    <html lang="en" className={`${lexend.variable} ${kalam.variable}`}>
+      <body>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

@@ -4,14 +4,15 @@
   "name": "skillset-ai-web",
   "compatibility_date": "2026-04-03",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "vars": {
-    "SKILLSET_API_BASE_URL": "https://skillset-ai-api.mdmurtuzaali777.workers.dev"
-  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
   "services": [
+    {
+      "binding": "API",
+      "service": "skillset-ai-api"
+    },
     {
       "binding": "WORKER_SELF_REFERENCE",
       "service": "skillset-ai-web"
