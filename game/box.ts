@@ -18,7 +18,7 @@ onmessage = ({ data }) => {
   worker = new Worker(URL.createObjectURL(new Blob([data.source], { type: 'text/javascript' })));
   worker.onmessage = (event) => { if (data.mode === 'checks') clearTimeout(timer); else beat(3000); up(event.data); if (data.mode === 'checks') stop(); };
   worker.onerror = (event) => { event.preventDefault(); stop(); up({ kind: 'crash', why: event.message || 'The code does not start' }); };
-  beat(data.mode === 'checks' ? 7000 : 3000);
+  beat(3000);
 };
 up({ kind: 'ready' });
 <\/script>`;

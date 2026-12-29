@@ -14,7 +14,7 @@ import './css/town.css';
 const text = 'A free game. Your AI crew is fast, friendly and sometimes wrong. Catch it before your client does.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
   title: { default: 'SkillSet: the AI does the work, you make the calls', template: '%s | SkillSet' },
   description: text,
   openGraph: { title: 'The AI does the work. You make the calls.', description: text, images: [{ url: '/og.png', width: 1200, height: 630, alt: 'A small software studio at night with three robots at work' }], type: 'website' },

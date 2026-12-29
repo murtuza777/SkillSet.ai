@@ -97,7 +97,7 @@ export const Town = ({ saved, onPlay, onPage, onLevel }: { saved: Saved; onPlay:
             <div className="shot"><img src={art('p-ines')} alt="" /></div>
             <Heading level="h2">Four seconds</Heading>
             <p>Phone readers open the Harbour Post and leave again. Give the direction for a new front page.</p>
-            <dl><dt>You train</dt><dd>Taste, and saying why</dd><dt>Takes</dt><dd>About 6 minutes</dd><dt>Your crew</dt><dd>Scout, Quill, Ledger</dd></dl>
+            <dl><dt>You train</dt><dd>Taste, and saying why</dd><dt>Takes</dt><dd>5 to 10 minutes</dd><dt>Your crew</dt><dd>Scout, Quill, Ledger</dd></dl>
             <Button onClick={onPage}>{saved.page && saved.page.scene !== 'later' ? 'Go on' : 'Take the job'}</Button>
           </>
         ) : skin && (
@@ -105,7 +105,7 @@ export const Town = ({ saved, onPlay, onPage, onLevel }: { saved: Saved; onPlay:
             <div className="shot"><img src={art(`p-${skin.client.look}`)} alt="" /></div>
             <Heading level="h2">{skin.title}</Heading>
             <p>{skin.hook}. Find out what is really going on before {skin.client.name} opens tomorrow.</p>
-            <dl><dt>You train</dt><dd>Briefing an AI, and catching its mistakes</dd><dt>Takes</dt><dd>About 12 minutes</dd><dt>Causes met</dt><dd>{saved.seen[skin.id]?.length ?? 0} of {Object.keys(FAMILIES[skin.family].causes).length}</dd></dl>
+            <dl><dt>You train</dt><dd>Briefing an AI, and catching its mistakes</dd><dt>Takes</dt><dd>10 to 15 minutes</dd><dt>Causes met</dt><dd>{saved.seen[skin.id]?.length ?? 0} of {Object.keys(FAMILIES[skin.family].causes).length}</dd></dl>
             <Button onClick={() => onPlay(skin)}>{running?.skin.id === skin.id ? 'Go on' : saved.seen[skin.id]?.length ? 'Take it again, new cause' : 'Take the job'}</Button>
           </>
         )}

@@ -44,7 +44,7 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
       <div className="caller"><img src={art(`t-${client.look}`)} alt="" /></div>
       <section className="call card">
         <header><Phone aria-hidden="true" /><div><Heading level="h2">{client.name} is calling</Heading><p>{client.name} {client.job}.</p></div></header>
-        <div className="chat" aria-live="polite">
+        <div className="chat" role="log" aria-label={`Call with ${client.name}`} tabIndex={0}>
           {play.chat.map(({ by, text: line }, i) => <p key={i} className={by}><span className="sr">{by === 'you' ? 'You' : client.name}: </span>{line}</p>)}
           {waiting && <Thinking>{client.name} thinks</Thinking>}
           <div ref={end} />
