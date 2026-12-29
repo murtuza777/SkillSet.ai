@@ -5,57 +5,25 @@ on:
   push:
     branches:
       - main
-      - develop
+
+permissions:
+  contents: read
 
 jobs:
-  backend:
+  check:
     runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: 'false'
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Install backend dependencies
-        run: npm ci
-
-      - name: Lint backend
-        run: npm run lint
-
-      - name: Typecheck backend
-        run: npm run typecheck
-
-      - name: Bundle backend worker
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - name: Check that the Worker can be bundled
         run: npx wrangler deploy --dry-run
-
-  frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/web
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Lint frontend
-        run: npm run lint
-
-      - name: Typecheck frontend
-        run: npm run typecheck
-
-      - name: Build frontend
-        run: npm run build
