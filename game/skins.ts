@@ -23,7 +23,7 @@ export const SKINS: Skin[] = [
   {
     id: 'mina', family: 'wrong-day',
     title: 'The right dog on the wrong day', hook: 'Reminders send people to a locked door',
-    place: 'Paws & Claws Clinic', client: { name: 'Mina', job: 'vet, runs the clinic', look: 'mina' },
+    place: 'Paws & Claws Clinic', client: { name: 'Mina', job: 'is a vet and runs the clinic', look: 'mina' },
     hello: 'Good evening, this is Mina, from the animal clinic.',
     worry: 'A lady stood outside my door on Saturday, in the rain, with a very big dog. Her visit was on Friday.',
     thing: { one: 'visit', many: 'visits' }, who: { one: 'pet owner', many: 'pet owners' },

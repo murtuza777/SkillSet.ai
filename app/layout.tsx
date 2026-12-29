@@ -1,0 +1,28 @@
+import type { Metadata, Viewport } from 'next';
+import '@fontsource-variable/gabarito';
+import '@fontsource/courier-prime/400.css';
+import '@fontsource/courier-prime/700.css';
+import '@fontsource/kalam/700.css';
+import '@fontsource/dela-gothic-one/400.css';
+
+import './css/base.css';
+import './css/studio.css';
+import './css/desk.css';
+import './css/comic.css';
+import './css/town.css';
+
+const text = 'A free game. Your AI crew is fast, friendly and sometimes wrong. Catch it before your client does.';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL ?? 'http://localhost:3000'),
+  title: { default: 'SkillSet: the AI does the work, you make the calls', template: '%s | SkillSet' },
+  description: text,
+  openGraph: { title: 'The AI does the work. You make the calls.', description: text, images: [{ url: '/og.png', width: 1200, height: 630, alt: 'A small software studio at night with three robots at work' }], type: 'website' },
+  twitter: { card: 'summary_large_image' },
+};
+
+export const viewport: Viewport = { themeColor: '#14323d', viewportFit: 'cover' };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="en"><body>{children}</body></html>;
+}

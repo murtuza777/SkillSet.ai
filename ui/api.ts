@@ -1,0 +1,56 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+import type { PageSpec } from '@/game/page';
+import type { Skin } from '@/game/types';
+
+export type Quiet = 'off' | 'budget' | 'limit' | 'error';
+export type Answer<T> = ({ live: true } & T) | { live: false; why: Quiet };
+
+const post = async <T>(path: string, body: unknown): Promise<Answer<T>> => {
+  try {
+    const response = await fetch(`/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(40_000) });
+    return response.ok ? ((await response.json()) as Answer<T>) : { live: false, why: 'error' };
+  } catch {
+    return { live: false, why: 'error' };
+  }
+};
+
+interface Which {
+  mission: string;
+  cause: string;
+}
+
+export const api = {
+  talk: (body: Which & { text: string; before: { by: 'you' | 'client'; text: string }[] }) => post<{ say: string; clue?: string }>('talk', body),
+  build: (body: Which & { text: string; clues: string[]; files: string[]; current: Record<string, string> }) => post<{ say: string; plain: string; files: Record<string, string> }>('build', body),
+  check: (body: Which & { text: string }) => post<{ check: string | null }>('check', body),
+  tell: (body: Which & { text: string }) => post<{ reply: string; clear: boolean }>('tell', body),
+  page: (body: { page: PageSpec; reader: string; note: string }) => post<{ page: PageSpec; say: string }>('page', body),
+  make: (wish: string) => post<{ skin?: Skin; refused?: boolean }>('missions', { wish }),
+  find: async (id: string): Promise<Skin | null> => {
+    try {
+      const response = await fetch(`/api/missions/${encodeURIComponent(id)}`);
+      return response.ok ? ((await response.json()) as { skin: Skin }).skin : null;
+    } catch {
+      return null;
+    }
+  },
+  played: (body: object) => void post('plays', body),
+  note: (kind: 'vote' | 'feedback', value: string) => post('notes', { kind, value }),
+};
+
+let asked: Promise<{ live: boolean; why?: Quiet }> | null = null;
+
+/** Is a real AI playing the crew right now? Null while we find out. */
+export const useLive = () => {
+  const [live, setLive] = useState<boolean | null>(null);
+  useEffect(() => {
+    let here = true;
+    asked ??= fetch('/api/status').then((response) => response.json() as Promise<{ live: boolean }>).catch(() => ({ live: false }));
+    void asked.then((status) => here && setLive(status.live));
+    return () => { here = false; };
+  }, []);
+  return live;
+};

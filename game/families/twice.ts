@@ -427,7 +427,7 @@ export const twice: Family = {
     meet: `${s.client.name} told you a reason. Is that something they saw, or something they guessed?`,
     plan: 'If Quill says "fixed", what would make you believe it?',
     brief: 'Quill knows only what you put in the envelope. What would you want to know if you were Quill?',
-    desk: 'Quill checked what you asked for. What did you not ask for?',
+    desk: 'The crew did what you asked for. What did you not ask for?',
     direct: 'Which fix would still be right on a very different day?',
     dark: 'No crew now. You have already seen everything you need.',
   }),

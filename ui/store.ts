@@ -1,0 +1,74 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+
+import type { Play } from '@/game/play';
+import type { PageSpec } from '@/game/page';
+import type { Level, Skin } from '@/game/types';
+
+/** Everything the game remembers, kept only on the player's own device. */
+export interface Saved {
+  level: Level | null;
+  /** Hidden causes already met, per mission. */
+  seen: Record<string, string[]>;
+  /** Best result per mission, out of 18. */
+  best: Record<string, { stars: number; good: boolean }>;
+  /** Best stars per skill. */
+  skills: Record<string, number>;
+  job: { skin: Skin; cause: string; play: Play; started: number } | null;
+  page: PageRun | null;
+  made: Skin[];
+  voted: boolean;
+  sound: boolean;
+}
+
+export interface PageRun {
+  id: string;
+  reader: string;
+  seed: number;
+  started: number;
+  scene: 'meet' | 'goal' | 'choose' | 'notes' | 'why' | 'later';
+  jobs: string[];
+  goal: string | null;
+  pages: PageSpec[];
+  picked: number | null;
+  page: PageSpec | null;
+  notes: { text: string; say: string }[];
+  why: string;
+}
+
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, job: null, page: null, made: [], voted: false, sound: true };
+const KEY = 'skillset-1';
+
+let state: Saved | null = null;
+const listeners = new Set<() => void>();
+
+const load = (): Saved => {
+  if (state) return state;
+  try {
+    state = { ...EMPTY, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>) };
+  } catch {
+    state = EMPTY;
+  }
+  return state;
+};
+
+export const save = (change: Partial<Saved> | ((now: Saved) => Partial<Saved>)) => {
+  const now = load();
+  state = { ...now, ...(typeof change === 'function' ? change(now) : change) };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // Private windows may refuse. The game still works, it only forgets.
+  }
+  listeners.forEach((tell) => tell());
+};
+
+const subscribe = (tell: () => void) => {
+  listeners.add(tell);
+  return () => listeners.delete(tell);
+};
+
+/** Null until the page runs in a browser, so the first paint is the same for everyone. */
+export const useSaved = () => useSyncExternalStore<Saved | null>(subscribe, load, () => null);
+export const savedNow = load;
