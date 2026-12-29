@@ -106,7 +106,7 @@ export const Town = ({ saved, onPlay, onPage, onLevel }: { saved: Saved; onPlay:
             <Heading level="h2">{skin.title}</Heading>
             <p>{skin.hook}. Find out what is really going on before {skin.client.name} opens tomorrow.</p>
             <dl><dt>You train</dt><dd>Briefing an AI, and catching its mistakes</dd><dt>Takes</dt><dd>10 to 15 minutes</dd><dt>Causes met</dt><dd>{saved.seen[skin.id]?.length ?? 0} of {Object.keys(FAMILIES[skin.family].causes).length}</dd></dl>
-            <Button onClick={() => onPlay(skin)}>{running?.skin.id === skin.id ? 'Go on' : saved.seen[skin.id]?.length ? 'Take it again, new cause' : 'Take the job'}</Button>
+            <Button onClick={() => onPlay(skin)}>{running?.skin.id === skin.id || saved.parked[skin.id] ? 'Go on' : saved.seen[skin.id]?.length ? 'Take it again, new cause' : 'Take the job'}</Button>
           </>
         )}
       </section></div>

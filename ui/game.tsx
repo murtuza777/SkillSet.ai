@@ -13,10 +13,16 @@ import { FrontPage } from './page/front-page';
 import { PlayMission } from './play/play';
 import { sound } from './sound';
 import { Start } from './start';
-import { save, savedNow, useSaved } from './store';
+import { save, savedNow, useSaved, type Saved } from './store';
 import { Town } from './town';
 
 const seed = () => 1 + Math.floor(Math.random() * 1e9);
+
+/** Puts the open job aside if it is not finished, and takes this one out. */
+const park = ({ job, parked }: Saved, id: string) => {
+  const rest = Object.fromEntries(Object.entries(parked).filter(([other]) => other !== id));
+  return job && job.skin.id !== id && job.play.scene !== 'later' ? { ...rest, [job.skin.id]: job } : rest;
+};
 
 const startJob = (skin: Skin) => {
   save((now) => {
@@ -25,6 +31,7 @@ const startJob = (skin: Skin) => {
     const all = Object.keys(FAMILIES[skin.family].causes);
     return {
       seen: { ...now.seen, [skin.id]: all.every((one) => seen.includes(one)) ? [...seen.filter((one) => one !== cause), cause] : [...seen, cause] },
+      parked: park(now, skin.id),
       job: { skin, cause, started: Date.now(), play: newPlay(buildMission(skin, cause), now.level ?? 'none', seed(), crypto.randomUUID()) },
     };
   });
@@ -37,8 +44,9 @@ export const Game = () => {
   const [asking, setAsking] = useState(false);
 
   const play = (skin: Skin) => {
-    const { job } = savedNow();
-    if (!(job && job.skin.id === skin.id && job.play.scene !== 'later')) startJob(skin);
+    const { job, parked } = savedNow();
+    if (parked[skin.id]) save((now) => ({ job: parked[skin.id], parked: park(now, skin.id) }));
+    else if (!(job && job.skin.id === skin.id && job.play.scene !== 'later')) startJob(skin);
     setView('job');
   };
   const openPage = () => {
@@ -60,14 +68,12 @@ export const Game = () => {
     if (!id) return;
     history.replaceState(null, '', '/');
     const own = SKINS.find((skin) => skin.id === id);
-    let here = true;
     void (own ? Promise.resolve(own) : api.find(id)).then((skin) => {
-      if (!here || !skin) return;
+      if (!skin) return;
       if (!own) save((now) => ({ made: [skin, ...now.made.filter((one) => one.id !== skin.id)].slice(0, 12) }));
       if (savedNow().level) play(skin);
       else setInvited(skin);
     });
-    return () => { here = false; };
   }, []);
 
   if (!saved?.level || asking)

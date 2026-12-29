@@ -6,6 +6,13 @@ import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
 import type { Level, Skin } from '@/game/types';
 
+export interface Job {
+  skin: Skin;
+  cause: string;
+  play: Play;
+  started: number;
+}
+
 /** Everything the game remembers, kept only on the player's own device. */
 export interface Saved {
   level: Level | null;
@@ -15,7 +22,9 @@ export interface Saved {
   best: Record<string, { stars: number; good: boolean }>;
   /** Best stars per skill. */
   skills: Record<string, number>;
-  job: { skin: Skin; cause: string; play: Play; started: number } | null;
+  job: Job | null;
+  /** Jobs left half done, to go on with later. */
+  parked: Record<string, Job>;
   page: PageRun | null;
   made: Skin[];
   voted: boolean;
@@ -37,7 +46,7 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, job: null, page: null, made: [], voted: false, sound: true };
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, job: null, parked: {}, page: null, made: [], voted: false, sound: true };
 const KEY = 'skillset-1';
 
 let state: Saved | null = null;
