@@ -24,7 +24,9 @@ export const SEATS = 39;
 export const friday = (run: AdRun): Friday => {
   const reader = AD_READERS[run.brief?.reader ?? 'fans'];
   // A line can say two true things at once, like the film and the time.
-  const has = (id: FactId) => run.lines.some(({ from, text }) => from === id || (from !== 'extra' && numbersIn(text).some((number) => FACTS[id].numbers.includes(number))));
+  const says = (id: FactId, text: string) => numbersIn(text).some((number) => FACTS[id].numbers.includes(number));
+  // The board over the door counts too. You wrote "Friday at 7" there, so people know.
+  const has = (id: FactId) => says(id, run.board) || run.lines.some(({ from, text }) => from === id || (from !== 'extra' && says(id, text)));
   const broken = run.lines.filter(({ from }) => from === 'extra');
   const boardBroke = boardClaims(run.board, run.known).length > 0;
   const fit = reader.cares.filter(has).length;
@@ -106,7 +108,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
       id: 'explain', name: 'Explain', about: 'Say it so people understand',
       notes: [
         note(fit === 2, `The ad told ${reader.who} what they want to know`, `The ad did not tell ${reader.who} all they want to know`),
-        note(timed, 'The ad said when to come', 'The ad did not say when to come'),
+        note(timed, 'People could read when to come', 'Nobody could read when to come'),
         note(brief?.ask === reader.ask, `You asked for the right thing. ${reader.askWhy}`, `You asked for something that does not fit. ${reader.askWhy}`),
       ],
     },

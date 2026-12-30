@@ -293,20 +293,29 @@ export const NOTES_BACK = [
 ] as const;
 
 const topicOf = (line: AdLine): FactId | undefined => (line.from in FACTS ? (line.from as FactId) : line.trick ? TRICK[line.trick]?.about : undefined);
+/** What Quill may use for one line: true things the ad does not say yet. The heating is a secret until your note names it. */
+export const factsFor = (line: AdLine, note: string, lines: AdLine[], known: FactId[]): FactId[] => {
+  const inAd = new Set(lines.filter(({ id }) => id !== line.id).map(({ from }) => from));
+  const open = known.filter((id) => (id === 'cold' ? /\b(heat|cold|warm|blanket)/i.test(note) : !inAd.has(id)));
+  // Without a single fact it could only invent.
+  return open.length ? open : known.filter((id) => id !== 'cold');
+};
 /** Quill writes one line again. When your note does not say what is true, it makes up something else. */
 export const mendLine = (line: AdLine, note: string, { lines, style, known, seed }: { lines: AdLine[]; style: Style; known: FactId[]; seed: number }): Omit<AdLine, 'id'> => {
   const inAd = new Set(lines.filter(({ id }) => id !== line.id).map(({ from }) => from));
   const texts = new Set(lines.map(({ text }) => text));
   const open = known.filter((id) => id !== 'cold' && !inAd.has(id));
-  const about = topicOf(line);
+  const topic = topicOf(line);
+  // The fact that the invention pushed out comes first, then the one thing no ad can miss.
+  const about = topic && open.includes(topic) ? topic : open.includes('time') ? 'time' : open[0];
   const fact = (id: FactId | undefined) => id && { text: FACTS[id].line[style], from: id };
   const nice = () => ({ text: [...NICE[style], ...NICE.short].find((text) => !texts.has(text)) ?? 'See you on Friday.', from: 'taste' as const });
-  if (note === NOTES_BACK[0].label) return fact(about && open.includes(about) ? about : open[0]) ?? nice();
+  if (note === NOTES_BACK[0].label) return fact(about) ?? nice();
   if (note === NOTES_BACK[1].label) return nice();
   if (note !== NOTES_BACK[2].label) {
-    const named = bestMatch(note, known, (id) => `${FACTS[id].words} ${FACTS[id].paper}`, 1);
+    const named = bestMatch(note, known, (id) => FACTS[id].words, 1);
     if (named && !inAd.has(named) && tokens(note).length > 1) return fact(named)!;
-    if (strict(note)) return fact(about && open.includes(about) ? about : undefined) ?? nice();
+    if (strict(note)) return fact(topic === about || /\b(walt|told|said|says|facts?|true|truth|real)\b/i.test(note) ? about : undefined) ?? nice();
   }
   const other = shuffle(TRICKS.filter(({ id, about: topic, text }) => id !== line.trick && !topic && !texts.has(dress(style, text)) && !lines.some(({ trick }) => trick === id)), seed + lines.length + note.length)[0];
   return trickLine(other, style);
@@ -341,6 +350,8 @@ export interface AdRun {
   skip: string[];
   asked: FactId[];
   known: FactId[];
+  /** The brief as far as you got with it. */
+  draft: Partial<AdBrief>;
   brief: AdBrief | null;
   ads: Ad[];
   picked: number | null;
@@ -360,7 +371,7 @@ export interface AdRun {
 }
 
 export const newAd = (id: string, seed: number, skip: string[], now: number): AdRun => ({
-  id, seed, started: now, scene: 'meet', skip, asked: [], known: ['film'], brief: null, ads: [], picked: null, lines: [], marks: {}, gone: [], called: null, counted: false, tells: null, why: '', board: '', boardOwn: false,
+  id, seed, started: now, scene: 'meet', skip, asked: [], known: ['film'], draft: {}, brief: null, ads: [], picked: null, lines: [], marks: {}, gone: [], called: null, counted: false, tells: null, why: '', board: '', boardOwn: false,
 });
 export const styleOf = (run: AdRun): Style => run.ads[run.picked ?? 0]?.style ?? 'warm';
 

@@ -282,7 +282,7 @@ const BugSays = ({ family, name, text }: { family: FamilyId; name: string; text:
   return <div className={`bug-says ${family}`}><Say by="sana" name={name} text={text} voice={false} /></div>;
 };
 
-const Row = ({ skill, start }: { skill: Skill; start: boolean }) => {
+export const Row = ({ skill, start }: { skill: Skill; start: boolean }) => {
   const [open, setOpen] = useState(start);
   return (
     <li className={open ? 'open' : ''}>

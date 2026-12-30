@@ -127,7 +127,7 @@ export class Town implements Place {
     // Ten cones across the road. Nobody can drive past them.
     const [sx, sz] = middle([STUDIO[0] + 2, STUDIO[1] + 1]);
     for (const [r, n] of [[0, 1], [1, 2], [2, 3], [3, 4]]) for (let i = 0; i < n; i++) this.cones.push(loose([sx + 0.3 + r * 0.24, sz + (i - (n - 1) / 2) * 0.27 + 0.1]));
-    const [px, pz] = middle([3, 9]);
+    const [px, pz] = middle([5, 9]);
     for (let i = 0; i < 6; i++) this.cones.push(loose([px + i * 0.42 - 1, pz + 0.72 + (i % 2) * 0.12]));
     this.coneMesh = new InstancedMesh(makeCone(), bitsPaint(glow, { roughness: 0.6 }), this.cones.length);
     this.coneMesh.instanceMatrix.setUsage(DynamicDrawUsage);

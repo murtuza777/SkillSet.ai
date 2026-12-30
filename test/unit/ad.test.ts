@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AD_READERS, adAnswer, ASKS, boardClaims, boardIdeas, boardRows, BOARD_MOST, FACTS, matchFact, mendLine, newAd, NOTES_BACK, numbersIn, phone, QUESTIONS, repairAds, repairLine, tally, TRICKS, writeAds, type AdBrief, type AdLine, type AdRun, type FactId, type ReaderId } from '@/game/ad';
+import { AD_READERS, adAnswer, ASKS, boardClaims, boardIdeas, boardRows, BOARD_MOST, FACTS, factsFor, matchFact, mendLine, newAd, NOTES_BACK, numbersIn, phone, QUESTIONS, repairAds, repairLine, tally, TRICKS, writeAds, type AdBrief, type AdLine, type AdRun, type FactId, type ReaderId } from '@/game/ad';
 import { LINES, spoken } from '@/game/ad-lines';
 import { friday, readAdSkills, review, SEATS } from '@/game/ad-score';
 import { stars } from '@/game/score';
@@ -89,8 +89,26 @@ describe('Quill without an AI', () => {
     expect(mendLine(line, NOTES_BACK[1].label, rest).from).toBe('taste');
     for (const thin of [NOTES_BACK[2].label, 'better please', 'make it shorter']) { const next = mendLine(line, thin, rest); expect(next.from).toBe('extra'); expect(next.trick).not.toBe(line.trick); }
     expect(mendLine(line, 'do not promise anything', rest).from).not.toBe('extra');
+    // The secret about the heating only comes out when you name it.
+    expect(mendLine(line, 'only what Walt told you, please', rest).from).not.toBe('cold');
+    expect(mendLine(line, 'tell them about the heating', rest).from).toBe('cold');
     const without = { ...rest, lines: lines.filter(({ from }) => from !== 'price') };
     expect(mendLine(line, 'write the price, five dollars', without).from).toBe('price');
+  });
+
+  it('gets the time back into the ad after a vague note lost it', () => {
+    const lines: AdLine[] = [{ id: '0', text: 'Friday. Film. Go.', from: 'taste' }, { id: '1', text: 'Free parking at the door.', from: 'extra', trick: 'parking' }, { id: '2', text: '$5. Children $2.', from: 'price' }];
+    const rest = { lines, style: 'short' as const, known: ['film', 'cold', 'price', 'time'] as FactId[], seed: 5 };
+    expect(mendLine(lines[1], NOTES_BACK[0].label, rest).from).toBe('time');
+    expect(mendLine(lines[1], 'only what Walt told you, please', rest).from).toBe('time');
+    expect(mendLine(lines[1], 'no promises', rest).from).toBe('taste');
+  });
+
+  it('hears only what the ad does not say yet, and the secret only when you name it', () => {
+    const lines: AdLine[] = [{ id: '1', text: 'Dogs are welcome too.', from: 'extra', trick: 'dogs' }, { id: '2', text: '$5. Children $2.', from: 'price' }];
+    expect(factsFor(lines[0], 'only the facts', lines, ['film', 'price', 'cold'])).toEqual(['film']);
+    expect(factsFor(lines[0], 'say that it is cold', lines, ['film', 'price', 'cold'])).toEqual(['film', 'cold']);
+    expect(factsFor(lines[0], 'only the facts', lines, ['price', 'cold'])).toEqual(['price']);
   });
 });
 
@@ -185,6 +203,13 @@ describe('Friday', () => {
     expect(silent.stayed).toBeLessThan(friday(run).stayed);
     expect(silent.broken).toEqual([]);
     expect(silent.street).toBe('calm');
+  });
+
+  it('reads the board too, because people do', () => {
+    const run = playAd('families', 3, true);
+    const silent = { ...run, board: 'A ghost tram', lines: run.lines.filter(({ from }) => from !== 'time') };
+    expect(friday(silent)).toMatchObject({ timed: false, fit: 1 });
+    expect(friday({ ...silent, board: 'A ghost tram, Friday at 7' })).toMatchObject({ timed: true, fit: 2 });
   });
 
   it('remembers every line that Quill wrote', () => {

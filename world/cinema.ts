@@ -16,7 +16,7 @@ const PIXELS: [number, number] = [1024, 316];
 const AT = { up: 1.06, front: 1.0 };
 const GUESTS: Person[] = ['guest1', 'theo', 'guest2', 'kofi', 'guest4', 'mina', 'guest3', 'june', 'omar', 'rosa', 'ines'];
 /** Where they stand, seen from Walt. He and his popcorn stay free. */
-const SPOTS: [side: number, front: number][] = [[-1.12, 0.3], [0.62, 0.16], [-1.5, 0.1], [1.0, 0.34], [0.36, -0.12], [-1.86, 0.36], [1.42, 0.08], [1.84, 0.36], [-0.9, -0.1], [2.2, 0.14], [-2.2, 0.12]];
+const SPOTS: [side: number, front: number][] = [[-1, 0.34], [0.62, 0.16], [0.36, -0.12], [-0.8, -0.08], [1.0, 0.34], [-1.5, 0.1], [1.42, 0.08], [-1.86, 0.36], [1.84, 0.36], [2.2, 0.14], [-2.2, 0.12]];
 
 interface Guest { figure: Figure; blanket: Mesh; x: number; z: number; goal: [number, number]; there: boolean }
 

@@ -11,6 +11,7 @@ import './css/open.css';
 import './css/town.css';
 import './css/scenes.css';
 import './css/press.css';
+import './css/ad.css';
 import './css/later.css';
 
 const text = 'A free game. Your AI crew is fast, friendly and sometimes wrong. Catch it before your client does.';

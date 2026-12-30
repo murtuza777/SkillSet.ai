@@ -113,7 +113,7 @@ const facts = (most: number) => z.array(z.enum(Object.keys(FACTS) as [FactId, ..
 app.post('/api/ad', async (c) => {
   const body = await read(c, z.object({ reader: z.enum(Object.keys(AD_READERS) as [ReaderId, ...ReaderId[]]), facts: facts(4), ask: z.enum(Object.keys(ASKS) as [AskId, ...AskId[]]), rule: z.enum(['only', 'big', 'free', 'own']), text: z.string().trim().max(240) }));
   if (body instanceof Response) return body;
-  const result = await ask(c.env, c.req.raw, writeAd(body));
+  const result = await asked(c, writeAd(body));
   if (!result.live) return c.json(result);
   // The game needs true lines and invented ones in every ad. If the answer does not have them, the practice version writes.
   const ads = repairAds(result.value, body);
@@ -123,7 +123,7 @@ app.post('/api/ad', async (c) => {
 app.post('/api/ad/line', async (c) => {
   const body = await read(c, z.object({ line: words(120), note: words(240), facts: facts(7), style: z.enum(['loud', 'warm', 'short']) }));
   if (body instanceof Response) return body;
-  const result = await ask(c.env, c.req.raw, mendAd(body.line, body.note, body.facts, body.style));
+  const result = await asked(c, mendAd(body.line, body.note, body.facts, body.style));
   return c.json(result.live ? { live: true, line: repairLine(result.value, body.facts) } : result);
 });
 

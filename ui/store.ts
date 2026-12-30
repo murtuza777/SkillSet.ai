@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 
+import type { AdRun } from '@/game/ad';
 import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
 import type { Level, Skin } from '@/game/types';
@@ -32,6 +33,7 @@ export interface Saved {
   /** Jobs left half done, to go on with later. */
   parked: Record<string, Job>;
   page: PageRun | null;
+  ad: AdRun | null;
   made: Skin[];
   voted: boolean;
   sound: boolean;
@@ -56,7 +58,7 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, made: [], voted: false, sound: true, taught: [], tips: true };
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], voted: false, sound: true, taught: [], tips: true };
 const KEY = 'skillset-1';
 
 let state: Saved | null = null;

@@ -9,6 +9,8 @@ import type { Level, Skin } from '@/game/types';
 import { SKINS } from '@/game/skins';
 import { setStage, stage } from '@/world/stage';
 
+import { AdJob } from './ad/ad-job';
+import { adHalf, openAd } from './ad/door';
 import { api } from './api';
 import { travel } from './kit/wipe';
 import { ColdOpen, enterStudio, FIRST_JAR, Title } from './open';
@@ -48,7 +50,7 @@ const openJob = (skin: Skin, cause?: string) => {
   else if (half !== job) save((now) => ({ job: half, parked: park(now, skin.id) }));
 };
 
-type View = 'title' | 'open' | 'town' | 'job' | 'page';
+type View = 'title' | 'open' | 'town' | 'job' | 'page' | 'ad';
 interface Invite { skin: Skin; cause?: string }
 
 export const Game = () => {
@@ -79,6 +81,7 @@ export const Game = () => {
     }
     setView('page');
   };
+  const toAd = () => { openAd(); setView('ad'); };
   const toTown = () => {
     if (stage().place === 'town') setView('town');
     else travel('The town', () => setView('town'));
@@ -109,6 +112,10 @@ export const Game = () => {
   const caught = saved?.caught;
   useEffect(() => { if (caught) setStage({ jars: caught }); }, [caught]);
 
+  // What you wrote hangs over Walt's door from then on.
+  const board = saved?.ad?.board;
+  useEffect(() => { if (board) setStage({ board }); }, [board]);
+
   const learned = (level: Level, got: boolean) => save(({ seen, caught: jars }) => ({
     level,
     opened: true,
@@ -117,10 +124,11 @@ export const Game = () => {
 
   if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={toTown} onAgain={() => { const { skin } = savedNow().job!; const again = () => startJob(skin); if (stage().place === 'town') again(); else travel(skin.place, again); }} />;
   if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={toTown} onAgain={openPage} />;
+  if (now === 'ad' && saved?.ad) return <AdJob key={saved.ad.id} run={saved.ad} onTown={toTown} onAgain={toAd} />;
   if (now === 'open')
     return <ColdOpen caller={invite?.skin ?? SKINS[0]} onLevel={learned} onDrive={() => { if (invite) { const { skin, cause } = invite; setInvite(null); play(skin, cause); } else travel('The town', () => { setFresh(true); setView('town'); }); }} onLook={() => travel('The town', () => { setInvite(null); setBrowse(true); setView('town'); })} />;
   if (now === 'title' || !saved) return <Title onPlay={() => enterStudio(() => setView('open'))} />;
   /** Doors with a flow of their own. The rest of the town comes from `SKINS` and `FIELDS`. */
-  const own: Own = { post: { go: openPage, half: Boolean(saved.page && saved.page.scene !== 'later') } };
+  const own: Own = { post: { go: openPage, half: Boolean(saved.page && saved.page.scene !== 'later') }, walt: { go: toAd, half: adHalf(saved) } };
   return <Town saved={saved} fresh={fresh} choose={browse} own={own} onPlay={play} onLevel={(level) => save({ level })} />;
 };
