@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildMission, FAMILIES } from '@/game/mission';
 import { clientReply } from '@/game/play';
 import { SKINS } from '@/game/skins';
-import { LOOKS } from '@/game/types';
+import { LOOKS, type Skin } from '@/game/types';
 import { beats } from '@/ui/kit/beats';
 import recorded from '@/ui/sound/recorded.json';
 import { answers, askWhatNow, breaths, keyOf, moodOf, REACTIONS, soonIn } from '@/ui/sound/spoken';
@@ -35,6 +35,15 @@ describe('recorded voices', () => {
       const mission = buildMission({ ...skin, client: { ...skin.client, look } }, 'lost-answer');
       const said = [askWhatNow(mission).at(-1)!, ...['blame', 'jargon', 'never'].flatMap((card) => answers(clientReply(mission, [card], true))), ...answers(clientReply(mission, ['cause', 'people', 'fix'], true)), 'So what broke?', 'Why that one?', 'What was it?', 'Wait. Let me read.', 'Hmm. Let me think...'];
       for (const text of said) expect(book[keyOf({ by: look, text })], `${look}: ${text}`).toBeDefined();
+    }
+  });
+
+  it('gives every face a voice for our own answers in a job an AI made up', () => {
+    // Words from the job itself have no recording. Everything around them has one, for every kind of problem.
+    for (const look of LOOKS) for (const skin of SKINS.filter(({ family }) => family !== 'bad-count')) for (const cause of Object.keys(FAMILIES[skin.family].causes)) {
+      const say = (one: Skin) => buildMission(one, cause).questions.flatMap((question) => breaths(question.say));
+      const other = new Set(say({ ...skin, thing: { one: 'xxx', many: 'xxxs' }, who: { one: 'yyy', many: 'yyys' }, item: 'zzz', spots: ['Q 1', 'Q 2'], spot: 'the qqq', button: 'Qqq' }));
+      for (const text of say(skin).filter((one) => other.has(one))) expect(book[keyOf({ by: look, text })], `${look}: ${text}`).toBeDefined();
     }
   });
 
