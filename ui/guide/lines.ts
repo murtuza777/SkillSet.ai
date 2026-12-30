@@ -20,14 +20,14 @@ export const LINES = {
   askGo: { say: { by: 'scout', text: 'Heard enough? Then off to the studio.' } },
   hunt: {
     say: { by: 'scout', text: 'This is the real app. Make it go wrong!' }, hint: { by: 'scout', text: 'Press the big button. Then pull a lever.' },
-    in: { numbers: { say: { by: 'scout', text: 'This makes the report. Make it go wrong!' }, hint: { by: 'scout', text: 'Pull one lever. Then make the report.' } } },
+    in: { business: { say: { by: 'scout', text: 'This makes the report. Make it go wrong!' }, hint: { by: 'scout', text: 'Pull one lever. Then make the report.' } } },
   },
   scout: { say: { by: 'scout', text: 'Or send me! I find clues. Costs one bar.' }, hint: { by: 'scout', text: 'Tap something for me to read. I love reading.' } },
   huntGo: { say: { by: 'scout', text: 'We know something now. Tell Quill about it.' } },
   brief: { say: { by: 'scout', text: 'Quill does the work. Hand over what you know.' }, hint: { by: 'scout', text: 'Tap a yellow note. Quill will catch it.' } },
   file: {
     say: { by: 'scout', text: 'White sheets are parts of the app. Add one.' }, hint: { by: 'scout', text: 'Which part could do this? Give Quill that one.' },
-    in: { numbers: { say: { by: 'scout', text: 'White sheets are steps of the report. Add one.' }, hint: { by: 'scout', text: 'Which step could do this? Give Quill that one.' } } },
+    in: { business: { say: { by: 'scout', text: 'White sheets are steps of the report. Add one.' }, hint: { by: 'scout', text: 'Which step could do this? Give Quill that one.' } } },
   },
   briefGo: { say: { by: 'scout', text: 'Enough papers? Press Go and Quill starts.' } },
   test: { say: { by: 'scout', text: 'Quill says fixed. Quill always says that. Try it!' }, hint: { by: 'scout', text: 'Do what broke it before. Does it hold now?' } },

@@ -19,6 +19,7 @@ export const TONES: Record<FamilyId, Tones> = {
   'last-one': { main: '#b9e82f', dark: '#55800f', light: '#ecffb0' },
   'wrong-day': { main: '#8f6bff', dark: '#4326a8', light: '#d9ccff' },
   'bad-count': { main: '#35d6f2', dark: '#0d6f94', light: '#c8f6ff' },
+  case: { main: '#ff9a3d', dark: '#a8480c', light: '#ffe0bf' },
 };
 /** All bugs in the order of the shelf: a row for every family. */
 export const BUGS = [
@@ -847,6 +848,7 @@ const CUTS: Record<FamilyId, Cut> = {
   'last-one': { wide: 0.2, high: 0.92, deep: 0.19, humps: false },
   'wrong-day': { wide: 0.36, high: 0.62, deep: 0.23, humps: false },
   'bad-count': { wide: 0.31, high: 0.76, deep: 0.22, humps: false },
+  case: { wide: 0.33, high: 0.68, deep: 0.23, humps: false },
 };
 /** A part of the cloth between two heights, 0 at the top and 1 at the hem. Folds and four corners at the bottom. */
 const cloth = ({ wide, high, deep, humps }: Cut, from: number, to: number, rows: number) => {
@@ -925,7 +927,7 @@ export class Napkin extends Rig {
   constructor(readonly family: FamilyId, paint: BugPaint) {
     super(shapeOf(`napkin/${family}`, () => napkinPieces(family)), paint.material);
     this.high = CUTS[family].high;
-    this.eyeHigh = { twice: 0.335, 'last-one': 0.64, 'wrong-day': 0.375, 'bad-count': 0.515 }[family];
+    this.eyeHigh = { twice: 0.335, 'last-one': 0.64, 'wrong-day': 0.375, 'bad-count': 0.515, case: 0.375 }[family];
   }
   /** Nobody is in it any more: only holes where the eyes were. */
   empty(gone: boolean) { for (const name of this.eyes) for (const part of ['', 'Lid']) this.bones[name + part].scale.setScalar(gone ? 0.001 : 1); }

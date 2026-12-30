@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { FamilyId, Look, TraceBatch } from '@/game/types';
+import type { FamilyId, FieldId, Look, TraceBatch } from '@/game/types';
 
 /**
  * What the 3D world should show right now. Scenes write here, the world reads.
@@ -12,7 +12,11 @@ export type CrewName = 'scout' | 'quill' | 'ledger';
 /** A person who can stand in the street. */
 export type Person = Look | 'you' | 'guest1' | 'guest2' | 'guest3' | 'guest4';
 /** The places in town you can drive to. */
-export type StopId = 'rosa' | 'theo' | 'mina' | 'post' | 'workshop' | 'walt' | 'june';
+export type StopId = 'rosa' | 'theo' | 'mina' | 'post' | 'workshop' | 'walt' | 'june' | CallStop;
+/** Doors without a name of their own. Whoever calls next moves in: a shop in town, an office in the business quarter, a tower. */
+export type CallStop = 'shop1' | 'shop2' | 'shop3' | 'mid1' | 'mid2' | 'mid3' | 'big1' | 'big2';
+/** Who waits behind one of those doors right now. */
+export interface Caller { name: string; field: FieldId; look: Look }
 
 export type Shot =
   /** Town */
@@ -77,6 +81,10 @@ export interface StageState {
   friday: { guests: number; blankets: boolean } | null;
   /** Stops with something still to do, for the rings around them. */
   open: StopId[];
+  /** Companies that are calling right now, by the door they sit behind. Their name hangs on the house and the phone rings above it. */
+  calls: Partial<Record<CallStop, Caller>>;
+  /** How big the studio has grown: 0 a van and a room, 1 known in the business quarter, 2 known by the towers. */
+  fame: 0 | 1 | 2;
   /** Where the van should drive by itself. */
   drive: { to: StopId; n: number } | null;
   /** The stop the van stands at. */
@@ -96,7 +104,7 @@ export const BOARD = 'No free popcorn. Sorry.';
 export const FIRST: StageState = {
   place: 'town', shot: 'title', stop: 'rosa', look: null,
   moods: { scout: 'sure', quill: 'sure', ledger: 'sure' }, scoutAway: false, power: true,
-  machine: null, bug: null, jars: [], talking: null, street: 'calm', open: [], drive: null, near: null,
+  machine: null, bug: null, jars: [], talking: null, street: 'calm', open: [], calls: {}, fame: 0, drive: null, near: null,
   board: BOARD, friday: null,
   still: false, ready: false, works: true, free: { left: 0, top: 0, right: 1, bottom: 1 },
 };

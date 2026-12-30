@@ -2,7 +2,11 @@ import type { Brief, Build } from './crew';
 import { bestMatch } from './text';
 import type { Check, CheckResults, Level, Mission } from './types';
 
-export type Scene = 'meet' | 'plan' | 'brief' | 'desk' | 'direct' | 'dark' | 'decide' | 'tell' | 'later';
+/** `rollout` is only for the biggest companies: first a few people get the new version, then more. */
+export type Scene = 'meet' | 'plan' | 'brief' | 'desk' | 'direct' | 'dark' | 'rollout' | 'decide' | 'tell' | 'later';
+/** How many of a hundred people have the new version. */
+export const PARTS = [1, 10, 100] as const;
+export type Part = (typeof PARTS)[number];
 
 export interface PlayCheck extends Check {
   own?: boolean;
@@ -23,7 +27,7 @@ export interface Play {
   scene: Scene;
   power: number;
   minutes: number;
-  chat: { by: 'you' | 'client'; text: string }[];
+  chat: { by: 'you' | 'client' | 'other'; text: string }[];
   asked: string[];
   clues: string[];
   jobs: string[];
@@ -38,6 +42,8 @@ export interface Play {
   decision: { id: string; why: string } | null;
   told: { cards: string[]; text: string; reply: string; clear?: boolean } | null;
   usedIdeas: boolean;
+  /** Every step of the release, in order. `back` means it was pulled back in time. */
+  rollout?: { part: Part; back?: boolean }[];
 }
 
 export type Move =
@@ -52,6 +58,9 @@ export type Move =
   | { type: 'ideas' }
   | { type: 'dark'; ok: boolean; tries: number }
   | { type: 'shipped'; results: CheckResults }
+  | { type: 'release'; part: Part }
+  | { type: 'pull-back' }
+  | { type: 'released' }
   | { type: 'decide'; id: string; why: string }
   | { type: 'tell'; cards: string[]; text: string; reply: string; clear?: boolean };
 
@@ -68,6 +77,7 @@ const DOORS: Record<Scene, Scene[]> = {
   desk: ['direct', 'dark'],
   direct: ['desk'],
   dark: ['desk'],
+  rollout: [],
   decide: [],
   tell: [],
   later: [],
@@ -75,8 +85,8 @@ const DOORS: Record<Scene, Scene[]> = {
 
 export const newPlay = (mission: Mission, level: Level, seed: number, id: string): Play => ({
   id, seed, level, skin: mission.id, cause: mission.cause, scene: 'meet', power: POWER, minutes: START_MINUTES,
-  chat: mission.opening.map((text) => ({ by: 'client', text })),
-  asked: [], clues: mission.clues[0] ? [mission.clues[0].id] : [], jobs: [], rounds: [], checks: [], broke: [],
+  chat: [...mission.opening.map((text) => ({ by: 'client' as const, text })), ...(mission.other ? [{ by: 'other' as const, text: mission.other.says }] : [])],
+  asked: [], clues: [...mission.clues.slice(0, 1).map(({ id }) => id), ...(mission.other ? ['other'] : [])], jobs: [], rounds: [], checks: [], broke: [],
   dark: null, final: null, decision: null, told: null, usedIdeas: false,
 });
 
@@ -143,7 +153,24 @@ export const next = (mission: Mission, play: Play, move: Move): Play => {
     case 'dark':
       return play.scene === 'dark' ? { ...play, dark: { ok: move.ok, tries: move.tries }, minutes: play.minutes + 20 } : play;
     case 'shipped':
-      return play.scene === 'dark' && play.dark ? { ...play, scene: 'decide', final: move.results } : play;
+      return play.scene === 'dark' && play.dark ? { ...play, scene: mission.size === 'big' ? 'rollout' : 'decide', final: move.results } : play;
+    case 'release':
+      if (play.scene !== 'rollout' || move.part <= (play.rollout?.at(-1)?.part ?? 0) && !play.rollout?.at(-1)?.back) return play;
+      return { ...play, minutes: play.minutes + 10, rollout: [...(play.rollout ?? []), { part: move.part }] };
+    // Back to the studio, before more people get hurt. What they reported is on Ledger's list from now on.
+    case 'pull-back': {
+      const last = play.rollout?.at(-1);
+      if (play.scene !== 'rollout' || !last || last.back) return play;
+      const reported = mission.checks.filter(({ id }) => play.final && !play.final[id]?.ok && !activeChecks(mission, play).some((check) => check.id === id));
+      const round = lastRound(play)!;
+      return {
+        ...play, scene: 'desk', dark: play.dark, minutes: play.minutes + 15, checks: [...play.checks, ...reported], final: null,
+        rounds: [...play.rounds.slice(0, -1), { ...round, results: { ...round.results, ...Object.fromEntries(reported.map(({ id }) => [id, play.final![id]])) } }],
+        rollout: [...play.rollout!.slice(0, -1), { ...last, back: true }],
+      };
+    }
+    case 'released':
+      return play.scene === 'rollout' && play.rollout?.at(-1)?.part === 100 && !play.rollout.at(-1)!.back ? { ...play, scene: 'decide' } : play;
     case 'decide':
       if (play.scene !== 'decide' || !mission.decision.choices.some(({ id }) => id === move.id)) return play;
       return { ...play, scene: 'tell', decision: { id: move.id, why: move.why.trim() } };

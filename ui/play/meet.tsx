@@ -74,7 +74,7 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
       setWaiting(true);
       setMine(said);
       speak([{ text: 'Hmm. Let me think...', by: 'client' }]);
-      const reply = await api.talk({ mission: mission.id, cause: mission.cause, text: said, before: play.chat });
+      const reply = await api.talk({ mission: mission.id, cause: mission.cause, text: said, before: play.chat.filter((one): one is typeof one & { by: 'you' | 'client' } => one.by !== 'other') });
       setWaiting(false);
       if (reply.live) {
         setText('');

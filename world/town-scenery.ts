@@ -5,7 +5,7 @@ import { bitsPaint } from './bits-paint';
 import { makeKiosk } from './kiosk';
 import { lampPicture, toyPaint, type Glow } from './paint';
 import { box, build, drawn, moved, signLetters, type Bit } from './shapes';
-import type { StopId } from './stage';
+import type { CallStop, StopId } from './stage';
 import { DEEP, dice, isRoad, isWater, letter, middle, roadPiece, STOPS, STUDIO, TILE, WIDE, type Spot } from './town-map';
 import { makePhoneBox } from './van-model';
 
@@ -24,7 +24,7 @@ export const houseOn = (i: number, j: number) => {
 /** A house looks at the street, and at the camera when it can. */
 const facing = (i: number, j: number) => (isRoad(i, j + 1) ? 0 : isRoad(i + 1, j) ? 1 : isRoad(i - 1, j) ? 3 : isRoad(i, j - 1) ? 2 : 0);
 
-const SIGNS: Record<Exclude<StopId, 'workshop' | 'walt'>, { text: string; ink: string; back: string }> = {
+const SIGNS: Record<Exclude<StopId, 'workshop' | 'walt' | CallStop>, { text: string; ink: string; back: string }> = {
   rosa: { text: "Rosa's Diner", ink: '#fff6de', back: '#d63a26' },
   theo: { text: 'Low Tide', ink: '#bfe9ff', back: '#1b4f73' },
   mina: { text: 'Paws & Claws', ink: '#e6fff5', back: '#1f7a66' },

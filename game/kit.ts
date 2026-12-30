@@ -98,7 +98,7 @@ const runLive = () => {
 };
 `;
 
-const wrap = ({ name, code }: Pick<CodeFile, 'name' | 'code'>) =>
+export const wrap = ({ name, code }: Pick<CodeFile, 'name' | 'code'>) =>
   // Handing in empty names keeps mission code away from the worker's own tools.
   `FILES[${JSON.stringify(name)}] = function (exports, postMessage, onmessage, self, globalThis, fetch, importScripts, WebSocket, Worker, tell, makeKit, makeWorld, runLive, runChecks, FILES, CHECKS, dispatchEvent, addEventListener) {\n${code}\n};`;
 

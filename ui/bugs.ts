@@ -26,4 +26,4 @@ export const BUGS: Record<string, Bug> = {
 };
 
 /** The shelf from left to right. A jar is called family/cause, the way the game saves it. */
-export const JARS = (Object.keys(FAMILIES) as FamilyId[]).flatMap((family) => Object.keys(FAMILIES[family].causes).map((cause) => ({ id: `${family}/${cause}`, family, cause })));
+export const JARS = (Object.keys(FAMILIES) as FamilyId[]).filter((family) => family !== 'case').flatMap((family) => Object.keys(FAMILIES[family].causes).map((cause) => ({ id: `${family}/${cause}`, family, cause })));

@@ -34,9 +34,9 @@ describe('what the guide says', () => {
     for (const { needs } of Object.values(LESSONS).flat()) if (needs) expect(ids).toContain(needs);
   });
   it('says "report" and not "app" in the field of numbers', () => {
-    for (const { say, hint } of LESSONS.job.map(({ id }) => wordsOf(id, 'numbers'))) expect(`${say.text} ${hint?.text ?? ''}`).not.toMatch(/\bapp\b/i);
-    for (const { scenes } of ROUTES.job!) for (const scene of scenes) { const { goal, can, good } = helpFor('job', scene, 'numbers')!; expect([goal, ...can, good].join(' ')).not.toMatch(/\bapp\b/i); }
-    expect(wordsOf('hunt', 'numbers').key).not.toBe(wordsOf('hunt', 'code').key);
+    for (const { say, hint } of LESSONS.job.map(({ id }) => wordsOf(id, 'business'))) expect(`${say.text} ${hint?.text ?? ''}`).not.toMatch(/\bapp\b/i);
+    for (const { scenes } of ROUTES.job!) for (const scene of scenes) { const { goal, can, good } = helpFor('job', scene, 'business')!; expect([goal, ...can, good].join(' ')).not.toMatch(/\bapp\b/i); }
+    expect(wordsOf('hunt', 'business').key).not.toBe(wordsOf('hunt', 'code').key);
   });
 });
 
@@ -69,10 +69,10 @@ describe('people who played before', () => {
 
 describe('which job to take', () => {
   const doors = ['rosa', 'theo', 'mina', 'june', 'walt', 'post', 'workshop'];
-  it('starts with the easiest one', () => { expect(suggest(doors, [], [])).toEqual({ job: 'rosa', why: 'The easiest one. Start here.' }); });
+  it('starts with the easiest one', () => { expect(suggest(doors, [], [])).toEqual({ job: 'theo', why: 'The easiest one. Start here.' }); });
   it('goes on with what is half done', () => { expect(suggest(doors, ['rosa'], ['theo'])?.job).toBe('theo'); });
   it('then offers a kind of work that was not tried', () => {
-    expect(suggest(doors, ['rosa'], [])).toEqual({ job: 'june', why: 'You have not tried numbers yet.' });
+    expect(suggest(doors, ['rosa'], [])).toEqual({ job: 'walt', why: 'You have not tried marketing yet.' });
     expect(suggest(doors, ['rosa', 'june', 'walt', 'post'], [])?.job).toBe('theo');
     expect(suggest(['rosa', 'theo', 'post'], ['rosa'], [])?.job).toBe('post');
   });

@@ -2,16 +2,16 @@
 
 import { useEffect, useRef } from 'react';
 
-import { setStage, stage, useStage, type StageState } from '@/world/stage';
+import { setStage, stage, useStage, type StageState, type StopId } from '@/world/stage';
 
 /** Who has no 3D, or still waits for it, sees a photo of the same place. */
 const photoOf = ({ place, shot, stop, look, power, machine }: StageState) => {
   if (place === 'town') {
     if (shot === 'title' || shot === 'drive') return shot === 'title' ? 'town' : 'street';
-    const usual = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt', june: 'june' }[stop];
+    const usual = ({ rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt', june: 'june' } as Partial<Record<StopId, string>>)[stop];
     // The page writes the words onto the board in these two pictures.
     if (shot === 'marquee' || (shot === 'later' && stop === 'walt')) return innerWidth < innerHeight ? 'client-walt' : 'marquee';
-    return look && look !== usual ? 'street' : `client-${usual}`;
+    return !usual || (look && look !== usual) ? 'street' : `client-${usual}`;
   }
   if (!power) return 'dark';
   if (shot === 'quill' || shot === 'ledger' || shot === 'press') return shot;

@@ -86,7 +86,7 @@ export const HELP: Record<HelpFlow, Record<string, Help>> = {
 };
 const REPORT = job('report');
 
-export const helpFor = (flow: HelpFlow, scene: string, field?: FieldId): Help | undefined => (flow === 'job' && field === 'numbers' ? REPORT : HELP[flow])[scene];
+export const helpFor = (flow: HelpFlow, scene: string, field?: FieldId): Help | undefined => (flow === 'job' && field === 'business' ? REPORT : HELP[flow])[scene];
 export const stopAt = (flow: HelpFlow, scene: string) => {
   const route = ROUTES[flow];
   return route ? { route, at: Math.max(0, route.findIndex(({ scenes }) => scenes.includes(scene))) } : null;

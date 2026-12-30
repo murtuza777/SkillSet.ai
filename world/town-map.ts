@@ -8,16 +8,17 @@ import type { StopId } from './stage';
  *   W                Walt's cinema
  *   J                June's ice cream kiosk
  *   X                the phone box where new clients call
+ *   1 2 3            shops that can call   4 5 6  offices   7 8  towers
  */
 export const MAP = [
   'tBBbBBBbBBBBbBt',
   'b#############B',
-  'b#bbb#bbb#bbt#b',
-  'B#Btb#BbB#BpB#b',
+  'b#bb1#bb4#6bt#b',
+  'B#Bt7#BbB#8pB#b',
   'b#Mpp#bPb#bJB#B',
   't#############t',
-  'b#bpb#psp#bbb#b',
-  'B#BtB#Xsp#BtB#b',
+  'b#bp2#psp#3bb#b',
+  'B#Bt5#Xsp#BtB#b',
   'b#RbW#pSp#bTb#t',
   't#############s',
   'ssssssssdssssss',
@@ -70,6 +71,14 @@ export const STOPS: Record<StopId, Stop> = {
   june: stop('june', 'J', [0, 1]),
   workshop: stop('workshop', 'X', [-1, 0]),
   walt: stop('walt', 'W', [0, 1]),
+  shop1: stop('shop1', '1', [1, 0]),
+  shop2: stop('shop2', '2', [1, 0]),
+  shop3: stop('shop3', '3', [-1, 0]),
+  mid1: stop('mid1', '4', [1, 0]),
+  mid2: stop('mid2', '5', [1, 0]),
+  mid3: stop('mid3', '6', [-1, 0]),
+  big1: stop('big1', '7', [1, 0]),
+  big2: stop('big2', '8', [-1, 0]),
 };
 export const STUDIO = find('S');
 export const START: Tile = [STUDIO[0], STUDIO[1] + 1];

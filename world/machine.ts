@@ -20,7 +20,7 @@ import type { Kit } from './place';
 import { Puffs } from './puffs';
 import { happen, hear, type MachineState, type StageState } from './stage';
 
-const SETS: Record<FamilyId, new (bench: Bench) => Family> = { twice: Twice, 'last-one': LastOne, 'wrong-day': WrongDay, 'bad-count': BadCount };
+const SETS: Record<FamilyId, new (bench: Bench) => Family> = { twice: Twice, 'last-one': LastOne, 'wrong-day': WrongDay, 'bad-count': BadCount, case: BadCount };
 
 /** The client's app as a toy on a table: what really happens in the locked box, you see here. */
 export class Machine {

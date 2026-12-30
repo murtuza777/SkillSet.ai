@@ -30,7 +30,7 @@ import { Plan } from './plan';
 /** What to do now, in as few words as possible. */
 const GOAL: Record<Scene, string> = {
   meet: 'Find out what really happened.', plan: 'Make it go wrong yourself.', brief: 'Quill knows nothing. Hand it proof.', desk: 'Quill says "Fixed!". Prove it.',
-  direct: 'Tell Quill what to build.', dark: 'No crew now. What broke?', decide: 'Your call.', tell: 'Say it so they understand.', later: '',
+  direct: 'Tell Quill what to build.', dark: 'No crew now. What broke?', rollout: 'First a few people. Then more.', decide: 'Your call.', tell: 'Say it so they understand.', later: '',
 };
 /** Scenes that play in front of the client's door. The others play in the studio. */
 const STREET: Scene[] = ['meet', 'decide', 'tell', 'later'];

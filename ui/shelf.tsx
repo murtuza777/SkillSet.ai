@@ -14,7 +14,7 @@ import { useEnter } from './open';
 import { sound } from './sound';
 import type { Saved } from './store';
 
-const HOME: Record<FamilyId, { stop: StopId; name: string }> = { twice: { stop: 'rosa', name: "Rosa's" }, 'last-one': { stop: 'theo', name: "Theo's" }, 'wrong-day': { stop: 'mina', name: "Mina's" }, 'bad-count': { stop: 'june', name: "June's" } };
+const HOME: Record<FamilyId, { stop: StopId; name: string }> = { twice: { stop: 'rosa', name: "Rosa's" }, 'last-one': { stop: 'theo', name: "Theo's" }, 'wrong-day': { stop: 'mina', name: "Mina's" }, 'bad-count': { stop: 'june', name: "June's" }, case: { stop: 'workshop', name: 'the phone box' } };
 const SKILLS: [string, string][] = [['frame', 'Find the real problem'], ['delegate', 'Brief the AI'], ['check', 'Prove it works'], ['decide', 'Make the call'], ['explain', 'Explain it'], ['alone', 'Work with no AI']];
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'];
 const count = (n: number) => (n >= JARS.length ? `All ${(COUNT[n] ?? String(n)).toLowerCase()}` : (COUNT[n] ?? n));

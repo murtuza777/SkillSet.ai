@@ -22,7 +22,10 @@ import { buildScenery, houseOn, ROOF, shoreLine } from './town-scenery';
 import { makeBoat, makeCone, makeLighthouse, makeVan } from './van-model';
 
 export const TOWN_SIZE = 0.25;
-const USUAL: Record<StopId, Person> = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt', june: 'june' };
+const USUAL: Record<StopId, Person> = {
+  rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt', june: 'june',
+  shop1: 'kofi', shop2: 'rosa', shop3: 'omar', mid1: 'ines', mid2: 'theo', mid3: 'mina', big1: 'omar', big2: 'ines',
+};
 const CAR_TOYS = ['car_taxi', 'car_sedan', 'car_hatchback', 'car_stationwagon', 'car_police'] as const;
 const STEP = 1 / 60;
 const VIEW = { yaw: 0.24, pitch: 0.86 };

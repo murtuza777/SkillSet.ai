@@ -22,6 +22,7 @@ const SPECIES: Record<FamilyId, { main: string; dark: string; light: string }> =
   'last-one': { main: '#b9e82f', dark: '#55800f', light: '#ecffb0' },
   'wrong-day': { main: '#8f6bff', dark: '#4326a8', light: '#d9ccff' },
   'bad-count': { main: '#35d6f2', dark: '#0d6f94', light: '#c8f6ff' },
+  case: { main: '#ff9a3d', dark: '#a8480c', light: '#ffe0bf' },
 };
 
 type Pen = CanvasRenderingContext2D;

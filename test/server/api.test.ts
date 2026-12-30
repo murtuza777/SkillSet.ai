@@ -215,7 +215,7 @@ describe('results', () => {
     expect((await call('/api/nothing')).status).toBe(404);
   });
 
-  it('knows every hand-written mission', () => expect(SKINS.every((skin) => buildMission(skin, Object.keys({ twice: { 'lost-answer': 1 }, 'last-one': { 'nobody-checks': 1 }, 'wrong-day': { 'moved-visits': 1 }, 'bad-count': { 'empty-days': 1 } }[skin.family])[0]).title)).toBe(true));
+  it('knows every hand-written mission', () => expect(SKINS.every((skin) => buildMission(skin, Object.keys({ twice: { 'lost-answer': 1 }, 'last-one': { 'nobody-checks': 1 }, 'wrong-day': { 'moved-visits': 1 }, 'bad-count': { 'empty-days': 1 }, case: { it: 1 } }[skin.family])[0]).title)).toBe(true));
 });
 
 describe('a job that is not about an app', () => {

@@ -1,5 +1,6 @@
-/** The kinds of work you can practise. Every job in town belongs to one of them. */
-export type FieldId = 'code' | 'numbers' | 'words' | 'design';
+import type { FieldId } from './types';
+
+export type { FieldId } from './types';
 
 export interface Field {
   id: FieldId;
@@ -15,11 +16,11 @@ export interface Field {
   jobs: string[];
 }
 
+/** The three careers. The jobs here are the ones in town that never go away. The rest is made up new, see `game/case.ts`. */
 export const FIELDS: Field[] = [
-  { id: 'code', name: 'Apps', ai: 'The AI fixes an app.', you: 'You prove that it is really fixed.', minutes: 6, jobs: ['rosa', 'theo', 'mina'] },
-  { id: 'numbers', name: 'Numbers', ai: 'The AI writes a report.', you: 'You find the number that lies.', minutes: 6, jobs: ['june'] },
-  { id: 'words', name: 'Words', ai: 'The AI writes an ad.', you: 'You catch what it made up.', minutes: 6, jobs: ['walt'] },
-  { id: 'design', name: 'Design', ai: 'The AI builds a page.', you: 'You decide what people see first.', minutes: 8, jobs: ['post'] },
+  { id: 'code', name: 'Programming', ai: 'The AI builds and repairs apps.', you: 'You prove that they really work.', minutes: 6, jobs: ['theo', 'mina', 'rosa'] },
+  { id: 'marketing', name: 'Marketing', ai: 'The AI writes ads and runs campaigns.', you: 'You catch what is wrong before everybody sees it.', minutes: 6, jobs: ['walt', 'post'] },
+  { id: 'business', name: 'Business', ai: 'The AI counts, plans and gives advice.', you: 'You find the number that lies.', minutes: 6, jobs: ['june'] },
 ];
 
 export const fieldOf = (job: string): Field => FIELDS.find(({ jobs }) => jobs.includes(job)) ?? FIELDS[0];
