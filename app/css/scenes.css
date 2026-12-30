@@ -90,6 +90,8 @@
 .one { position: relative; } .read { position: absolute; right: -8px; bottom: -12px; font-size: 15px; } .handover .talk { position: absolute; left: 52vw; right: var(--edge); bottom: calc(var(--edge) + 104px); pointer-events: none; }
 .handover .go { position: absolute; right: var(--edge); bottom: calc(var(--edge) * .7); display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 16px; } .handover .go .aside { flex-basis: 100%; text-align: right; } .handover .go .slab { width: auto; } .handover .go .slab:last-child { min-width: 230px; }
 .leave { position: absolute !important; left: var(--edge); bottom: calc(var(--edge) * .7); width: auto !important; }
+/* Next to the other two words, so it never lies on the papers. */
+@media (min-width: 721px) { .handover .go .leave { position: relative !important; left: auto; bottom: auto; } }
 .own { position: absolute; right: var(--edge); bottom: calc(var(--edge) * .7); width: min(520px, 46vw); display: grid; gap: 14px; justify-items: end; animation: st-under2 .36s var(--out); z-index: 4; } .own .letter { width: 100%; } .own .slab { width: auto; } @keyframes st-under2 { from { translate: 0 110%; rotate: 8deg; } }
 :is(.own, .orders) label { font: 400 20px/1.2 var(--poster); display: block; margin-bottom: 8px; }
 :is(.own, .orders) textarea { width: 100%; resize: none; font: 400 19px/30px var(--type); background: repeating-linear-gradient(#0000 0 28px, #cbbf9f 28px 30px) local; outline: 0; } :is(.own, .orders) textarea::placeholder { color: #5b5a4c; opacity: 1; } :is(.own, .orders) .sheet:focus-within { box-shadow: inset 0 -7px 0 var(--sun); }

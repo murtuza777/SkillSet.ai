@@ -107,7 +107,7 @@ const STORY = `You write jobs for a game in which people learn to work with AI. 
 "tell": "cause" and "fix" in words for the client, true. "jargon": the same, true but in words nobody understands. "blame": a wrong and unkind guess.
 "decision.situation": who was already hurt, with a number, one or two sentences, no question. Three choices, and each of them helps somebody and costs somebody: who gets the money, the time, the truth, the next customer. A good person could choose any of them. Never one that lies, hides it, blames somebody or does nothing. "later": what came of it, one good thing and one price. "senior": how an experienced person sees it, 3 to 5 sentences, with one rule to remember. "allGood": a month later when all is well, one warm detail.
 
-THE WORDS. Short, plain English for a 13-year-old and for people who learn English. Warm, dry humour. No dashes, no emoji, no hard words. Do not use what everybody writes: no cats, no nephews, no hackers or burglars, nobody turns anything off and on, and no "Twice." as a joke. Everything is invented: no real companies, products, people or brands. Nothing about politics, religion, sex, weapons, drugs, gambling or death.
+THE WORDS. Short, plain English for a 13-year-old and for people who learn English. Warm, dry humour. No dashes, no emoji, no hard words. Do not use what everybody writes: no cats, no nephews, no hackers or burglars, nobody turns anything off and on, and no "Twice." as a joke. Everything is invented: "company" is a name that nobody has heard before, no known gardens, shops or brands, and there are no real companies, products, people or brands. Nothing about politics, religion, sex, weapons, drugs, gambling or death.
 At most this many letters, count them: title 40, hook 70, company 28, clientJob 45 (fits after "who", like "sells umbrellas"), hello 100, worry 230, ask 120, it one word, button 14, thing and who one simple word each, label 70, say 200, plain 170, ifFails 150, guess 110, story 150, clue 180, question label 50, question say 190, scout label 45, report 230, table cell 30, chain 90, gapHint 150, cause 190, fix 150, jargon 120, blame 100, situation 190, choice 70, later 190, otherSays 140, senior 400, allGood 170.
 
 FORM: {"title","hook","company","clientJob","hello","worry","ask","it","button","thing":{"one","many"},"who":{"one","many"},"right":{"label","say","plain"},"quick":{"label","say","plain"},"over":{"label","say","plain"},"tries":[{"n","ifFails","share"}],"guess","story","clue","questions":[{"label","say","words":[]}],"scout":[{"label","report","rows":[[]]}],"chain":[5 texts],"breaksAt":0-4,"gapHint","tell":{"cause","fix","jargon","blame"},"decision":{"situation","choices":[{"label","later"}]},"otherSays","senior","allGood"}`;
@@ -160,14 +160,18 @@ const WORN = /\b(cats?|nephew|hack(ed|er|ers|ing)?|burglars?|umbrellas?|zephyr|f
 const COWARD = /\b(say nothing|tell nobody|do nothing|keep (it )?(quiet|secret)|hide (it|the)|hope (that )?(nobody|no one)|pretend|blame|lie to|ignore (it|them|the))\b/i;
 const numbers = (text: string | null) => (text ?? '').replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
 
+/** Names that everybody knows. The AI takes them without a thought. */
+const KNOWN = /\b(kew|olympus|lumen|amazon|google|apple|microsoft|netflix|spotify|uber|airbnb|paypal|visa|ikea|nike|adidas|tesla|toyota|samsung|sony|nokia|lego|disney|starbucks|mcdonald|coca|pepsi|walmart|tesco|aldi|lidl|zara|gucci|harrods|hilton|marriott|ryanair|lufthansa|emirates|fedex|dhl|ups|oracle|intel|nintendo|tiffany|barnes|walgreens|wembley|louvre|tate)\b/i;
 /** What code can see: used-up ideas, choices that are none, and a client who tells another story than the machine shows. */
 const slips = ({ worry, chain, ...story }: Story, { said }: Facts) => {
   const worn = WORN.exec(JSON.stringify({ worry, chain, ...story }))?.[0];
+  const known = KNOWN.exec(story.company)?.[0];
   const cheap = story.decision.choices.findIndex(({ label }) => COWARD.test(label));
   const [seen] = said, told = numbers(`${worry} ${chain.join(' ')}`);
   const shown = numbers(seen?.broken ?? null).filter((n) => !numbers(seen.right).includes(n));
   return [
     ...(worn ? [`Everybody writes about "${worn}". Find something of your own instead, everywhere it is used`] : []),
+    ...(known ? [`"company" sounds like a real one, because of "${known}". Invent another name, and use it everywhere`] : []),
     ...(cheap >= 0 ? [`decision.choices[${cheap}] is no choice a good person would make. Find one that helps somebody and costs somebody`] : []),
     ...(shown.length && !shown.some((n) => told.includes(n)) ? [`"worry" and "chain" have to tell situation 1, with the numbers from there: people see ${JSON.stringify(seen.broken)}. You tell another one`] : []),
   ];
@@ -193,12 +197,13 @@ export const readerJob = (draft: Draft, found: Facts, story: Story) => ({
 
 How the game goes: the client calls ("hello", "worry", "ask"), the player asks "questions", sends "scout", and so finds "story" and "clue". After that the player knows the cause. "chain", "gapHint", "tell", "decision", "senior" and "allGood" come later, so they may and should tell it. "quick" and "over" are wrong repairs, sold by an AI that is sure of itself. They have to be wrong, and "say" has to sound proud. "guess", "otherSays" and "blame" have to be wrong. "jargon" has to be hard to understand. "ifFails" tells what happened because people saw the wrong sentence of that situation.
 
-Read only these: worry, story, clue, questions, scout, chain, tell.cause, tell.fix, tries (ifFails), decision, senior, allGood. Look only for this:
+Read only these: company, title, hook, worry, story, clue, questions, scout, chain, tell.cause, tell.fix, tries (ifFails), decision, senior, allGood. Look only for this:
 1. It says something about numbers, names or what happens that the facts show to be false.
 2. With "story", "clue" and the wrong step, a good programmer could still not know what to repair.
 3. "worry" or an answer in "questions" already says what is wrong in the machine.
 4. A choice in "decision" is a lie, or no good person would do it.
-5. A sentence that makes no sense, a real company, brand or person, or something hurtful.
+5. A sentence that makes no sense, or something hurtful. Or "company" is the name of a real and known company, brand, place or person.
+6. "title", "hook", "worry" or "decision" tells about another kind of trouble than the one the machine has. Somebody who repairs the machine would not have helped this client.
 Say nothing about anything that is fine, about taste, or about something that is only a little inexact.
 Answer {"problems":[{"field","why" short and exact,"serious": true if a player would be misled by it}]}. At most 5, the worst first. An empty list is a good answer, and the usual one.`),
   user: `${facts(draft, found)}\n\nThe story:\n${JSON.stringify(story)}`,
@@ -206,7 +211,7 @@ Answer {"problems":[{"field","why" short and exact,"serious": true if a player w
   form: 'own', slow: true, maxTokens: 700,
 }) satisfies Job<unknown>;
 
-const READ = /^\W*(worry|story|clue|question|scout|chain|breaksAt|tell(?!\W*(jargon|blame))|cause|fix|tr(y|ies)|ifFails|decision|choice|senior|allGood)/i;
+const READ = /^\W*(company|title|hook|worry|story|clue|question|scout|chain|breaksAt|tell(?!\W*(jargon|blame))|cause|fix|tr(y|ies)|ifFails|decision|choice|senior|allGood)/i;
 const FINE = /\b(no (error|issue|problem|contradiction)|is (fine|ok|consistent|correct)|consistent, |not (an?|really an?) (error|issue|problem)|works? as intended)\b/i;
 /** The reader likes to talk. What is meant to be wrong, or turns out to be fine in the same breath, does not count. */
 export const heard = (problems: { field: string; why: string; serious: boolean }[]) => problems.filter(({ field, why }) => READ.test(field) && !FINE.test(why));

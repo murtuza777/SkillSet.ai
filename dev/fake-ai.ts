@@ -1,9 +1,12 @@
-import { CASES } from '../game/cases';
+import { CASES as ALL } from '../game/cases';
 import { practiceQuill, type Build } from '../game/crew';
 import { buildMission, FAMILIES } from '../game/mission';
 import { SKINS } from '../game/skins';
 import type { Mission } from '../game/types';
 import { draftOf, storyOf } from '../server/case-job';
+
+/** Only the problems written by hand, so the same question always gets the same answer. */
+const CASES = ALL.filter(({ id }) => !id.startsWith('c-'));
 
 /**
  * Stands in for a real AI while building and testing: same door, no cost, no network.
@@ -27,7 +30,7 @@ const invented = (user: string) => {
 };
 
 /** A real AI understands any problem. This one only knows the ones that came with the game. */
-const known = [...SKINS, ...CASES].flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)));
+const known = [...SKINS, ...ALL].flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)));
 
 const quill = (user: string) => {
   const line = (name: string) => new RegExp(`^${name}: (.*)$`, 'm').exec(user)?.[1] ?? '';

@@ -9,6 +9,5 @@ import { runInNode } from '../test/node-box';
  */
 createInterface({ input: process.stdin }).on('line', (line) => {
   const { n, job } = JSON.parse(line) as { n: number; job: BoxJob };
-  const all = (why: string) => Object.fromEntries((job.checks ?? []).map(({ id }) => [id, { ok: false, why }]));
-  void runInNode(job).catch((error: unknown) => all(String((error as Error)?.message ?? error).slice(0, 160))).then((results) => process.stdout.write(`${JSON.stringify({ n, results })}\n`));
+  void runInNode(job).then((results) => process.stdout.write(`${JSON.stringify({ n, results })}\n`));
 });

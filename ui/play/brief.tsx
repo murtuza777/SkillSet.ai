@@ -90,6 +90,7 @@ const Table = ({ mission, play, move, live, send }: SceneProps & { send: (brief:
   };
 
   const handed = clues.length > 0 || files.length > 1 || text.trim().length > 0;
+  const back = <Slab tone="back" size="small" className="leave" onClick={() => move({ type: 'go', scene: 'plan' })}>Back</Slab>;
   return (
     <div className="scene handover">
       <Heading className="sr">Quill knows nothing. Give it what it needs.</Heading>
@@ -123,9 +124,9 @@ const Table = ({ mission, play, move, live, send }: SceneProps & { send: (brief:
         </form>
       )}
 
-      <Slab tone="back" size="small" className="leave" onClick={() => move({ type: 'go', scene: 'plan' })}>Back</Slab>
-      {!writing && (
+      {writing ? back : (
         <div className="go">
+          {back}
           {!live && <p className="goal aside">No real AI tonight. Same rules.</p>}
           <Slab className="b" size="small" onClick={() => setWriting(true)}>{text.trim() ? 'Change my words' : 'Write to Quill'}</Slab>
           <Slab tone={handed ? 'sun' : 'ink'} onClick={() => { if (!stage().still) happen('act', { who: 'quill', what: 'salute' }); send({ text: text.trim(), clues, files }); }}>Go<Cost n={COST.quill} /></Slab>

@@ -17,6 +17,9 @@ on:
       options:
         description: Other settings for the model as JSON. Empty means the ones of the game
         default: ''
+      drop:
+        description: Take these problems out of the game first, ids with commas between them
+        default: ''
       keep:
         description: Put them into the game (yes or no)
         default: 'yes'
@@ -42,6 +45,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Take weak problems out of the game
+        if: inputs.drop != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DROP: ${{ inputs.drop }}
+        run: |
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
+          # Only ids may get into the SQL.
+          [[ "$DROP" =~ ^c-[a-z0-9-]+(,c-[a-z0-9-]+)*$ ]] || { echo "::error::These are not ids of problems."; exit 1; }
+          npx wrangler d1 execute skillset-ai-db --remote --yes --command "DELETE FROM cases WHERE made = 'ahead' AND id IN ('${DROP//,/"', '"}')"
       - name: How much money is left?
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
