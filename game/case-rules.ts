@@ -156,7 +156,11 @@ export const readForm = <T>(rules: z.ZodType<T>, raw: unknown): { value: T | nul
 export interface Order {
   field: FieldId;
   size: Size;
+  /** The mistake, or `about` and `slip` in one line. */
   trap: string;
+  /** A part of the work and a way to slip. The AI finds the mistake between them. */
+  about?: string;
+  slip?: string;
   place: string;
   client: { name: string; look: Look };
   other?: { name: string; job: string; look: Look; ai: boolean };

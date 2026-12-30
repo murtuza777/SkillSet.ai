@@ -3,8 +3,8 @@ import type { FieldId, Look, Size } from './types';
 
 /**
  * The seeds of every made-up problem. An AI that may write anything writes the same five stories, so we draw
- * a kind of mistake, a kind of company and a person at random, and the AI makes a new story out of them.
- * Every line is something that really goes wrong at work.
+ * what it is about, a kind of company and a person at random, and the AI makes a new problem out of them.
+ * These are mistakes that really happen at work, told as a whole.
  */
 const TRAPS: Record<FieldId, Record<Size, string[]>> = {
   code: {
@@ -159,6 +159,47 @@ const TRAPS: Record<FieldId, Record<Size, string[]>> = {
   },
 };
 
+/**
+ * A fixed list ends one day. So most problems start from two things that are drawn on their own: a part of the work,
+ * and the way somebody slipped. The AI finds out what can go wrong between them, and that is a new mistake every time.
+ */
+const WORK: Record<FieldId, Record<Size | 'all', string[]>> = {
+  code: {
+    all: [
+      'gift cards and credit', 'refunds and returns', 'stock and reservations', 'booking times', 'sign up and login codes', 'search results', 'delivery times and fees', 'reminders by message', 'discounts and vouchers', 'who may see or change what',
+      'an AI chat assistant that answers customers', 'an AI that sorts incoming messages', 'importing a list from another program', 'a waiting line', 'invoices and part payments', 'uploads and size limits', 'opening hours', 'a rating with stars',
+    ],
+    shop: ['table or seat plans', 'loyalty points', 'orders for pick-up', 'a repair ticket', 'a price board', 'a class list'],
+    mid: ['subscriptions and pauses', 'approvals with two people', 'shifts and staff accounts', 'support tickets and their priority', 'a warehouse scanner', 'the nightly copy of the data', 'warnings and alarms', 'contracts and notice periods'],
+    big: ['servers under heavy load', 'a new version for some people first', 'copies of the data in several countries', 'money in several currencies', 'fraud checks on payments', 'keeping people logged in on many devices', 'deleting the data of somebody who asks for it', 'a switch for emergencies', 'time zones', 'limits for programs that ask too often'],
+  },
+  marketing: {
+    all: [
+      'who gets a newsletter', 'a price in an ad', 'a test of two versions', 'the budget of a campaign', 'customer reviews', 'photos and what they promise', 'a competition with prizes', 'texts written by an AI and checked against the facts', 'a slogan with a claim', 'the time a post goes out',
+      'counting who came because of an ad', 'a welcome offer', 'the words people search for', 'a survey', 'people who asked not to be written to', 'a last chance offer', 'working with somebody who has many followers', 'a call to an event',
+    ],
+    shop: ['flyers in the neighbourhood', 'a sign at the door', 'a stamp card', 'an opening party', 'birthday greetings', 'a local newspaper ad'],
+    mid: ['the segments of a customer list', 'one budget for several channels', 'a series of mails', 'customers who are about to leave', 'an AI that chooses the picture for each reader', 'reports for the head of sales', 'a landing page', 'sponsoring a club'],
+    big: ['the same ad in many countries', 'consent and privacy rules', 'offers for children and adults', 'a crisis while planned posts go out', 'a green promise', 'a famous face', 'prices with and without tax', 'reach over many devices', 'the launch of a new product', 'an AI that translates ads'],
+  },
+  business: {
+    all: [
+      'the order for next week', 'the price of a product', 'the plan of the shifts', 'what one customer brings in', 'money that is still to come', 'comparing two suppliers', 'the profit of one product', 'a forecast', 'the average of something', 'a summary written by an AI and checked against the numbers',
+      'a bonus for good work', 'a loan or a payment plan', 'sales compared with last year', 'waste and losses', 'the cost of a new idea', 'how busy an hour or a day is', 'a list of what to do first', 'customers who stop coming',
+    ],
+    shop: ['the till at the end of the day', 'the shelf that is always empty', 'opening one more day', 'a second helper', 'the menu', 'a rent that goes up'],
+    mid: ['the waiting time of customers', 'a budget of several teams', 'hiring', 'a delay in a project', 'a survey among the staff', 'stock in two warehouses', 'complaints per product', 'the cost of a machine that stands still'],
+    big: ['countries with different money', 'closing or keeping a place', 'the risks of the company', 'goals for every country', 'a merger', 'a promise to the owners of shares', 'the supply of one rare part', 'a price war', 'numbers from an old and a new system', 'what an AI advises the board'],
+  },
+};
+/** How people, and AIs, slip. */
+const SLIPS = [
+  'somebody who is exactly on the limit lands on the wrong side', 'something is counted two times', 'something that belongs in is left out', 'something that is over or cancelled still counts', 'two things happen in the wrong order', 'the first one is taken where it should be the best or the newest', 'the rule is right for one and is used for all',
+  'an empty or missing answer is read as a zero or a no', 'zero is treated like nothing at all', 'two units or kinds are mixed up', 'a total is used where it should be for each one', 'an average hides the few who suffer', 'a part is rounded too early', 'the percentage is taken from the wrong amount', 'an old value is used although there is a new one',
+  'two of the same name are taken for one', 'one person written in two ways is taken for two', 'the condition says "or" where it should say "and"', 'the check looks at the wrong one of two numbers', 'there is no upper end', 'a day is missing at the start or at the end', 'the exception that somebody was promised is forgotten', 'the list is sorted the wrong way round',
+  'what is easy to count is counted, and not what matters', 'only the first few are looked at',
+];
+
 const PLACES: Record<Size, string[]> = {
   shop: ['bakery', 'bike repair shop', 'flower shop', 'barber', 'small gym', 'bookshop', 'fish stall', 'pizza van', 'music school', 'toy shop', 'tailor', 'garden centre', 'board game cafe', 'dentist', 'dance studio', 'cheese shop', 'boat rental', 'photo studio', 'guest house', 'plant nursery', 'tea house', 'swimming school', 'shoe maker', 'farm shop', 'laundry', 'escape room', 'dog groomer', 'pottery studio', 'taxi with three cars', 'second-hand clothes shop', 'camping site', 'soup kitchen with a delivery van'],
   mid: ['chain of twelve gyms', 'company that rents tools', 'regional train line', 'online language school', 'food box delivery', 'hospital group', 'publisher of school books', 'furniture maker', 'ticket shop for concerts', 'car sharing service', 'hotel group', 'company that builds solar roofs', 'pet food brand', 'mail order for tea', 'housing office', 'cinema chain', 'ferry company', 'insurance for bikes', 'warehouse for parcels', 'sports club with a stadium', 'job agency', 'call centre', 'energy supplier for a city', 'outdoor clothes brand', 'museum with four houses', 'wholesaler for restaurants'],
@@ -204,14 +245,18 @@ const round = (n: number) => { const size = 10 ** Math.max(1, Math.floor(Math.lo
 
 /** Draws the seed of one problem. `had` are kinds of mistakes somebody has seen lately. */
 export const draw = (field: FieldId, size: Size, had: string[] = [], dice: Dice = Math.random): Order => {
-  const all = TRAPS[field][size];
-  const fresh = all.filter((trap) => !had.includes(trap));
+  const known = TRAPS[field][size].filter((trap) => !had.includes(trap));
+  const every = [...WORK[field][size], ...WORK[field].all];
+  const work = every.filter((one) => !had.some((trap) => trap.startsWith(`${one}: `)));
+  // One in five is a mistake we know from real life. The others the AI has to find.
+  const own = known.length > 0 && dice() < 0.2;
+  const about = own ? undefined : pick(work.length ? work : every, dice), slip = pick(SLIPS, dice);
   const looks = Object.keys(NAMES) as Look[];
   const look = pick(looks, dice);
   const second = pick(looks.filter((one) => one !== look), dice);
   const [low, high] = PEOPLE[size];
   return {
-    field, size, trap: pick(fresh.length ? fresh : all, dice), place: pick(PLACES[size], dice), letter: pick([...'ABCDEFGHJKLMNOPRSTVWZ'], dice),
+    field, size, trap: about ? `${about}: ${slip}` : pick(known, dice), ...(about ? { about, slip } : {}), place: pick(PLACES[size], dice), letter: pick([...'ABCDEFGHJKLMNOPRSTVWZ'], dice),
     client: { name: pick(NAMES[look], dice), look },
     ...(size === 'shop' ? {} : { other: size === 'mid' ? { name: pick(NAMES[second], dice), job: pick(JOBS[field], dice), look: second, ai: false } : { name: pick(ROBOTS, dice), job: 'is the AI of the company', look: second, ai: true } }),
     people: round(low * (high / low) ** dice()),
@@ -221,3 +266,4 @@ export const draw = (field: FieldId, size: Size, had: string[] = [], dice: Dice 
 
 /** Everybody can count the kinds of mistakes, the tests do. */
 export const allTraps = () => Object.values(TRAPS).flatMap((sizes) => Object.values(sizes).flat());
+export const allSeeds = (field: FieldId, size: Size) => [...WORK[field][size], ...WORK[field].all].flatMap((about) => SLIPS.map((slip) => `${about}: ${slip}`));
