@@ -8,7 +8,8 @@ export const runInNode: RunBox = (job) =>
   new Promise((resolve, reject) => {
     const bridge = "const { parentPort } = require('node:worker_threads'); var onmessage = null; const postMessage = (m) => parentPort.postMessage(m);";
     // The bridge lives outside strict mode, so the box text keeps its own 'use strict' inside a function.
-    const worker = new Worker(`${bridge}\n(function () {\n${boxSource(job)}\n})();`, { eval: true });
+    // What the code prints goes nowhere: a printed line must never look like an answer.
+    const worker = new Worker(`${bridge}\n(function () {\n${boxSource(job)}\n})();`, { eval: true, stdout: true, stderr: true });
     const timer = setTimeout(() => { void worker.terminate(); reject(new Error('The box never answered')); }, 4000);
     worker.on('message', (message) => {
       if (message.kind !== 'checks') return;

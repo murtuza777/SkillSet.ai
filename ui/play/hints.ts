@@ -29,7 +29,7 @@ export const useStuck = (seconds: number, on = true) => {
 export const useNudge = (mission: Mission, app: App, seed: number, on: boolean) => {
   const [nudge, setNudge] = useState<string | null>(null);
   const { used, screen, broken, playing } = app;
-  const left = shuffle([...mission.levers.map(({ id }) => id), ...(screen?.buttons.filter(({ id, off }) => id !== 'fresh' && !off).map(({ id }) => id) ?? [])], seed + 7).filter((id) => !used.includes(id));
+  const left = shuffle([...mission.levers.map(({ id }) => id), ...(screen?.knobs?.filter(({ fixed }) => !fixed).map(({ id }) => id) ?? []), ...(screen?.buttons.filter(({ id, off }) => id !== 'fresh' && !off).map(({ id }) => id) ?? [])], seed + 7).filter((id) => !used.includes(id));
   const words = left.join();
   useEffect(() => {
     if (!on || broken || playing || !words) return;

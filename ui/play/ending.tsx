@@ -11,9 +11,10 @@ import { pin } from '@/world/pins';
 import { happen, stage, useStage, type CrewName, type Person } from '@/world/stage';
 
 import { api } from '../api';
-import { bugName } from '../bugs';
+import { bugFor } from '../bugs';
 import { Feedback } from '../feedback';
 import { HelpWord } from '../guide/help';
+import { GuideWord } from '../guide/word';
 import { Heading } from '../kit/heading';
 import { SoundWord } from '../kit/hud';
 import { Letter, Mark, Note, Receipt } from '../kit/paper';
@@ -277,7 +278,7 @@ export const Tell = ({ mission, play, move, live }: SceneProps) => {
 const OWN_CHECK: Record<string, string> = {
   'lost-answer': 'waiting', 'repeat-message': 'card', 'closing-time': 'closing', 'nobody-checks': 'together', 'during-payment': 'together', 'phone-bookings': 'phone',
   'evening-visits': 'evening', 'moved-visits': 'moved', 'late-bookings': 'late',
-  'empty-days': 'off', 'two-lists': 'cards', 'giant-order': 'wedding',
+  'empty-days': 'off', 'two-lists': 'cards', 'giant-order': 'wedding', it: 'seen',
 };
 
 /** The jar, drawn by hand, for computers that can not show the real one. */
@@ -380,7 +381,9 @@ const Tonight = ({ mission, play, good }: { mission: Mission; play: SceneProps['
 
 export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) => {
   const { client } = mission.skin;
-  const { family, cause } = mission;
+  const { family } = mission;
+  /** Made up for one night. The next one is another story, so there is nothing to play again. */
+  const once = family === 'case';
   const { good, events } = useMemo(() => oneMonthLater(mission, play), [mission, play]);
   const [step, setStep] = useState<'street' | 'open' | 'news' | 'report' | 'shelf' | 'poster'>('street');
   const [told, setTold] = useState(0);
@@ -390,8 +393,9 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
   const seen = useStage(({ works: draws }) => draws);
   const name = useNamed(client.name);
   const jars = savedNow().caught;
-  const bug = bugName(`${family}/${bugOf(mission)}`), known = jars.filter((id) => !id.startsWith('case/')).length;
-  const taunt = play.final?.[OWN_CHECK[cause]]?.ok === false ? 'You changed something. It still goes wrong.' : 'You covered me up. Now look at everyone else.';
+  const [ours, others] = [jars.filter((id) => !id.startsWith('case/')).length, jars.filter((id) => id.startsWith('case/')).length];
+  const bug = bugFor(mission).name;
+  const taunt = play.final?.[OWN_CHECK[mission.cause]]?.ok === false ? 'You changed something. It still goes wrong.' : 'You covered me up. Now look at everyone else.';
   const opened = step !== 'street';
   const state: JarState = !opened ? 'boxed' : good ? 'caught' : 'loose';
 
@@ -404,9 +408,9 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
     // The people are heard when the wipe opens, the jar can wait a moment.
     const stops = [later(() => sound(good ? 'cheer' : 'boo', 1.4), 650), later(() => setAsks(true), calm() ? 200 : 1500)];
     // The picture is ready before anybody asks: phones only share right after a finger.
-    void drawPoster(mission, play, savedNow().caught.filter((id) => (mission.family === 'case') === id.startsWith('case/')).length).then(setPicture).catch(() => undefined);
+    void drawPoster(mission, play, ours).then(setPicture).catch(() => undefined);
     return () => stops.forEach((stop) => stop());
-  }, [good, mission, play]);
+  }, [good, mission, play, ours]);
   useEffect(() => {
     if (step !== 'open') return;
     let here = true;
@@ -429,8 +433,8 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
   if (step === 'poster') return <Poster picture={picture} text={shareText(mission, play)} url={linkFor(mission)} onShare={onShare} onBack={() => setStep('report')} />;
   if (step === 'shelf') return (
     <div className="scene end shelf">
-      <Heading className="shout">{family === 'case' ? `${jars.length} in jars` : `${known} of ${ALL_BUGS}`}</Heading>
-      <p className="tape">{family === 'case' ? `${bug} is in. The next one is already out there.` : known >= ALL_BUGS ? 'All of them. The town can sleep.' : `${bug} is in. ${ALL_BUGS - known} still run around.`}</p>
+      <Heading className="shout">{once ? 'Got it.' : `${ours} of ${ALL_BUGS}`}</Heading>
+      <p className="tape">{once ? `${bug} is in. ${others === 1 ? 'Your first one from a call.' : `You got ${others} from calls.`}` : ours >= ALL_BUGS ? 'All of them. The town can sleep.' : `${bug} is in. ${ALL_BUGS - ours} still run around.`}</p>
       <div className="end-side low"><Slabs label="And now">{[
         <Slab key="town" tone="sun" autoFocus={keys} onClick={onTown}>Back to town</Slab>,
         <Slab key="back" tone="back" size="small" onClick={() => travel(mission.skin.place, () => setStep('report'))}>Back to the receipt</Slab>,
@@ -441,7 +445,7 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
   return (
     <div className={`scene end later-on ${step}`}>
       <Heading className="sr">{good ? 'One month later. It held.' : 'One month later. It came back.'}</Heading>
-      <div className="end-top"><HelpWord flow="job" scene="later" /><SoundWord />{step !== 'report' && <button type="button" className="word" onClick={() => { sound('swoosh'); report(); }}>Skip</button>}</div>
+      <div className="end-top"><HelpWord flow="job" scene="later" /><GuideWord /><SoundWord />{step !== 'report' && <button type="button" className="word" onClick={() => { sound('swoosh'); report(); }}>Skip</button>}</div>
       {!seen && <JarPicture family={family} cause={bugOf(mission)} state={state} />}
 
       {step === 'street' && (
@@ -473,8 +477,9 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
             <div className="after"><Feedback /></div>
           </div>
           <div className="next-up"><Slabs label="And now">{[
-            <Slab key="again" tone="sun" onClick={onAgain}>Again, new cause</Slab>,
-            <Slab key="town" onClick={onTown}>Back to town</Slab>,
+            !once && <Slab key="again" tone="sun" onClick={onAgain}>Again, new cause</Slab>,
+            <Slab key="town" tone={once ? 'sun' : 'ink'} onClick={onTown}>Back to town</Slab>,
+            once && !good && <Slab key="again" onClick={onAgain}>Try it again</Slab>,
             good && <Slab key="shelf" onClick={() => travel('The shelf', () => setStep('shelf'))}>Put it on the shelf</Slab>,
             // Last, because a double click on the button before this one lands here.
             <Slab key="friend" onClick={() => setStep('poster')}>Show a friend</Slab>,

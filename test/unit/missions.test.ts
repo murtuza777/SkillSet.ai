@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { FIRST } from '@/game/cases/first';
 import { buildMission, cutGap, FAMILIES, pickCause, withFix } from '@/game/mission';
 import { prove } from '@/game/prove';
 import { SKINS } from '@/game/skins';
@@ -21,6 +22,14 @@ describe('every story with every hidden cause', () => {
         it.concurrent(`${family} / ${cause} / ${skin.id}`, async () => {
           expect(await prove(buildMission({ ...skin, family }, cause), runInNode)).toEqual([]);
         });
+});
+
+describe('the one file that holds the reason', () => {
+  for (const skin of [...SKINS, FIRST]) for (const cause of Object.keys(FAMILIES[skin.family].causes)) it(`${skin.id} / ${cause}`, () => {
+    const { files, fixes, needs } = buildMission(skin, cause);
+    const right = fixes.find(({ kind }) => kind === 'right')!;
+    expect(files.filter(({ name, code }) => right.files[name] !== undefined && right.files[name].trim() !== code.trim()).map(({ name }) => name)).toEqual([needs.file]);
+  });
 });
 
 describe('the missing piece in the dark', () => {

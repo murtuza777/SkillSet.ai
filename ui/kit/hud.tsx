@@ -2,6 +2,7 @@
 
 import { HelpWord, type HelpAt } from '../guide/help';
 import { Stops } from '../guide/stops';
+import { GuideWord } from '../guide/word';
 import { save, useSaved } from '../store';
 import { sound } from '../sound';
 
@@ -21,6 +22,7 @@ export const Hud = ({ time, goal, power, of = 10, onTown, guide }: { time?: stri
     <div className="right">
       {power !== undefined && <p className="bars" role="img" aria-label={power < 0 ? `Crew power: ${-power} over` : `Crew power: ${power} of ${of}`}>{Array.from({ length: of }, (_, i) => <i key={i} className={power < 0 && i < -power ? 'over' : i >= power ? 'spent' : ''} />)}</p>}
       {guide && <HelpWord {...guide} />}
+      {guide && <GuideWord />}
       <SoundWord />
       {onTown && <button type="button" className="word" onClick={onTown}>Town</button>}
     </div>

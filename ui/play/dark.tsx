@@ -8,7 +8,7 @@ import { lastRound } from '@/game/play';
 import { shuffle } from '@/game/text';
 import { happen, setStage, stage, useStage } from '@/world/stage';
 
-import { bugAt } from '../bugs';
+import { bugFor } from '../bugs';
 import { Heading } from '../kit/heading';
 import { FileSheet, Receipt } from '../kit/paper';
 import { Say } from '../kit/say';
@@ -16,7 +16,7 @@ import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { music, sound } from '../sound';
 import { useStuck } from './hints';
-import { bugIn, bugOf, type SceneProps } from './kit';
+import { bugIn, type SceneProps } from './kit';
 
 interface Puzzle extends SceneProps {
   done: (ok: boolean, tries: number) => void;
@@ -180,7 +180,7 @@ const Night = (props: SceneProps) => {
 };
 
 /** Waits for the show with the jar. Any key or click goes on. */
-const show = (ms: number) => new Promise<void>((go) => {
+export const show = (ms: number) => new Promise<void>((go) => {
   const names = ['keydown', 'pointerdown'] as const;
   const end = () => { clearTimeout(timer); names.forEach((name) => window.removeEventListener(name, end)); go(); };
   const timer = setTimeout(end, ms);
@@ -188,13 +188,25 @@ const show = (ms: number) => new Promise<void>((go) => {
   setTimeout(() => names.forEach((name) => window.addEventListener(name, end)), 400);
 });
 
+/** The bug goes into its jar, and nobody may look for a month. */
+export const Jar = () => {
+  const drawn = useStage(({ works, ready }) => works && ready);
+  return (
+    <div className="scene shipping">
+      <p className="sr" role="status">A jar drops over the bug. It is wrapped and tied. The tag says: open in one month.</p>
+      {!drawn && <p className="tag paper note" aria-hidden="true"><span className="sheet">Open in one month</span></p>}
+    </div>
+  );
+};
+
 /** The lights are back. This is who it was, this is what we built. Do they fit? Nothing here says so. */
 const Light = ({ mission, play, move }: SceneProps) => {
   const [shipping, setShipping] = useState(false);
-  const drawn = useStage(({ works, ready }) => works && ready);
   const { build } = lastRound(play)!;
-  const bug = bugAt(`${mission.family}/${bugOf(mission)}`);
-  useShot({ place: 'studio', shot: shipping ? 'jar' : 'machine', power: true, scoutAway: false, bug: bugIn(mission, play, shipping ? 'boxed' : 'shown'), moods: { scout: 'sure', quill: 'sure', ledger: 'sure' } });
+  const bug = bugFor(mission);
+  // In the biggest companies the jar has to wait until everybody has the new version.
+  const jar = mission.size !== 'big';
+  useShot({ place: 'studio', shot: shipping && jar ? 'jar' : 'machine', power: true, scoutAway: false, bug: bugIn(mission, play, shipping && jar ? 'boxed' : 'shown'), moods: { scout: 'sure', quill: 'sure', ledger: 'sure' } });
   useEffect(() => {
     lamps(LAMPS);
     music('studio');
@@ -203,17 +215,12 @@ const Light = ({ mission, play, move }: SceneProps) => {
   }, []);
   const ship = async () => {
     setShipping(true);
-    sound('jar');
-    const [results] = await Promise.all([checkMission(mission, withFix(mission.files, build.files)), show(3200)]);
+    sound(jar ? 'jar' : 'swoosh');
+    const [results] = await Promise.all([checkMission(mission, withFix(mission.files, build.files)), jar && show(3200)]);
     move({ type: 'shipped', results });
   };
 
-  if (shipping) return (
-    <div className="scene shipping">
-      <p className="sr" role="status">A jar drops over the bug. It is wrapped and tied. The tag says: open in one month.</p>
-      {!drawn && <p className="tag paper note" aria-hidden="true"><span className="sheet">Open in one month</span></p>}
-    </div>
-  );
+  if (shipping && jar) return <Jar />;
   return (
     <div className="scene light">
       <i className="flash" aria-hidden="true" />
@@ -226,7 +233,7 @@ const Light = ({ mission, play, move }: SceneProps) => {
       <p className="shout question">Same place?</p>
       <div className="verdict">
         <Slab tone="back" onClick={() => move({ type: 'go', scene: 'desk' })}>Back to the machine</Slab>
-        <Slab tone="sun" onClick={() => void ship()}>Ship it</Slab>
+        <Slab tone="sun" disabled={shipping} onClick={() => void ship()}>Ship it</Slab>
       </div>
     </div>
   );

@@ -11,8 +11,26 @@ const DAYS: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesd
 const day = (short?: string) => DAYS[short ?? ''] ?? '?';
 const hour = (at = 0) => `${String(Math.floor(at)).padStart(2, '0')}:${at % 1 ? '30' : '00'}`;
 
+/** Words on their way to the table are cut short. On paper there is room for all of them, or at least for an honest end. */
+const whole = (text = '', known: string[] = []) => (known.find((one) => one.startsWith(text)) ?? (text.length >= 24 ? `${text.trim()}...` : text)).replace(/^(\d+): /, (_, n: string) => (n === '1' ? '1 thing, ' : `${n} things, `));
+
+/** Any kind of work: something goes in, every step makes something of it, and something comes out. */
+const caseLine = ({ files, skin, wording }: Mission, { name, text, by = 0, ok }: Trace): string | null => {
+  const step = files[Number(by)]?.name ?? 'The next step';
+  switch (name) {
+    case 'load': return `Now on the table: ${whole(text, [...(skin.case?.tries.map(({ label }) => label) ?? []), 'Your own idea'])}.`;
+    case 'feed': return `Goes in: ${whole(text)}.`;
+    case 'work': return text === 'nothing new' ? `${step} changes nothing.` : `${step} makes: ${whole(text)}.`;
+    case 'fall': return `${step} stops. It falls off the belt.`;
+    case 'done': return `The ${wording.it} says: ${whole(text)}. ${ok ? 'That is right.' : 'That is not right.'}`;
+    default: return null;
+  }
+};
+
 /** What the machine shows, in words. It says what happens, never why it is wrong. */
-const tell = ({ skin }: Mission, event: Trace, trips: Map<string, Trace>): string | null => {
+const tell = (mission: Mission, event: Trace, trips: Map<string, Trace>): string | null => {
+  if (mission.family === 'case') return caseLine(mission, event)?.replace(/\.{4,}/g, '...') ?? null;
+  const { skin } = mission;
   const { name, id = '', what, from, to, where, who = '', free, text, count = 0 } = event;
   const { one } = skin.thing;
   if (name === 'go') trips.set(id, event);

@@ -15,11 +15,16 @@ import { Print } from './papers';
 
 export interface Busy { who: 'quill' | 'ledger'; brief: Brief; checks: string[] }
 
+/** Nobody found anything out yet: all Quill has is what the client thinks. */
+const onlyGuess = (mission: Mission, { clues, text }: Pick<Brief, 'clues' | 'text'>) => !text && clues.every((id) => id === mission.clues[0].id);
+
 /** What Quill does right now. Everything here is true, that is what makes it funny. */
-export const thoughts = (mission: Mission, { files, clues, text, fix }: Brief) => [
+export const thoughts = (mission: Mission, { files, clues, text, fix, failed }: Brief) => [
+  ...(failed?.length ? ['Reading what went wrong. Ouch.'] : []),
   ...(fix === undefined ? [] : ['Building exactly what you said.', 'Not one word more.']),
   ...(fix === undefined && !clues.length ? ['No clues. I will have to guess.', 'I am very good at guessing.'] : []),
-  ...(fix === undefined && clues.length ? [clues.length > 1 ? `Reading your ${clues.length} notes. Twice.` : 'Reading your note. Twice.'] : []),
+  ...(fix === undefined && clues.length && onlyGuess(mission, { clues, text }) ? ['I only have a guess here. I will try.', 'I am very good at guessing.'] : []),
+  ...(fix === undefined && clues.length && !onlyGuess(mission, { clues, text }) ? [clues.length > 1 ? `Reading your ${clues.length} notes. Twice.` : 'Reading your note. Twice.'] : []),
   ...(text ? ['Reading your words out loud.'] : []),
   ...files.slice(0, 2).map((name) => `Opening ${name}. It is short.`),
   'Typing. Mostly with the big hammer.',

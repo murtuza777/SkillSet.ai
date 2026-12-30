@@ -8,6 +8,8 @@ import { recipeOf, SHAPES, type Outline, type Recipe } from '@/world/recipe';
 
 import { BUGS } from './bugs';
 
+import { bugOf } from './play/kit';
+
 /** What a bug is called. Nobody may read this before the power cut is over. */
 export const BUG_NAMES: Record<string, string> = Object.fromEntries(Object.entries(BUGS).map(([cause, { name }]) => [cause, name]));
 
@@ -463,10 +465,11 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 
 export const shareText = (mission: Mission, play: Play) => {
   const { good, events } = oneMonthLater(mission, play);
-  if (!good) return `The AI said "Fixed!" and I believed it. ${events[0].text} Do better:`;
+  const before = mission.family === 'case' ? 'the sun came up' : `${mission.skin.client.name} opened`;
+  if (!good) return `The AI said "Fixed!" and I believed it. ${events.find((event) => !event.good)?.text ?? events[0].text} Do better:`;
   const wrong = lies(play);
-  if (wrong > 0) return `The AI said "Fixed!" ${times(wrong + 1)}. It was wrong ${times(wrong)}. I caught the bug at ${clock(play)}, before ${mission.skin.client.name} opened. Your turn:`;
-  return `The AI said "Fixed!" I did not believe it, so I checked. Bug caught at ${clock(play)}, before ${mission.skin.client.name} opened. Your turn:`;
+  if (wrong > 0) return `The AI said "Fixed!" ${times(wrong + 1)}. It was wrong ${times(wrong)}. I caught the bug at ${clock(play)}, before ${before}. Your turn:`;
+  return `The AI said "Fixed!" I did not believe it, so I checked. Bug caught at ${clock(play)}, before ${before}. Your turn:`;
 };
 
 const WIDE = 1080, HIGH = 1350;
@@ -494,7 +497,8 @@ export const drawPoster = async (mission: Mission, play: Play, jars: number): Pr
   canvas.height = HIGH;
   const pen = canvas.getContext('2d')!;
   const good = works(play.final);
-  const { family } = mission, cause = family === 'case' ? mission.id : mission.cause;
+  const { family } = mission;
+  const cause = bugOf(mission);
   const slab = (spots: Spot[], color: string) => { pen.beginPath(); spots.forEach(([x, y], n) => (n ? pen.lineTo(x, y) : pen.moveTo(x, y))); pen.closePath(); pen.fillStyle = color; pen.fill(); };
 
   pen.fillStyle = '#0a2433';
@@ -545,7 +549,7 @@ export const drawPoster = async (mission: Mission, play: Play, jars: number): Pr
   pen.rotate(-0.012);
   const tries = play.rounds.length;
   // The poster letters need wider gaps between words.
-  const facts = [clock(play), `${tries} ${tries === 1 ? 'try' : 'tries'}`, good ? `bug ${Math.max(1, jars)}${family === 'case' ? ' in a jar' : ` of ${ALL_BUGS}`}` : 'bug still loose'].join(' / ').replaceAll(' ', '\u2002');
+  const facts = [clock(play), `${tries} ${tries === 1 ? 'try' : 'tries'}`, !good ? 'bug still loose' : family === 'case' ? 'bug in the jar' : `bug ${Math.max(1, jars)} of ${ALL_BUGS}`].join(' / ').replaceAll(' ', '\u2002');
   pen.font = '400 42px "Dela Gothic One"';
   const wide = pen.measureText(facts).width;
   slab([[-60, -58], [wide + 52, -62], [wide + 28, 26], [-60, 22]], INK);

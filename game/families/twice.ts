@@ -4,65 +4,63 @@ import type { Family } from './family';
 
 /**
  * "People are charged twice for one order."
- * The double tap is real but small. The money is lost somewhere else.
+ * Nobody taps twice: the button sleeps while it sends, from the very first day. The money is lost somewhere else.
  */
 
 const names = (s: Skin) => ({ one: codeName(s.thing.one, 'order'), many: codeName(s.thing.many, 'orders') });
 
-const app = (s: Skin, { lock, number }: { lock: boolean; number: boolean }) => {
-  const { one } = names(s);
-  const sent = number ? `{ ...${one}, id: newId() }` : one;
-  const body = `show('Sending...');
-    const reply = await send(${sent});
-    show(reply.ok ? '${cap(s.thing.one)} received' : 'No answer. Please ask our staff.');`;
+/** Milliseconds the button sleeps after an answer. */
+const SHORT = 1000, MINUTE = 60_000;
 
-  return lock
-    ? `// The screen ${s.who.many} tap.
+const app = (s: Skin, rest = SHORT) => {
+  const { one } = names(s);
+  return `// The screen ${s.who.many} tap. While it is busy, the button sleeps.
 let busy = false;
 
-exports.make = ({ send, show${number ? ', newId' : ''} }) => ({
+exports.make = ({ send, show, wait }) => ({
   async tap(${one}) {
     if (busy) return;
     busy = true;
-    ${body}
+    show('Sending...');
+    const reply = await send(${one});
+    show(reply.ok ? '${cap(s.thing.one)} received' : 'No answer. Please ask our staff.');
+    await wait(${rest});
     busy = false;
-  },
-});`
-    : `// The screen ${s.who.many} tap.
-exports.make = ({ send, show${number ? ', newId' : ''} }) => ({
-  async tap(${one}) {
-    ${body}
   },
 });`;
 };
 
-const send = (s: Skin, retry = true) => {
+/** `each`: every try gets a new number. `once`: the number belongs to the order. `never`: it does not try again. */
+const send = (s: Skin, number: 'each' | 'once' | 'never') => {
   const { one } = names(s);
-  return `// Sends the ${s.thing.one} to the till.${retry ? ' No answer? It tries again.' : ''}
-exports.make = ({ post }) => ({
+  const fresh = `{ ...${one}, id: newId() }`;
+  return `// Sends the ${s.thing.one} to the till, with a number.${number === 'never' ? '' : ' No answer? It tries again.'}
+exports.make = ({ post, newId }) => ({
   async send(${one}) {
 ${
-  retry
-    ? `    let reply = await post(${one});
-    if (!reply.ok) reply = await post(${one});
-    return reply;`
-    : `    return await post(${one});`
+  {
+    each: `    let reply = await post(${fresh});
+    if (!reply.ok) reply = await post(${fresh});
+    return reply;`,
+    once: `    const withNumber = ${fresh};
+    let reply = await post(withNumber);
+    if (!reply.ok) reply = await post(withNumber);
+    return reply;`,
+    never: `    return await post(${fresh});`,
+  }[number]
 }
   },
 });`;
 };
 
-const server = (s: Skin, guard: 'none' | 'number' | 'look-alike') => {
+const server = (s: Skin, guard: 'number' | 'look-alike') => {
   const { one, many } = names(s);
-  const line = {
-    none: '',
-    number: `    if (${many}.some((old) => old.id === ${one}.id)) return { ok: true };\n`,
-    'look-alike': `    if (${many}.some((old) => old.from === ${one}.from && old.item === ${one}.item)) return { ok: true };\n`,
-  }[guard];
-  return `// Takes the ${s.thing.one} and asks the card company for the money.
+  const same = guard === 'number' ? `old.id === ${one}.id` : `old.from === ${one}.from && old.item === ${one}.item`;
+  return `// Takes the ${s.thing.one} and asks the card company for the money. ${guard === 'number' ? 'The same number counts once.' : `The same person and the same ${s.item} count once.`}
 exports.make = ({ ${many}, askToPay }) => ({
   receive(${one}) {
-${line}    ${many}.push(${one});
+    if (${many}.some((old) => ${same})) return { ok: true };
+    ${many}.push(${one});
     if (!${one}.payLater) askToPay(${one});
     return { ok: true };
   },
@@ -101,21 +99,20 @@ ${
 };
 
 const files = (s: Skin, broken: 'send' | 'payments' | 'closing'): CodeFile[] => [
-  { name: 'app.js', about: `The screen ${s.who.many} tap`, code: app(s, { lock: false, number: broken !== 'send' }) },
-  { name: 'send.js', about: `Carries the ${s.thing.one} to the till`, code: send(s) },
-  { name: 'server.js', about: `Takes the ${s.thing.one} and asks for the money`, code: server(s, broken === 'send' ? 'none' : 'number') },
+  { name: 'app.js', about: `The screen ${s.who.many} tap`, code: app(s) },
+  { name: 'send.js', about: `Carries the ${s.thing.one} to the till, and tries again`, code: send(s, broken === 'send' ? 'each' : 'once') },
+  { name: 'server.js', about: `Takes the ${s.thing.one} and asks for the money`, code: server(s, 'number') },
   { name: 'payments.js', about: 'Listens to the card company', code: payments(s, broken === 'payments' ? 'none' : 'message') },
   { name: 'closing.js', about: 'Runs at closing time', code: closing(s, broken === 'closing' ? 'unpaid' : 'later') },
 ];
 
-const locked = (s: Skin, number: boolean) => ({ 'app.js': app(s, { lock: true, number }) });
-
-const tempting = (s: Skin, number: boolean): Cause['fixes'][number] => ({
+/** What the client asks for, and more of it. It changes nothing, because the button was never the problem. */
+const tempting = (s: Skin): Cause['fixes'][number] => ({
   kind: 'tempting',
-  label: `Lock the ${s.button} button after one tap`,
+  label: `Lock the ${s.button} button for a whole minute`,
   say: `Fixed! I lock the ${s.button} button after one tap, so nobody can send two.`,
-  plain: `After one tap, the button stops working until the ${s.thing.one} has been sent.`,
-  files: locked(s, number),
+  plain: `After one tap, the ${s.button} button sleeps for a whole minute.`,
+  files: { 'app.js': app(s, MINUTE) },
 });
 
 const questions = (s: Skin, says: Record<'when' | 'where' | 'who' | 'tried' | 'new', string>, key: string): Cause['questions'] => [
@@ -138,89 +135,86 @@ const tellCards = (s: Skin, cause: string, fixed: string, jargon: string): Cause
 ];
 
 const causes: Family['causes'] = {
-  'lost-answer': (s) => {
-    const { one } = names(s);
-    return {
-      files: files(s, 'send'),
-      needs: { file: 'server.js' },
-      fixes: [
-        tempting(s, false),
-        {
-          kind: 'over',
-          label: `Ignore ${an(s.thing.one)} that looks like the last one`,
-          say: `Done. If the same person sends the same ${s.item} again, I ignore it.`,
-          plain: `The till ignores ${an(s.thing.one)} when the same person already asked for the same ${s.item}.`,
-          files: { 'server.js': server(s, 'look-alike') },
-        },
-        {
-          kind: 'other',
-          label: 'Never try again when there is no answer',
-          say: 'Done. The app sends once and never tries again.',
-          plain: `The app sends the ${s.thing.one} one time only, even if nobody answers.`,
-          files: { ...locked(s, false), 'send.js': send(s, false) },
-        },
-        {
-          kind: 'right',
-          label: `Give every ${s.thing.one} its own number`,
-          say: `Done. Every ${s.thing.one} now carries its own number. If the same number arrives twice, the till knows it is the same one.`,
-          plain: `Each tap makes one number. The till remembers the numbers it has seen and takes the money once for each.`,
-          files: { ...locked(s, true), 'server.js': server(s, 'number') },
-        },
-      ],
-      clues: [
-        taps(s),
-        { id: 'story', text: `It happens most at ${s.spot}, where the signal is weak.` },
-        { id: 'log', text: `The two charges are about 3 seconds apart, and there are two ${s.thing.many} in the list.`, key: true },
-      ],
-      questions: questions(s, {
-        when: 'Busy evenings, mostly. But some quiet ones too.',
-        where: `Funny you ask. A lot of them were at ${s.spot}. The signal is awful there.`,
-        who: `All sorts of ${s.who.many}. I think they tap twice. People are impatient!`,
-        new: `Nothing. It has been like this since the warm weather started.`,
-        tried: `I put up a sign: "Please tap once." It did not help.`,
-      }, 'where'),
-      scout: [
-        { id: 'log', label: `Read the ${s.thing.one} log`, clue: 'log', report: `Both charges come about 3 seconds apart. Nobody taps twice that slowly.`, rows: [['19:42:08', s.item, money(s.price)], ['19:42:11', s.item, money(s.price)]] },
-        { id: 'mail', label: `Read what ${s.who.many} wrote`, report: `"I tapped once. It said Sending for ages, then I was charged twice." There are 9 messages like this.` },
-        { id: 'compare', label: 'Compare good and bad days', clue: 'story', report: `Sunny days have more doubles. On sunny days more people are at ${s.spot}.` },
-      ],
-      steps: [
-        `You tap ${s.button}`,
-        `The ${s.thing.one} reaches the till and is charged`,
-        'The wifi drops, so the answer never comes back',
-        `The app thinks it failed and sends the ${s.thing.one} again`,
-        'The till charges it a second time',
-      ],
-      breaksAt: 4,
-      gap: { file: 'server.js', answer: `old.id === ${one}.id`, hint: `The till has a list of old ${s.thing.many}. When is a new one really the same as an old one?` },
-      tell: tellCards(
-        s,
-        `When the wifi dropped, the app never heard "got it", so it asked again. The till took that as a second ${s.thing.one}.`,
-        `Every ${s.thing.one} now has its own number, so asking twice can't charge twice.`,
-        'We added an idempotency key to the POST endpoint to make retries safe.',
-      ),
-      senior: `The clue is the 3 seconds. That is how long the app waits before it tries again. Trying again is good, because signals drop. The danger is a till that can't tell "again" from "another". A number for each ${s.thing.one} solves it, and engineers use this trick anywhere money moves.`,
-    };
-  },
+  'lost-answer': (s) => ({
+    files: files(s, 'send'),
+    needs: { file: 'send.js' },
+    fixes: [
+      tempting(s),
+      {
+        kind: 'over',
+        label: `Ignore ${an(s.thing.one)} that looks like the last one`,
+        say: `Done. If the same person sends the same ${s.item} again, I ignore it.`,
+        plain: `The till ignores ${an(s.thing.one)} when the same person already asked for the same ${s.item}.`,
+        files: { 'server.js': server(s, 'look-alike') },
+      },
+      {
+        kind: 'other',
+        label: 'Never try again when there is no answer',
+        say: 'Done. The app sends once and never tries again.',
+        plain: `The app sends the ${s.thing.one} one time only, even if nobody answers.`,
+        files: { 'send.js': send(s, 'never') },
+      },
+      {
+        kind: 'right',
+        label: `Give every ${s.thing.one} its own number`,
+        say: `Done. Every ${s.thing.one} now carries its own number. If the same number arrives twice, the till knows it is the same one.`,
+        plain: `One tap makes one number. When the app has to ask again, it sends the same number, and the till takes the money once.`,
+        files: { 'send.js': send(s, 'once') },
+      },
+    ],
+    clues: [
+      taps(s),
+      { id: 'story', text: `It happens most at ${s.spot}, where the signal is weak.` },
+      { id: 'log', text: `The two charges are about 3 seconds apart. There are two ${s.thing.many} in the list, with two numbers.`, key: true },
+    ],
+    questions: questions(s, {
+      when: 'Busy evenings, mostly. But some quiet ones too.',
+      where: `Funny you ask. A lot of them were at ${s.spot}. The signal is awful there.`,
+      who: `All sorts of ${s.who.many}. I think they tap twice. People are impatient!`,
+      new: `Nothing. It has been like this since the warm weather started.`,
+      tried: `I put up a sign: "Please tap once." It did not help.`,
+    }, 'where'),
+    scout: [
+      { id: 'log', label: `Read the ${s.thing.one} log`, clue: 'log', report: `Both charges come about 3 seconds apart. Nobody taps twice that slowly.`, rows: [['19:42:08', `${s.item}, no. 41`, money(s.price)], ['19:42:11', `${s.item}, no. 42`, money(s.price)]] },
+      { id: 'mail', label: `Read what ${s.who.many} wrote`, report: `"I tapped once. It said Sending for ages, then I was charged twice." There are 9 messages like this.` },
+      { id: 'compare', label: 'Compare good and bad days', clue: 'story', report: `Sunny days have more doubles. On sunny days more people are at ${s.spot}.` },
+    ],
+    steps: [
+      `You tap ${s.button}`,
+      `The ${s.thing.one} reaches the till and is charged`,
+      'The wifi drops, so the answer never comes back',
+      `The app hears nothing and sends the ${s.thing.one} again, with a new number`,
+      'The till thinks it is a new one and charges it too',
+    ],
+    breaksAt: 3,
+    gap: { file: 'send.js', answer: 'post(withNumber)', hint: `The first one may have arrived after all. What do we send the second time, so the till knows it is the same ${s.thing.one}?` },
+    tell: tellCards(
+      s,
+      `When the wifi dropped, the app never heard "got it", so it asked again. The till took that as a second ${s.thing.one}.`,
+      `Every ${s.thing.one} now has its own number, so asking twice can't charge twice.`,
+      'We added an idempotency key to the POST endpoint to make retries safe.',
+    ),
+    senior: `The clue is the 3 seconds. That is how long the app waits before it tries again. Trying again is good, because signals drop. The danger is a till that can't tell "again" from "another". The app gave every try a new number. One number for each ${s.thing.one} solves it, and engineers use this trick anywhere money moves.`,
+  }),
 
   'repeat-message': (s) => ({
     files: files(s, 'payments'),
     needs: { file: 'payments.js' },
     fixes: [
-      tempting(s, true),
+      tempting(s),
       {
         kind: 'over',
         label: 'Take only one payment from each person',
         say: 'Done. Once a person has paid, I ignore any other payment from them.',
         plain: 'After the first payment, every later payment from the same person is ignored.',
-        files: { ...locked(s, true), 'payments.js': payments(s, 'person') },
+        files: { 'payments.js': payments(s, 'person') },
       },
       {
         kind: 'right',
         label: 'Remember which messages we already handled',
         say: 'Done. Each message from the card company has a number. If the same number comes again, I skip it.',
         plain: 'We keep a list of message numbers. A message we have already handled does nothing the second time.',
-        files: { ...locked(s, true), 'payments.js': payments(s, 'message') },
+        files: { 'payments.js': payments(s, 'message') },
       },
     ],
     clues: [
@@ -264,20 +258,20 @@ const causes: Family['causes'] = {
       files: files(s, 'closing'),
       needs: { file: 'closing.js' },
       fixes: [
-        tempting(s, true),
+        tempting(s),
         {
           kind: 'over',
           label: 'Switch off the closing-time job',
           say: 'Done. Nothing is charged at closing time any more.',
           plain: 'The job that runs at closing time no longer does anything.',
-          files: { ...locked(s, true), 'closing.js': closing(s, 'off') },
+          files: { 'closing.js': closing(s, 'off') },
         },
         {
           kind: 'right',
           label: 'At closing, only charge people who chose to pay later',
           say: 'Done. The closing job now skips everyone who already paid by card.',
           plain: `At closing time, only ${s.thing.many} marked "pay later" that are still open get charged.`,
-          files: { ...locked(s, true), 'closing.js': closing(s, 'later') },
+          files: { 'closing.js': closing(s, 'later') },
         },
       ],
       clues: [
@@ -368,8 +362,8 @@ const makeWorld = (kit) => {
     await hop('answer', 'mast', 'phone');
     return reply;
   };
-  const sender = kit.load('send.js').make({ post });
-  const app = kit.load('app.js').make({ send: (thing) => sender.send(thing), show, newId: () => 'n' + ++ids });
+  const sender = kit.load('send.js').make({ post, newId: () => 'n' + ++ids });
+  const app = kit.load('app.js').make({ send: (thing) => sender.send(thing), show, wait: kit.wait });
   const tap = async (payLater) => {
     // Tapping while it is still sending is impatience, not a second order.
     if (!busy || kit.tick() - last > 10000) { wanted++; if (payLater) open++; dropped = false; }

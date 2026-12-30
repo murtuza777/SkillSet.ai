@@ -15,7 +15,8 @@ const photoOf = ({ place, shot, stop, look, power, machine }: StageState) => {
   }
   if (!power) return 'dark';
   if (shot === 'quill' || shot === 'ledger' || shot === 'press') return shot;
-  return machine && shot !== 'room' && shot !== 'shelf' ? `machine-${machine.family}` : 'studio';
+  // There is no photo of the machine for made-up problems yet.
+  return machine && machine.family !== 'case' && shot !== 'room' && shot !== 'shelf' ? `machine-${machine.family}` : 'studio';
 };
 
 type Box = [left: number, top: number, right: number, bottom: number];

@@ -14,17 +14,22 @@ import { useShot } from '../kit/use-shot';
 import { useEnter } from '../open';
 import { sound } from '../sound';
 import { soon } from '../sound/speech';
-import { breaths } from '../sound/spoken';
+import { breaths, dispute } from '../sound/spoken';
 import type { SceneProps } from './kit';
+import { Loudspeaker } from './loudspeaker';
 
-interface Line { text: string; by: 'client' | 'sana'; close?: boolean }
+interface Line { text: string; by: 'client' | 'sana' | 'other'; close?: boolean }
 
 const LEFT = ['No more questions.', 'Ask one more.', 'Ask two more.', 'Ask three more.', 'You can ask four.'];
 
 export const Meet = ({ mission, play, move, live }: SceneProps) => {
-  const { client } = mission.skin;
+  const { other, skin: { client } } = mission;
   const fresh = play.asked.length === 0;
-  const opening = useMemo(() => mission.opening.flatMap((text, i) => breaths(text).map((line): Line => ({ text: line, by: 'client', close: i === 1 }))), [mission]);
+  // In bigger companies somebody else has an idea too, and does not wait to be asked.
+  const opening = useMemo(() => [
+    ...mission.opening.flatMap((text, i) => breaths(text).map((line): Line => ({ text: line, by: 'client', close: i === 1 }))),
+    ...(mission.other ? [...breaths(mission.other.says).map((text): Line => ({ text, by: 'other', close: true })), ...dispute(mission).map((text): Line => ({ text, by: 'client' }))] : []),
+  ], [mission]);
   const [lines, setLines] = useState<Line[]>(() => (fresh ? opening : breaths(play.chat.at(-1)!.text).map((part) => ({ text: part, by: 'client' }))));
   const [at, setAt] = useState(0);
   const [done, setDone] = useState(false);
@@ -39,14 +44,18 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
   const left = MAX_QUESTIONS - play.asked.length;
   const asking = told || last;
 
-  useShot({ place: 'town', shot: line.close ? 'client-close' : 'client', power: true, bug: null, machine: null });
+  // Only one person fits the door. An AI has no body: it talks from the wall.
+  const here = line.by === 'other' && other && !other.ai ? other.look : client.look;
+  const voice = (who: Line['by']) => (who === 'sana' ? 'sana' : who === 'client' || !other ? client.look : other.ai ? 'speaker' : other.look);
+  const by = voice(line.by);
+  useShot({ place: 'town', shot: line.close ? 'client-close' : 'client', look: here, power: true, bug: null, machine: null });
 
   const speak = (next: Line[]) => { setLines(next); setAt(0); setDone(false); };
   const next = () => { if (!done || last) return; setAt(at + 1); setDone(false); };
 
   // They go on by themselves when the voice is finished. Whoever reads faster clicks.
   const onward = () => { if (last) return; setAt(at + 1); setDone(false); };
-  useEffect(() => { soon(lines.map(({ by: who, text: words }) => ({ by: who === 'sana' ? 'sana' : client.look, text: words }))); }, [lines, client.look]);
+  useEffect(() => { soon(lines.map(({ by: who, text: words }) => ({ by: who === 'sana' ? 'sana' : who === 'client' || !other ? client.look : other.ai ? 'speaker' : other.look, text: words }))); }, [lines, client.look, other]);
 
   // Somebody who does nothing for a while hears Sana on the radio.
   useEffect(() => {
@@ -89,7 +98,8 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
   };
 
   // A clue tears off and lands in the notebook. The first one is only what the client believes, and nobody says so.
-  const notes = told ? play.clues : play.clues.slice(1);
+  const ideas = other ? ['guess', 'other'] : [];
+  const notes = told ? play.clues.filter((id) => !ideas.includes(id)) : play.clues.filter((id) => !ideas.includes(id) && id !== mission.clues[0].id);
   const count = useRef(notes.length);
   useEffect(() => {
     if (notes.length <= count.current) return;
@@ -100,19 +110,25 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
 
   const enough = () => { sound('swoosh'); move({ type: 'go', scene: 'plan' }); };
   useEnter(!last || !done ? next : left ? null : enough);
-  const by = line.by === 'sana' ? 'sana' : client.look;
 
   return (
     <div className="scene meet">
       <Heading level="h2" className="sr">{`${client.name}, who ${client.job}`}</Heading>
 
       <div className="they-say" data-more={last ? undefined : ''} onClick={next}>
+        {by === 'speaker' && <Loudspeaker />}
         {mine && line.by === 'client' && <p className="you-said" key={mine}>{mine}</p>}
-        <Say key={`${at}-${line.text}`} by={by} name={line.by === 'sana'} text={line.text} onDone={() => { setDone(true); if (last) setTold(true); }} onSaid={onward} />
+        <Say key={`${at}-${line.text}`} by={by} name={line.by === 'other' && other ? `${other.name}, who ${other.job}` : line.by === 'sana'} text={line.text} onDone={() => { setDone(true); if (last) setTold(true); }} onSaid={onward} />
         {!last && <button type="button" className="next" aria-label="Next" disabled={!done} data-on={done}><i aria-hidden="true" /></button>}
       </div>
 
-      <section className="notebook" aria-label="Your notebook">
+      <section className={`notebook ${other ? 'two' : ''}`} aria-label="Your notebook">
+        {other && told && (
+          <div className="ideas" role="group" aria-label="Two ideas. Nobody has checked them.">
+            {ideas.map((id, i) => <Note key={id} tilt={i ? 2.4 : -2.4}><b>{`${i ? other.name : client.name}'s idea`}</b>{i ? other.says : mission.clues[0].text}</Note>)}
+            <em aria-hidden="true">or?</em>
+          </div>
+        )}
         {notes.map((id, i) => <Note key={id} tilt={[-3, 2.2, -1.4, 3][i % 4]}>{mission.clues.find((clue) => clue.id === id)?.text}</Note>)}
       </section>
 
@@ -136,7 +152,7 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
 
       <button type="button" className="word said-word" aria-expanded={paper} onClick={() => { sound('paper'); setPaper(!paper); }}>Read it again</button>
       <section className={paper ? 'transcript' : 'sr'} aria-label={`What ${client.name} said`}>
-        <div className="paper letter"><div className={`sheet ${paper ? 'scroll' : ''}`} tabIndex={paper ? 0 : undefined}>{play.chat.map(({ by: who, text: words }, i) => <p key={i} className={who}><b>{who === 'you' ? 'You' : client.name}: </b>{words}</p>)}</div></div>
+        <div className="paper letter"><div className={`sheet ${paper ? 'scroll' : ''}`} tabIndex={paper ? 0 : undefined}>{play.chat.map(({ by: who, text: words }, i) => <p key={i} className={who}><b>{who === 'you' ? 'You' : who === 'other' && other ? other.name : client.name}: </b>{words}</p>)}</div></div>
       </section>
     </div>
   );

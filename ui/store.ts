@@ -3,31 +3,19 @@
 import { useSyncExternalStore } from 'react';
 
 import type { AdRun } from '@/game/ad';
+import type { Call } from '@/game/calls';
 import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Level, Skin } from '@/game/types';
-import type { CallStop } from '@/world/stage';
-
-import { learnedBefore } from './guide/lessons';
+import type { StopId } from '@/world/stage';
 
 export interface Job {
   skin: Skin;
   cause: string;
   play: Play;
   started: number;
-}
-
-/** Somebody who is calling right now. The whole problem comes with the call. */
-export interface Call {
-  skin: Skin;
-  stop: CallStop;
-  /** When it rang, and when they ask somebody else. */
-  at: number;
-  until: number;
-  /** The client who told them about you. */
-  sent?: string;
-  /** An AI wrote it while you were in town. */
-  fresh?: boolean;
+  /** The door where the call came from. */
+  stop?: StopId;
 }
 
 /** Everything the game remembers, kept only on the player's own device. */
@@ -55,13 +43,20 @@ export interface Saved {
   trust: Record<FieldId, number>;
   /** Made-up problems you have had already, newest last. */
   met: string[];
+  /** Who is calling right now. */
   calls: Call[];
+  /** Bigger companies that have called before, as career/size. The first time is a moment of its own. */
+  known: string[];
+  /** The last clients who were happy, newest last. They tell others about you. */
+  helped: string[];
   voted: boolean;
   sound: boolean;
-  /** What the guide has shown already. It never says the same thing twice. */
+  /** What the guide has shown already. Something new gets help sooner. */
   taught: string[];
   /** The guide may speak. */
   tips: boolean;
+  /** Which guide this player has met, and the jobs finished with it. */
+  guide: { version: number; done: string[] };
 }
 
 export interface PageRun {
@@ -79,8 +74,14 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], voted: false, sound: true, taught: [], tips: true };
+/** The guide as it is now. A higher number brings it back once to everybody, also to people who know the game. */
+export const GUIDE = 2;
+
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], known: [], helped: [], voted: false, sound: true, taught: [], tips: true, guide: { version: GUIDE, done: [] } };
 const KEY = 'skillset-1';
+
+/** Everybody sees a new guide once from the start, whatever they switched off or learned before. */
+export const guideFor = ({ guide }: Partial<Saved>): Partial<Saved> => (guide?.version === GUIDE ? {} : { taught: [], tips: true, guide: EMPTY.guide });
 
 let state: Saved | null = null;
 const listeners = new Set<() => void>();
@@ -89,8 +90,7 @@ const load = (): Saved => {
   if (state) return state;
   try {
     const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>;
-    // Whoever played before there was a guide does not need one now.
-    state = { ...EMPTY, taught: learnedBefore(old), ...old };
+    state = { ...EMPTY, ...old, ...guideFor(old) };
   } catch {
     state = EMPTY;
   }
