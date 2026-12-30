@@ -10,9 +10,9 @@ A free 3D browser game about the skills that still matter when AI can do the wor
 |---|---|---|
 | ![The town at night](docs/screens/town.webp) | ![Mina and her dog](docs/screens/client.webp) | ![The machine](docs/screens/machine.webp) |
 
-| The power cut | You found it | Your bugs in jars |
+| The power cut | You found it | Who gets it first? |
 |---|---|---|
-| ![One step without AI](docs/screens/dark.webp) | ![The bug has a name](docs/screens/caught.webp) | ![The shelf](docs/screens/shelf.webp) |
+| ![One step without AI](docs/screens/dark.webp) | ![The bug has a name](docs/screens/caught.webp) | ![Two million people wait for the new version](docs/screens/release.webp) |
 
 **Play it:** https://skillset-ai-web.mdmurtuzaali777.workers.dev
 

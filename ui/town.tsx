@@ -83,10 +83,10 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
   const make = async () => {
     if (busy || wish.trim().length < 3 || live === false) return;
     setNote('');
-    setBusy('Somebody is calling...');
+    setBusy('The AI makes up a job there. About half a minute...');
     sound('ring');
     // Every new job is played through by the machine before a person sees it.
-    const skin = await makeOwn(wish.trim(), saved.career ?? 'code', () => setBusy('We test the job before you get it...'));
+    const skin = await makeOwn(wish.trim(), saved.career ?? 'code', () => setBusy('Now we test it, so you can really solve it...'));
     setBusy('');
     if (typeof skin === 'string') return setNote({ off: 'Nobody calls tonight. Try the jobs in town.', budget: 'No more calls today. Try again tomorrow.', limit: 'You made three jobs today. More tomorrow!', error: 'That job failed our own test. Try it again, or name another place.' }[skin]);
     sound('ring');
