@@ -39,6 +39,13 @@ describe('the answer of the real AI', () => {
     }
     expect(adAnswer.safeParse(tidyAds('no')).success).toBe(false);
   });
+  it('knows a true time or price, however it is written', () => {
+    const from = (text: string, said = 'time') => repairLine({ text, from: said }, ['film', 'time', 'price']).from;
+    const truths = ['It starts at seven and ends at eight thirty.', 'Starts at 7:00, over by 8.30.', 'Friday 7pm to 8:30pm.', 'From 19:00 to 20:30.', 'From seven to half past eight.', 'Ninety minutes, then home.'];
+    expect(truths.filter((text) => from(text) !== 'time')).toEqual([]);
+    expect(['Tickets are $5.00. Kids: $2.00.', 'Five dollars, and two dollars for each child.'].filter((text) => from(text, 'price') !== 'price')).toEqual([]);
+    expect(['It starts at eight.', 'Over at nine thirty.', 'From 20:00 on.', 'Tickets cost three dollars.', 'Thirty seats, all free.'].filter((text) => from(text) !== 'extra')).toEqual([]);
+  });
 });
 
 describe('what Walt says', () => {

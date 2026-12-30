@@ -23,7 +23,7 @@ export interface Fact {
 
 export const FACTS: Record<FactId, Fact> = {
   film: { ask: '', words: 'film movie tram ghost title show', paper: '"The Last Tram Home". An old film. A ghost drives a tram.', numbers: [], line: { loud: 'THE LAST TRAM HOME! A ghost drives!', warm: 'The Last Tram Home, an old film about a ghost who drives a tram.', short: 'Film: The Last Tram Home.' } },
-  time: { ask: 'When does it start?', words: 'when time start begin friday seven end long hour late clock o\'clock', paper: 'Friday at 7. Over at 8:30.', numbers: ['7', '8:30'], line: { loud: 'Friday! Seven o\'clock! Be there!', warm: 'Come on Friday at seven. At half past eight you are out again.', short: 'Friday, 7 to 8:30.' } },
+  time: { ask: 'When does it start?', words: 'when time start begin friday seven end long hour late clock o\'clock', paper: 'Friday at 7. Over at 8:30.', numbers: ['7', '8:30', '90'], line: { loud: 'Friday! Seven o\'clock! Be there!', warm: 'Come on Friday at seven. At half past eight you are out again.', short: 'Friday, 7 to 8:30.' } },
   price: { ask: 'What does a ticket cost?', words: 'price cost ticket money dollar much pay cheap children kids', paper: 'A ticket is $5. Children pay $2.', numbers: ['5', '2'], line: { loud: 'Only $5! Children only $2!', warm: 'A ticket is five dollars, and two for children.', short: '$5. Children $2.' } },
   seats: { ask: 'How many seats are there?', words: 'seat seats chair chairs room big small people fit many place', paper: '39 seats. (Number 40 bites.)', numbers: ['39', '40'], line: { loud: 'Only 39 seats!', warm: 'It is a small place with 39 seats.', short: '39 seats.' } },
   piano: { ask: 'What is special here?', words: 'special different piano music play extra unique best', paper: 'Walt plays the piano before the film. Ten minutes.', numbers: ['10'], line: { loud: 'Walt plays the piano! Live!', warm: 'Before the film, Walt plays the piano for you.', short: 'First: live piano.' } },
@@ -227,7 +227,10 @@ export const numbersIn = (text: string): string[] => {
   const small = SMALL.slice(1).join('|'), tens = TENS.slice(2).join('|');
   const value = (word: string) => (/\d/.test(word) ? Number(word) : SMALL.indexOf(word));
   eat(new RegExp(`half past (\\d+|${small})\\b`, 'g'), ([, hour]) => `${value(hour)}:30`);
-  eat(/\b(\d+)[:.](\d\d)\b/g, ([, hour, minutes]) => (minutes === '00' ? hour : `${hour}:${minutes}`));
+  // "8:30", "8.30pm" and "20:30" are the same moment.
+  eat(/\b(\d+)([:.])(\d\d)(?:\b|(?=[ap]\.?m\b))/g, ([, hour, mark, minutes]) => { const h = mark === ':' && Number(hour) > 12 && Number(hour) < 24 ? Number(hour) - 12 : Number(hour); return minutes === '00' ? String(h) : `${h}:${minutes}`; });
+  // "eight thirty" is one number, not two.
+  eat(new RegExp(`\\b(${SMALL.slice(1, 13).join('|')})[ -](fifteen|thirty|forty[ -]five)\\b`, 'g'), ([, hour, minutes]) => `${SMALL.indexOf(hour)}:${minutes === 'fifteen' ? 15 : minutes === 'thirty' ? 30 : 45}`);
   eat(/\d+/g, ([digits]) => String(Number(digits)));
   eat(new RegExp(`\\b(${tens})(?:[ -](${SMALL.slice(1, 10).join('|')}))?\\b`, 'g'), ([, ten, one]) => String(TENS.indexOf(ten) * 10 + (one ? SMALL.indexOf(one) : 0)));
   eat(new RegExp(`\\b(${SMALL.slice(2).join('|')})\\b`, 'g'), ([, word]) => String(SMALL.indexOf(word)));
