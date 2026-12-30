@@ -10,7 +10,7 @@ import type { Level, Skin } from '@/game/types';
 import { SKINS } from '@/game/skins';
 import { setStage, stage } from '@/world/stage';
 
-import { callFrom, callerFor, atDoor, warmUp } from './calls';
+import { atDoor, callerFor, warmUp } from './calls';
 import { AdJob } from './ad/ad-job';
 import { adHalf, openAd } from './ad/door';
 import { api } from './api';
@@ -65,7 +65,6 @@ const Screens = () => {
   const saved = useSaved();
   // Null: nobody has decided yet, so it follows from what is saved.
   const [view, setView] = useState<View | null>(null);
-  const [fresh, setFresh] = useState(false);
   const [invite, setInvite] = useState<Invite | null>(null);
   const now: View = view ?? (saved?.level ? 'town' : 'title');
 
@@ -133,10 +132,18 @@ const Screens = () => {
   if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={toTown} onAgain={() => { const { skin } = savedNow().job!; const again = () => startJob(skin); if (stage().place === 'town') again(); else travel(skin.place, again); }} />;
   if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={toTown} onAgain={openPage} />;
   if (now === 'ad' && saved?.ad) return <AdJob key={saved.ad.id} run={saved.ad} onTown={toTown} onAgain={toAd} />;
-  if (now === 'open')
-    return <ColdOpen caller={invite?.skin ?? SKINS[0]} onLevel={learned} onDrive={() => { if (invite) { const { skin, cause } = invite; setInvite(null); play(skin, cause); } else travel('The town', () => { setFresh(true); setView('town'); }); }} onLook={() => travel('The town', () => { setInvite(null); setView('town'); })} />;
-  if (now === 'title' || !saved) return <Title onPlay={() => enterStudio(() => setView('open'))} />;
+  if (now === 'open') {
+    const caller = invite?.skin ?? callerFor(saved?.career ?? 'code');
+    const drive = () => {
+      const cause = invite?.cause;
+      setInvite(null);
+      if (!savedNow().career) save({ career: 'code' });
+      play(caller, cause, caller.case && atDoor(caller)?.stop);
+    };
+    return <ColdOpen caller={caller} onLevel={learned} onDrive={drive} onLook={() => travel('The town', () => { setInvite(null); setView('town'); })} />;
+  }
+  if (now === 'title' || !saved) return <Title onPlay={() => { warmUp(); enterStudio(() => setView('open')); }} />;
   /** Doors with a flow of their own. The rest of the town comes from `SKINS` and `FIELDS`. */
   const own: Own = { post: { go: openPage, half: Boolean(saved.page && saved.page.scene !== 'later') }, walt: { go: toAd, half: adHalf(saved) } };
-  return <Town saved={saved} fresh={fresh} own={own} onPlay={(skin, stop) => play(skin, undefined, stop)} onLevel={(level) => save({ level })} />;
+  return <Town saved={saved} fresh={false} own={own} onPlay={(skin, stop) => play(skin, undefined, stop)} onLevel={(level) => save({ level })} />;
 };

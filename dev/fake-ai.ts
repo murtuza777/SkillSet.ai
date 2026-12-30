@@ -42,9 +42,9 @@ const answer = (system: string, user: string): unknown => {
   }
   if (system.startsWith('Somebody describes a test')) return { check: /^([a-z-]+): /m.exec(system.split('\n').slice(2).join('\n'))?.[1] ?? 'none' };
   if (system.startsWith('You play')) return user.length > 40 ? { reply: 'Now I understand. Thank you, really.', clear: true } : { reply: 'Sorry, what was it exactly?', clear: false };
-  if (system.startsWith('You build small broken machines')) return system.includes('it was tried') ? { rule: 'Now it holds.' } : invented(user).draft;
+  if (system.startsWith('You build small machines')) return system.includes('it was tried') ? { rule: 'Now it holds.' } : invented(user).draft;
   if (system.startsWith('You write jobs')) return system.includes('somebody read it') ? { hook: 'Now it reads well' } : invented(user).story;
-  if (system.startsWith('You read jobs')) return { good: true, problems: [] };
+  if (system.startsWith("You read jobs")) return { problems: [] };
   if (system.startsWith('You are Quill, who builds the front page')) return { page: { ...(JSON.parse(/The page now: (.+)/.exec(user)![1]) as object), mood: 'calm', headline: 'Your ferry, first thing' }, say: 'I followed your note.' };
   if (system.startsWith('You are Quill, who writes ads. Walt')) return fakeAds(user);
   if (system.startsWith('You are Quill, who writes ads for')) return /true|only|told|facts|never|no /i.test(/The note: (.*)/.exec(user)![1]) ? { text: 'A quiet evening for you.', from: 'nice' } : { text: 'A magician opens the door.', from: 'extra', friday: 'People look for the magician. Walt can only make tea disappear.' };

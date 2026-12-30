@@ -92,7 +92,7 @@ describe('ads for Walt', () => {
 describe('problems that the AI invents', () => {
   const shop = { field: 'code', size: 'shop' };
   /** What a browser finds out when it tries the machine. Here all situations of the example hold in their order. */
-  const found = (draft: Draft, change: Partial<Facts> = {}) => ({ pick: draft.tries.map((_, i) => i), said: draft.tries.map(() => ({ right: 'You pay $6', broken: 'You pay $2', quick: 'You pay $6', over: null })), gap: 'Math.min(codes, 1)', ...change });
+  const found = (draft: Draft, change: Partial<Facts> = {}) => ({ pick: draft.tries.map((_, i) => i), said: draft.tries.map(() => ({ right: 'You pay $6', broken: 'You pay $2', quick: 'You pay $6', over: null })), quick: 0, gap: 'Math.min(codes, 1)', ...change });
   /** The pretend AI, with one answer changed. */
   const but = (when: string, change: (answer: Record<string, unknown>, asked: number) => object): typeof fetch => {
     let asked = 0;
@@ -137,7 +137,7 @@ describe('problems that the AI invents', () => {
 
   it('believes nothing a browser says that can not be', async () => {
     const { id, draft } = (await call('/api/cases', shop)).data;
-    for (const wrong of [{ gap: 'fetch' }, { pick: [0, 1, 2, 3, 4, 15] }, { said: [] }]) expect((await call(`/api/cases/${id}/story`, found(draft, wrong))).status).toBe(400);
+    for (const wrong of [{ gap: 'fetch' }, { pick: [0, 1, 2, 3, 4, 15] }, { said: [] }, { quick: 2 }]) expect((await call(`/api/cases/${id}/story`, found(draft, wrong))).status).toBe(400);
   });
 
   it('sends an answer in a wrong form back once', async () => {

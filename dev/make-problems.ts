@@ -4,13 +4,13 @@ import { createInterface } from 'node:readline';
 import { gzipSync } from 'node:zlib';
 
 import { CAUSE } from '../game/case';
-import { draftRules, readForm, toCase, type Draft, type Facts, type Order, type Story } from '../game/case-rules';
+import { draftRules, mendWith, readForm, storyRules, toCase, type Draft, type Facts, type Order, type Story } from '../game/case-rules';
 import { buildMission, withFix } from '../game/mission';
 import { arrange, proveCase } from '../game/prove-case';
 import type { RunBox } from '../game/prove';
 import { draw } from '../game/traps';
 import type { CheckResults, FieldId, Size, Skin } from '../game/types';
-import { complete, type Job } from '../server/ai';
+import { complete, roomFor, type Job } from '../server/ai';
 import { draftJob, mendDraft, mendStory, readerJob, readStory, storyJob } from '../server/case-job';
 import type { Env } from '../server/env';
 import { build } from '../server/jobs';
@@ -20,7 +20,7 @@ import { build } from '../server/jobs';
  * Quill has to solve it with a good brief, and a strict reader looks at the words. Only what passes all of it is kept.
  * It stops by itself when the money is spent. Run by .github/workflows/problems.yml.
  */
-const { AZURE_API_KEY, AI_ENDPOINT, AI_MODEL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT, COUNT = '3', DOLLARS = '0.10', ONLY = '', OUT = 'problems.json', REPAIRS = '3', CHILD = 'prove-child.cjs' } = process.env;
+const { AZURE_API_KEY, AI_ENDPOINT, AI_MODEL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT, COUNT = '3', DOLLARS = '0.10', ONLY = '', OUT = 'problems.json', REPAIRS = '2', CHILD = 'prove-child.cjs' } = process.env;
 const env = { AI_ENDPOINT, AI_MODEL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT, AI_API_KEY: AZURE_API_KEY } as unknown as Env;
 const want = Number(COUNT), limit = Number(DOLLARS), MENDS = Number(REPAIRS);
 
@@ -37,7 +37,7 @@ const price = (tokensIn: number, tokensOut: number) => (tokensIn * Number(AI_PRI
 class NoMoney extends Error {}
 const ask = async <T>(job: Job<T>): Promise<T> => {
   // Nobody may start something that could go over the limit.
-  const worst = price((job.system.length + job.user.length) / 3, job.maxTokens + 1500);
+  const worst = price((job.system.length + job.user.length) / 3, roomFor(job, env.AI_OPTIONS));
   if (spent + worst > limit) throw new NoMoney('The money is spent');
   spent += worst;
   try {
@@ -89,7 +89,7 @@ const one = async (order: Order): Promise<void> => {
       if (draft && found) break;
       log(`machine (${mends}): ${problems.join(' // ').slice(0, 900)}`);
       if (mends++ >= MENDS) return note('machine never held');
-      raw = { ...raw, ...(await ask(mendDraft(raw, order, problems))) };
+      raw = mendWith(draftRules, raw, await ask(mendDraft(raw, order, problems)));
     }
     // Second half: the story around it, read by somebody strict.
     step = 'the story';
@@ -98,17 +98,18 @@ const one = async (order: Order): Promise<void> => {
       const { value, problems } = readStory(words, found, order);
       story = value;
       if (story) {
-        const { good, problems: more } = await ask(readerJob(order, draft, found, story));
-        read = good ? 0 : more.length;
-        if (!read) break;
-        log(`reader (${round}): ${more.join(' // ').slice(0, 700)}`);
-        problems.push(...more);
+        const { problems: more } = await ask(readerJob(draft, found, story));
+        read = more.filter(({ serious }) => serious).length;
+        // Small things are put right once, and nobody argues about them after that.
+        if (!more.length || (round && !read)) break;
+        problems.push(...more.map(({ field, why }) => `${field}: ${why}`));
+        log(`reader (${round}, ${read} serious): ${problems.join(' // ').slice(0, 700)}`);
       } else log(`story (${round}): ${problems.join(' // ').slice(0, 500)}`);
       if (round >= 2) break;
-      words = { ...words, ...(await ask(mendStory(words, order, draft, found, problems))) };
+      words = mendWith(storyRules, words, await ask(mendStory(words, order, draft, found, problems)));
     }
     if (!story) return note('story in a wrong form');
-    if (read > 1) return note('bad words');
+    if (read) return note('bad words');
     const skin = toCase(id, order, draft, found, story);
     const left = await proveCase(skin, run);
     if (left.length) { note('did not hold at the end'); return log(`at the end: ${left.join(' // ').slice(0, 400)}`); }

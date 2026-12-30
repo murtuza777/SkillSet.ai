@@ -14,8 +14,8 @@ interface Reply {
   usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
-/** Some models think before they answer, and that counts as output. This is the room for it. Unused room costs nothing. */
-const THINKING_ROOM = 1500;
+/** The most tokens one answer may cost. Some models think before they answer, and that counts too. Unused room costs nothing. */
+export const roomFor = ({ maxTokens, slow }: Pick<Job<unknown>, 'maxTokens' | 'slow'>, options = '') => maxTokens + (slow && options.includes('"enabled"') ? 9000 : 1500);
 
 const shape = (job: Job<unknown>) => (job.form === 'own' ? job.system : `${job.system}\n\nAnswer with one JSON object and nothing else. It must fit this JSON schema:\n${JSON.stringify(z.toJSONSchema(job.schema))}`);
 
@@ -39,7 +39,7 @@ export const complete = async <T>(env: Env, job: Job<T>) => {
       model: env.AI_MODEL,
       messages: [{ role: 'system', content: shape(job) }, { role: 'user', content: job.user }],
       response_format: { type: 'json_object' },
-      max_completion_tokens: job.maxTokens + THINKING_ROOM,
+      max_completion_tokens: roomFor(job, env.AI_OPTIONS),
       ...options,
     }),
     signal,
@@ -128,7 +128,7 @@ export const ask = async <T>(env: Env, request: Request, job: Job<T>): Promise<R
   if (!(await allow(env, request, 'ai', Number(env.AI_CALLS_PER_VISITOR)))) return { live: false, why: 'limit' };
 
   // English has about four letters to a token, other languages fewer. Setting aside too much is fine: the rest is given back.
-  const worst = priceOf(env, promptLength(job) / 2, job.maxTokens + THINKING_ROOM);
+  const worst = priceOf(env, promptLength(job) / 2, roomFor(job, env.AI_OPTIONS));
   const day = await reserve(env, worst);
   if (!day) return { live: false, why: 'budget' };
 

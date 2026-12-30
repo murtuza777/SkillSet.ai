@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { FIRST } from '../game/cases/first';
-import { readForm, storyRules, table, type Draft, type Facts, type Order, type Story } from '../game/case-rules';
+import { outcomes, readForm, rightOf, storyRules, type Draft, type Facts, type Order, type Story } from '../game/case-rules';
 import type { CaseFix, FieldId, Size, Skin } from '../game/types';
 import type { Job } from './job';
 
@@ -16,10 +16,11 @@ const plain = (name: string) => name.replace('.js', '');
 /** The two halves of a finished case, in the form the AI answers in. */
 export const draftOf = ({ case: c }: Skin): Draft => {
   const { inputs, steps, broken, right, quick, over, tries } = c!;
-  const change = ({ file, plain: does, code }: CaseFix) => ({ file: plain(file), does, code });
+  const change = ({ plain: does, code }: CaseFix) => ({ does, code });
   return {
-    rule: right.plain, mistake: c!.tell.cause, inputs, steps: steps.map((step) => ({ ...step, name: plain(step.name) })), broken: plain(broken),
-    right: { code: right.code }, quick: change(quick), over: change(over), tries: tries.map(({ label, input }) => ({ label, input })),
+    rule: right.plain, mistake: c!.tell.cause, inputs, broken: plain(broken),
+    steps: steps.map((step) => ({ ...step, name: plain(step.name), code: step.name === broken ? right.code : step.code })),
+    wrong: { code: steps.find(({ name }) => name === broken)!.code }, quick: [change(quick)], over: change(over), tries: tries.map(({ label, input }) => ({ label, input })),
   };
 };
 export const storyOf = ({ title, hook, place, client, hello, worry, button, thing, who, case: c }: Skin): Story => {
@@ -46,31 +47,34 @@ const SIZE: Record<Size, string> = {
 /** Goes in place of the JSON schema, which would be three times as long and say less. */
 const answerIn = (text: string) => `${text}\n\nAnswer with that one JSON object and nothing else.`;
 
-const MACHINE = `You build small broken machines for a game in which people learn to find out why something goes wrong at work. Only the machine, no story yet.
+const MACHINE = `You build small machines for a game in which people learn to find out why something goes wrong at work. Only the machine, no story yet. First build one that works. Then break one step of it.
 
-THE MACHINE is a line of small steps. Each step is JavaScript: exports.run = (input) => output. The first step gets the inputs as one object. Every other step gets exactly what the step before it returned, so hand on everything a later step needs. The last step returns the finished sentence that people see: a string of at most 45 letters, with the number or name that matters in it, like "You pay $6" or "Ann, Bo and Cy get the mail". It changes when the input changes.
-One step is wrong, and it is the kind of mistake that a tired person or a fast AI really makes. All other steps are right.
-A step has 3 to 12 short lines, at most 110 letters each, plain names, and starts with a comment like "// Step 2. Takes the discount off." No comment gives the mistake away. No while, no dates from the clock, no random, no imports, no async.
-INPUTS: 1 to 4. A value is a text, a whole number, true or false, or a list of 2 to 6 rows. A row is a flat object with at most 3 values, like {"name":"Ann","paid":30}. Never an object by itself. Small numbers that a person can check in the head.
+"steps": THE MACHINE THAT WORKS, 3 or 4 small steps, all of them right. Each step is JavaScript: exports.run = (input) => output. The first step gets the inputs as one object. Every other step gets exactly what the step before it returned, so hand on everything a later step needs. The last step returns the finished sentence that people see: a string of at most 45 letters, with a number or a name from the input in it, like "You pay $6" or "Ann, Bo and Cy get the mail". Not just yes or no. Money has no cents or is rounded to two decimals.
+A step has 3 to 12 short lines, at most 110 letters each, plain names, and starts with a comment like "// Step 2. Takes the discount off." No while, no dates from the clock, no random, no imports, no async, and never the names window, document, process, self or prototype.
+"inputs": 1 to 4. A value is a text, a whole number, true or false, or a list of 2 to 6 rows. A row is a flat object with at most 3 values, like {"name":"Ann","paid":30}. Never an object by itself: write rates as a list of rows too. Small numbers that a person can check in the head.
 
-THREE WAYS TO REPAIR IT. Each "code" is the whole new text of one step and gives the next step the same form as before.
-"right" is the wrong step, repaired. It holds in every situation. The difference is one short piece on one line: a comparison, a call or a number.
-"quick" is what somebody does who has seen only one complaint. It cures the simple case and leaves the real cause. So there are situations with the same cause that "quick" gets wrong.
-"over" cures too much. It breaks something that was fine: it blocks everything, or changes it for everybody.
+NOW BREAK ONE STEP. "broken" is its name. Every "code" from here on is the whole text of that one step, and gives the next step the same form as before.
+"wrong": the step as it is today, with the mistake. It is the kind of mistake that a tired person or a fast AI really makes, one short piece on one line: a comparison, a call, a number. The comment does not give it away. In many situations people see a wrong sentence because of it.
+"quick": two different repairs that look good and are not. The first is a clever one, by somebody who has seen only one complaint. The second keeps the wrong code and adds one line that puts right only the one case from the complaint, for exactly its numbers, like "if (codes === 3) off = 4;".
+"over": a repair that cures too much. It blocks everything, or changes something for everybody, also where all was fine.
 
-"tries": 10 to 12 different situations. A machine runs all four versions in each and picks the best. There must be
-at least two simple cases: the broken step is wrong, "quick" is right,
-at least two normal days: the broken step and "quick" are both right,
-at least two harder cases: the broken step and "quick" are both wrong,
-at least two where "over" is wrong and the broken step is right,
+"tries": 10 to 12 different situations. A machine runs all versions in each and picks the best. Situation 1 is the complaint: "wrong" gives a wrong sentence, both "quick" put it right. Then
+three harder ones with the same cause and other numbers: "wrong" and "quick" both give a wrong sentence,
+three normal days: "wrong" and "quick" both give the right sentence, and "over" does not in at least one,
 and edges like zero, one, or exactly on the limit.
 "label" says the situation in at most 7 words and never the mistake. "input" has exactly the keys of "inputs".
 
-First think in "plan", at most 130 words: the true rule, what the wrong step does instead, one simple case and one harder case with numbers, and what the four versions say in both.
+First think in "plan", at most 130 words: the true rule, what the wrong step does instead, the complaint and one harder case with numbers, and what each version says in both.
 
-FORM: {"plan","rule","mistake","inputs":[{"key","label" at most 20 letters}],"steps":[{"name" one word,"about" at most 45 letters,"code"}],"broken": name of the wrong step,"right":{"code"},"quick":{"does" one sentence,"file": name of the step it changes,"code"},"over":{"does","file","code"},"tries":[{"label","input"}]}`;
+FORM: {"plan","rule","mistake","inputs":[{"key","label" at most 20 letters}],"steps":[{"name" one word,"about" at most 45 letters,"code"}],"broken","wrong":{"code"},"quick":[{"does" one sentence,"code"},{"does","code"}],"over":{"does","code"},"tries":[{"label","input"}]}`;
 
-const EXAMPLE = JSON.stringify({ plan: 'Rule: the code takes 4 dollars off once per order. The wrong step takes 4 off for every time it was typed. Simple case: price 10, typed 3 times: right "You pay $6", wrong "We pay you $2". Quick only looks at prices under zero, so it cures that. Harder: price 10, typed 2 times: right "You pay $6", wrong and quick "You pay $2". Over switches the code off, so one code gives "You pay $10" and should give "You pay $6".', ...draftOf(FIRST) });
+/** The first problem of the game, with a second quick fix. */
+const example = draftOf(FIRST);
+const EXAMPLE = JSON.stringify({
+  plan: 'Rule: the code takes 4 dollars off once per order. The wrong step takes 4 off for every time it was typed. Complaint: price 10, typed 3 times: right "You pay $6", wrong "We pay you $2". The first quick only looks at prices under zero, the second only at 3 times, so both cure that. Harder: price 10, typed 2 times: right "You pay $6", wrong and both quick "You pay $2". Over switches the code off, so one code gives "You pay $10" and should give "You pay $6".',
+  ...example,
+  quick: [...example.quick, { does: 'If the code was typed three times, 4 dollars come off.', code: '// Step 2. Every code RAIN takes 4 dollars off.\nexports.run = ({ total, codes }) => {\n  let off = codes * 4;\n  if (codes === 3) off = 4;\n  return { total: total - off };\n};' }],
+});
 
 const scene = ({ field, size, trap, place, people }: Order, wish: string) => `Career: ${FIELD[field]}
 Size: ${SIZE[size]} About ${people} people a day.
@@ -98,41 +102,41 @@ const STORY = `You write jobs for a game in which people learn to work with AI. 
 "scout": three places to look. The first finds the clue, with "rows", a small table from the records with at most 4 rows. The second finds the "story" fact. The third finds something true that does not help.
 "chain": what happens in situation 1 in 5 steps, in the right order. "breaksAt": the first one that should not happen like that, counted from 0.
 "right", "quick", "over": "label" says what is done, "say" is Quill speaking to the boss, quick and proud, starting with "Fixed!" or "Done.", "plain" says what changes, true, and does not say that something is missing.
-"tries": one for each situation, in the same order. "ifFails": what happened within a month because this still went wrong, concrete, with a number, a little funny, true to what the wrong machine says there. "share": how many of 100 people are in this situation.
+"tries": one for each situation, in the same order. "ifFails": what happened within a month because people saw the wrong sentence in that situation, concrete, with a number, a little funny. You are told which wrong sentence they saw. Use that one and no other, or none. "share": how many of 100 people are in this situation.
 "gapHint": helps to find the missing piece of code without telling it.
 "tell": "cause" and "fix" in words for the client, true. "jargon": the same, true but in words nobody understands. "blame": a wrong and unkind guess.
-"decision.situation": who was already hurt, with a number, one or two sentences, no question. Three choices that a good person could each defend, and "later", what came of each: all have a price. "senior": how an experienced person sees it, 3 to 5 sentences, with one rule to remember. "allGood": a month later when all is well, one warm detail.
+"decision.situation": who was already hurt, with a number, one or two sentences, no question. Three choices, and each of them helps somebody and costs somebody: who gets the money, the time, the truth, the next customer. A good person could choose any of them. Never one that lies, hides it, blames somebody or does nothing. "later": what came of it, one good thing and one price. "senior": how an experienced person sees it, 3 to 5 sentences, with one rule to remember. "allGood": a month later when all is well, one warm detail.
 
 THE WORDS. Short, plain English for a 13-year-old and for people who learn English. Warm, dry humour. No dashes, no emoji, no hard words. Everything is invented: no real companies, products, people or brands. Nothing about politics, religion, sex, weapons, drugs, gambling or death.
 At most this many letters, count them: title 40, hook 70, company 28, clientJob 45 (fits after "who", like "sells umbrellas"), hello 100, worry 230, ask 120, it one word, button 14, thing and who one simple word each, label 70, say 200, plain 170, ifFails 150, guess 110, story 150, clue 180, question label 50, question say 190, scout label 45, report 230, table cell 30, chain 90, gapHint 150, cause 190, fix 150, jargon 120, blame 100, situation 190, choice 70, later 190, otherSays 140, senior 400, allGood 170.
 
 FORM: {"title","hook","company","clientJob","hello","worry","ask","it","button","thing":{"one","many"},"who":{"one","many"},"right":{"label","say","plain"},"quick":{"label","say","plain"},"over":{"label","say","plain"},"tries":[{"ifFails","share"}],"guess","story","clue","questions":[{"label","say","words":[]}],"scout":[{"label","report","rows":[[]]}],"chain":[5 texts],"breaksAt":0-4,"gapHint","tell":{"cause","fix","jargon","blame"},"decision":{"situation","choices":[{"label","later"}]},"otherSays","senior","allGood"}`;
 
-const facts = (order: Order, draft: Draft, { pick, said, gap }: Facts) => {
-  const step = (name: string) => draft.steps.findIndex((one) => one.name === name) + 1;
+const facts = (draft: Draft, { pick, quick: n, said, gap }: Facts) => {
+  const at = draft.steps.findIndex(({ name }) => name === draft.broken) + 1, quick = draft.quick[n];
   return `The inputs: ${draft.inputs.map(({ key, label }) => `${key} = ${label}`).join(', ')}
-${draft.steps.map(({ name, about, code }, i) => `Step ${i + 1}, ${name}: ${about}${name === draft.broken ? ' (THIS ONE IS WRONG)' : ''}\n${code}`).join('\n')}
+${draft.steps.map(({ name, about, code }, i) => `Step ${i + 1}, ${name}: ${about}${name === draft.broken ? ` (WRONG TODAY)\n${draft.wrong.code}` : `\n${code}`}`).join('\n')}
 The true rule: ${draft.rule}
-What the wrong step does: ${draft.mistake}
-"right", step ${step(draft.broken)}:\n${draft.right.code}
-"quick", step ${step(draft.quick.file)}: ${draft.quick.does}\n${draft.quick.code}
-"over", step ${step(draft.over.file)}: ${draft.over.does}\n${draft.over.code}
+What step ${at} does wrong today: ${draft.mistake}
+"right", step ${at} repaired:\n${rightOf(draft)}
+"quick", step ${at}: ${quick.does}\n${quick.code}
+"over", step ${at}: ${draft.over.does}\n${draft.over.code}
 The missing piece for "gapHint": ${gap}
-What really comes out, for each situation. "broken" is what people see today:
-${table(pick.map((i) => draft.tries[i]), said)}`;
+The situations, and what people see:
+${outcomes(pick.map((i) => draft.tries[i]), said)}`;
 };
 const cast = ({ client, other, letter }: Order, wish: string) => `${wish ? '' : `Invent the name of the company, it starts with ${letter}. `}The client: ${client.name}.${other ? ` ${other.ai ? `The company's own AI is called ${other.name}. It is sure of a wrong reason, another one than the client.` : `${other.name}, who ${other.job}, is sure of another wrong reason than ${client.name}.`} "otherSays" is what ${other.name} says about it, in the first person.` : ' There is no "otherSays".'}`;
 
 /** The second half. */
 export const storyJob = (order: Order, draft: Draft, found: Facts, wish = '') => ({
   system: answerIn(`${STORY}\n\nAN EXAMPLE for a shop, only for form and tone. Never use its story, its numbers or its jokes again:\n${JSON.stringify(storyOf(FIRST))}`),
-  user: `${scene(order, wish)}\n${cast(order, wish)}\n\n${facts(order, draft, found)}`,
+  user: `${scene(order, wish)}\n${cast(order, wish)}\n\n${facts(draft, found)}`,
   schema: anything, form: 'own', slow: true, maxTokens: 3600,
 }) satisfies Job<Record<string, unknown>>;
 
 export const mendStory = (raw: object, order: Order, draft: Draft, found: Facts, problems: string[]) => ({
   system: answerIn(`${STORY}\n\nYou wrote it, and somebody read it. Some of it is not right. Answer with a JSON object that has ONLY the top-level keys you change, each one complete.`),
-  user: `${scene(order, '')}\n${cast(order, '')}\n\n${facts(order, draft, found)}\n\nWhat you wrote:\n${JSON.stringify(raw)}\n\nWhat has to change:\n${problems.slice(0, 9).map((one) => `* ${one}`).join('\n')}`,
+  user: `${scene(order, '')}\n${cast(order, '')}\n\n${facts(draft, found)}\n\nWhat you wrote:\n${JSON.stringify(raw)}\n\nWhat has to change:\n${problems.slice(0, 9).map((one) => `* ${one}`).join('\n')}`,
   schema: anything, form: 'own', slow: true, maxTokens: 2600,
 }) satisfies Job<Record<string, unknown>>;
 
@@ -148,18 +152,22 @@ export const readStory = (raw: unknown, { pick }: Facts, order: Order) => {
 };
 
 /** Somebody else reads it before anybody plays it. */
-export const readerJob = (order: Order, draft: Draft, found: Facts, story: Story) => ({
-  system: answerIn(`You read jobs for a learning game before they are published. You are strict and fair. First comes the machine: it was tested, and what comes out is a fact. Then the story. Look for these, and only for these:
-1. A text says something about the numbers or about what happens that the facts show to be false: worry, clue, story, scout, chain with breaksAt, tell.cause, tell.fix, senior, plain, ifFails.
-2. With the clue and the wrong step, a good programmer could still not know what to repair.
-3. The client, an answer to a question, "quick.plain" or "over.plain" gives the true cause away.
+export const readerJob = (draft: Draft, found: Facts, story: Story) => ({
+  system: answerIn(`You read jobs for a learning game before they are published. First comes the machine: it was tested, and what people see is a fact. Then the story.
+
+How the game goes: the client calls ("hello", "worry", "ask"), the player asks "questions", sends "scout", and so finds "story" and "clue". After that the player knows the cause. "chain", "gapHint", "tell", "decision", "senior" and "allGood" come later, so they may and should tell it. "quick" and "over" are wrong repairs, sold by an AI that is sure of itself. They have to be wrong, and "say" has to sound proud. "guess", "otherSays" and "blame" have to be wrong. "jargon" has to be hard to understand. "ifFails" tells what happened because people saw the wrong sentence of that situation.
+
+Look only for these:
+1. A text says something about numbers, names or what happens that the facts show to be false.
+2. With "story", "clue" and the wrong step, a good programmer could still not know what to repair.
+3. "hello", "worry", "ask" or an answer in "questions" already says what is wrong in the machine.
 4. One of the three choices is something no good person would do.
-5. A sentence that makes no sense, or that a 13-year-old would not understand.
+5. A sentence that makes no sense.
 6. A real company, brand or person, or something hurtful.
 7. The true rule is not what a sensible person at such a place would want.
-Not a problem: that "quick" and "over" are wrong (they have to be), that "guess" and "otherSays" are wrong (they have to be), that "blame" is unkind, that "jargon" is hard.
-Answer {"good": true or false, "problems": ["short, exact, with the name of the field"]}. Good means: nothing on the list that a player would notice. Do not list matters of taste. At most 5 problems, the worst first.`),
-  user: `${facts(order, draft, found)}\n\nThe story:\n${JSON.stringify(story)}`,
-  schema: z.object({ good: z.boolean(), problems: z.array(z.string().max(600)).max(12) }),
+Do not list matters of taste, and nothing that is only a little inexact.
+Answer {"problems":[{"field","why" short and exact,"serious": true if a player would be misled or hurt by it, false if they would hardly notice}]}. At most 5, the worst first. An empty list is a good answer.`),
+  user: `${facts(draft, found)}\n\nThe story:\n${JSON.stringify(story)}`,
+  schema: z.object({ problems: z.array(z.object({ field: z.string().max(80), why: z.string().max(600), serious: z.boolean() })).max(12) }),
   form: 'own', slow: true, maxTokens: 700,
 }) satisfies Job<unknown>;

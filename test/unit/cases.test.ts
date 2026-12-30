@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FIRST } from '@/game/cases/first';
 import { CAUSE } from '@/game/case';
-import { draftRules, readForm, storyRules, toCase, type Order } from '@/game/case-rules';
+import { draftRules, readForm, rightOf, storyRules, toCase, type Order } from '@/game/case-rules';
 import { arrange, proveCase } from '@/game/prove-case';
 import { buildMission } from '@/game/mission';
 import type { Skin } from '@/game/types';
@@ -47,23 +47,23 @@ describe('a whole problem as data', () => {
     expect(problems).toEqual([]);
     const skin = toCase('again', ORDER, { ...draft, tries: draft.tries.toReversed() }, facts!, storyOf(FIRST));
     expect(skin.case!.tries.every(({ label, want }) => FIRST.case!.tries.some((one) => one.label === label && one.want === want))).toBe(true);
-    expect(draft.right.code).toContain(skin.case!.gap.answer);
+    expect(rightOf(draft)).toContain(skin.case!.gap.answer);
     expect(await proveCase(skin, runInNode)).toEqual([]);
   });
 
   it('says what really comes out when something is missing', async () => {
     const draft = draftOf(FIRST);
-    const { facts, problems } = await arrange(ORDER, { ...draft, quick: { ...draft.quick, code: draft.right.code } }, runInNode);
+    const { facts, problems } = await arrange(ORDER, { ...draft, quick: [{ ...draft.quick[0], code: rightOf(draft) }] }, runInNode);
     expect(facts).toBeNull();
     expect(problems[0]).toContain('"quick" is right everywhere');
-    expect(problems.at(-1)).toContain('What really comes out:\n1. "The code RAIN, three times" {"price":10,"codes":3}: right "You pay $6", broken "We pay you $2"');
+    expect(problems.at(-1)).toContain('What really comes out:\n1. "The code RAIN, three times" {"price":10,"codes":3}: right "You pay $6", wrong "We pay you $2"');
   });
 
   it('reads the form of a machine, and says what is wrong with it', () => {
     const draft = draftOf(FIRST);
     expect(readForm(draftRules, draft).problems).toEqual([]);
     expect(readForm(draftRules, { ...draft, broken: 'nothing' }).problems[0]).toContain('has to be the name of one of the steps');
-    expect(readForm(draftRules, { ...draft, right: { code: 'exports.run = () => fetch("/")' } }).problems[0]).toContain('may only use its input');
+    expect(readForm(draftRules, { ...draft, wrong: { code: 'exports.run = () => fetch("/")' } }).problems[0]).toContain('may only use its input');
     const { value } = readForm(storyRules, { ...storyOf(FIRST), worry: `${'One short sentence. '.repeat(9)}${'And one more that is too much. '.repeat(4)}` });
     expect(value!.worry.length).toBeLessThanOrEqual(250);
     expect(value!.worry.endsWith('.')).toBe(true);

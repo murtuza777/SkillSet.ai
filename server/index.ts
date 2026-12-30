@@ -3,7 +3,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { AD_READERS, ASKS, FACTS, repairAds, repairLine, type AskId, type FactId, type ReaderId } from '../game/ad';
-import { draftRules, readForm, toCase, type Draft, type Order } from '../game/case-rules';
+import { draftRules, mendWith, readForm, rightOf, storyRules, toCase, type Draft, type Order } from '../game/case-rules';
 import { CASES } from '../game/cases';
 import { FAMILIES, buildMission } from '../game/mission';
 import { pageRules, READERS } from '../game/page';
@@ -154,19 +154,19 @@ app.post('/api/calls', async (c) => {
 interface Half { order: Order; draft: Draft; wish: string }
 
 /** An answer in a wrong form goes back to the AI once. */
-const inForm = async <T>(c: Ctx, raw: Record<string, unknown>, read: (raw: unknown) => { value: T | null; problems: string[] }, mend: (raw: object, problems: string[]) => Job<Record<string, unknown>>) => {
+const inForm = async <T>(c: Ctx, raw: Record<string, unknown>, rules: z.ZodType, read: (raw: unknown) => { value: T | null; problems: string[] }, mend: (raw: object, problems: string[]) => Job<Record<string, unknown>>) => {
   delete raw.plan;
   const { value, problems } = read(raw);
   if (value) return value;
   const better = await asked(c, mend(raw, problems));
-  return better.live ? read({ ...raw, ...better.value }).value : null;
+  return better.live ? read(mendWith(rules, raw, better.value)).value : null;
 };
 const readDraft = (raw: unknown) => readForm(draftRules, raw);
 
 const invent = async (c: Ctx, order: Order, wish = '') => {
   const result = await asked(c, draftJob(order, wish));
   if (!result.live) return c.json(result);
-  const draft = await inForm(c, result.value, readDraft, (raw, problems) => mendDraft(raw, order, problems));
+  const draft = await inForm(c, result.value, draftRules, readDraft, (raw, problems) => mendDraft(raw, order, problems));
   if (!draft) return c.json({ live: false, why: 'error' });
   const name = `c-${crypto.randomUUID().slice(0, 13)}`;
   await c.env.DB.prepare("INSERT INTO cases (id, field, size, trap, made, own, skin) VALUES (?, ?, ?, ?, 'live', 1, ?)").bind(name, order.field, order.size, order.trap, JSON.stringify({ order, draft, wish } satisfies Half)).run();
@@ -208,7 +208,7 @@ app.post('/api/cases/:id/mend', async (c) => {
   if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
   const result = await asked(c, mendDraft(now.draft, now.order, body.problems));
   if (!result.live) return c.json(result);
-  const draft = await inForm(c, { ...now.draft, ...result.value }, readDraft, (raw, problems) => mendDraft(raw, now.order, problems));
+  const draft = await inForm(c, mendWith<object>(draftRules, now.draft, result.value) as Record<string, unknown>, draftRules, readDraft, (raw, problems) => mendDraft(raw, now.order, problems));
   if (!draft) return c.json({ live: false, why: 'error' });
   await c.env.DB.prepare('UPDATE cases SET skin = ? WHERE id = ?').bind(JSON.stringify({ order: now.order, draft, wish: now.wish } satisfies Half), now.id).run();
   return c.json({ live: true, draft });
@@ -217,16 +217,16 @@ app.post('/api/cases/:id/mend', async (c) => {
 /** It holds. Now it gets a company, people and words. */
 app.post('/api/cases/:id/story', async (c) => {
   const said = z.string().max(80).nullable();
-  const body = await read(c, z.object({ pick: z.array(z.number().int().min(0).max(15)).min(6).max(9), said: z.array(z.object({ right: words(64), broken: said, quick: said, over: said })).min(6).max(9), gap: words(60) }));
+  const body = await read(c, z.object({ pick: z.array(z.number().int().min(0).max(15)).min(6).max(9), quick: z.number().int().min(0).max(2), said: z.array(z.object({ right: words(64), broken: said, quick: said, over: said })).min(6).max(9), gap: words(60) }));
   if (body instanceof Response) return body;
   const now = await halfDone(c);
   if (!now) return missing(c);
   const { order, draft, wish } = now;
-  if (body.pick.length !== body.said.length || body.pick.some((i) => !draft.tries[i]) || !draft.right.code.includes(body.gap)) return c.json({ error: 'I did not understand that request' }, 400);
+  if (body.pick.length !== body.said.length || body.pick.some((i) => !draft.tries[i]) || !draft.quick[body.quick] || !rightOf(draft).includes(body.gap)) return c.json({ error: 'I did not understand that request' }, 400);
   if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
   const result = await asked(c, storyJob(order, draft, body, wish));
   if (!result.live) return c.json(result);
-  const story = await inForm(c, result.value, (raw) => readStory(raw, body, order), (raw, problems) => mendStory(raw, order, draft, body, problems));
+  const story = await inForm(c, result.value, storyRules, (raw) => readStory(raw, body, order), (raw, problems) => mendStory(raw, order, draft, body, problems));
   if (!story) return c.json({ live: false, why: 'error' });
   const skin = toCase(now.id, order, draft, body, story);
   await c.env.DB.prepare('UPDATE cases SET proven = 1, skin = ? WHERE id = ?').bind(JSON.stringify(skin), now.id).run();
