@@ -17,6 +17,6 @@
     "plugins": [{ "name": "next" }],
     "paths": { "@/*": ["./*"] }
   },
-  "include": ["next-env.d.ts", "app", "ui", "game", "test/unit", ".next/types/**/*.ts", ".next/dev/types/**/*.ts", "next.config.ts", "vitest.config.ts"],
+  "include": ["next-env.d.ts", "app", "ui", "game", "world", "test/unit", ".next/types/**/*.ts", ".next/dev/types/**/*.ts", "next.config.ts", "vitest.config.ts"],
   "exclude": ["node_modules"]
 }
