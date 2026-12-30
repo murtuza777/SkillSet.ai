@@ -31,8 +31,8 @@ export const chatUrl = (endpoint: string) => (endpoint.includes('/chat/completio
 
 /** One question to the Azure model, without the money rules. Only `ask` below and dev/try-model.ts use it. */
 export const complete = async <T>(env: Env, job: Job<T>) => {
-  const send = env.AI_FETCH ?? fetch;
-  const response = await send(chatUrl(env.AI_ENDPOINT), {
+  const signal = AbortSignal.timeout(25_000);
+  const post = (options: object) => (env.AI_FETCH ?? fetch)(chatUrl(env.AI_ENDPOINT), {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'api-key': env.AI_API_KEY ?? '' },
     body: JSON.stringify({
@@ -40,10 +40,14 @@ export const complete = async <T>(env: Env, job: Job<T>) => {
       messages: [{ role: 'system', content: shape(job) }, { role: 'user', content: job.user }],
       response_format: { type: 'json_object' },
       max_completion_tokens: job.maxTokens + THINKING_ROOM,
-      ...(JSON.parse(env.AI_OPTIONS || '{}') as object),
+      ...options,
     }),
-    signal: AbortSignal.timeout(25_000),
+    signal,
   });
+  const options = JSON.parse(env.AI_OPTIONS || '{}') as object;
+  let response = await post(options);
+  // Every model knows other extra settings. One that it does not know must not stop the game.
+  if (response.status === 400 && Object.keys(options).length && !/content_filter/.test(await response.clone().text())) response = await post({});
   if (!response.ok) {
     const why = `Azure answered ${response.status}: ${(await response.text()).slice(0, 200)}`;
     // A 400 can be a filtered question, and Azure may charge for reading it.
@@ -72,7 +76,8 @@ const readJson = (text: string): unknown => {
 /** Without an address, a model and a key, the practice crew plays. */
 export const isOn = (env: Env) => Boolean(env.AI_ENDPOINT && env.AI_MODEL && env.AI_API_KEY);
 
-export type Result<T> = { live: true; value: T } | { live: false; why: Quiet };
+/** `note` goes into the server-timing header, so the browser's own tools show how fast and how long an answer was. */
+export type Result<T> = ({ live: true; value: T } | { live: false; why: Quiet }) & { note?: string };
 
 export const promptLength = (job: Job<unknown>) => shape(job).length + job.user.length;
 
@@ -90,14 +95,18 @@ export const ask = async <T>(env: Env, request: Request, job: Job<T>): Promise<R
   if (!day) return { live: false, why: 'budget' };
 
   let real = worst;
+  const from = Date.now();
+  let note = '';
   try {
     const answer = await complete(env, job);
     if (answer.tokensIn || answer.tokensOut) real = priceOf(env, answer.tokensIn, answer.tokensOut);
-    return { live: true, value: answer.read() };
+    note = `${answer.tokensIn} in, ${answer.tokensOut} out`;
+    return { live: true, value: answer.read(), note: `ai;dur=${Date.now() - from};desc="${note}"` };
   } catch (error) {
     if (error instanceof Unpaid) real = 0;
     console.error(JSON.stringify({ event: 'ai-failed', model: env.AI_MODEL, error: String(error).slice(0, 300) }));
-    return { live: false, why: 'error' };
+    const what = /Azure answered \d+/.exec(String(error))?.[0] ?? (String(error).includes('imeout') ? 'too slow' : 'not usable');
+    return { live: false, why: 'error', note: `ai;dur=${Date.now() - from};desc="${what}${note && `, ${note}`}"` };
   } finally {
     await settle(env, day, worst, real);
   }

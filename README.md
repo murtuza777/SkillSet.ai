@@ -58,7 +58,7 @@ These are optional, and also in `wrangler.jsonc`:
 
 | Setting | Meaning |
 |---|---|
-| `AI_OPTIONS` | Extra settings for the model as JSON, for example `{"reasoning_effort":"low"}`. This keeps "thinking" models fast and cheap |
+| `AI_OPTIONS` | Extra settings for the model as JSON, for example `{"thinking":{"type":"disabled"}}`. This keeps "thinking" models fast and cheap. If the model does not know a setting, the game asks again without it |
 | `AI_PRICE_IN`, `AI_PRICE_OUT` | Your model's price in dollars for a million tokens. The daily limit is counted with these, so keep them right |
 | `AI_DOLLARS_PER_DAY` | The most it may spend in a day (UTC). After that, the practice crew plays |
 | `AI_CALLS_PER_VISITOR`, `MISSIONS_PER_VISITOR` | Limits for one visitor in a day |

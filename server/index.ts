@@ -8,7 +8,7 @@ import { toSkin } from '../game/skin-rules';
 import { SKINS } from '../game/skins';
 import { tokens } from '../game/text';
 import type { Skin } from '../game/types';
-import { ask, isOn } from './ai';
+import { ask, isOn, type Job } from './ai';
 import type { Env } from './env';
 import { build, changePage, listen, makeMission, talk, understandCheck } from './jobs';
 import { allow } from './money';
@@ -41,6 +41,13 @@ const findMission = async (c: Ctx, body: { mission: string; cause: string }) => 
 };
 const missing = (c: Ctx) => c.json({ error: 'There is no such mission' }, 404);
 
+/** Asks the AI, and writes into the answer's header how long it took. */
+const asked = async <T>(c: Ctx, job: Job<T>) => {
+  const { note, ...result } = await ask(c.env, c.req.raw, job);
+  if (note) c.header('server-timing', note);
+  return result;
+};
+
 app.get('/api/status', async (c) => {
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
   const row = await c.env.DB.prepare('SELECT micros FROM spend WHERE day = ?').bind(new Date().toISOString().slice(0, 10)).first<{ micros: number }>();
@@ -53,11 +60,12 @@ app.post('/api/talk', async (c) => {
   if (body instanceof Response) return body;
   const mission = await findMission(c, body);
   if (!mission) return missing(c);
-  const result = await ask(c.env, c.req.raw, talk(mission, body.before, body.text));
+  const result = await asked(c, talk(mission, body.before, body.text));
   if (!result.live) return c.json(result);
   // The AI can only point at a fact the client really knows. It can't invent a clue.
-  const clue = mission.questions.find((question) => question.id === result.value.fact)?.clue;
-  return c.json({ live: true, say: result.value.say, clue });
+  // For a known fact the client says it in the words we recorded with a real voice.
+  const known = mission.questions.find((question) => question.id === result.value.fact);
+  return c.json({ live: true, say: known?.say ?? (result.value.say || 'Hm. I really do not know, sorry.'), clue: known?.clue });
 });
 
 app.post('/api/build', async (c) => {
@@ -65,7 +73,7 @@ app.post('/api/build', async (c) => {
   if (body instanceof Response) return body;
   const mission = await findMission(c, body);
   if (!mission) return missing(c);
-  const result = await ask(c.env, c.req.raw, build(mission, body, body.current));
+  const result = await asked(c, build(mission, body, body.current));
   if (!result.live) return c.json(result);
   // Quill can only touch files that were in the envelope.
   const files = Object.fromEntries(result.value.files.filter(({ name }) => body.files.includes(name) && mission.files.some((file) => file.name === name)).map(({ name, code }) => [name, code]));
@@ -78,7 +86,7 @@ app.post('/api/check', async (c) => {
   if (body instanceof Response) return body;
   const mission = await findMission(c, body);
   if (!mission) return missing(c);
-  const result = await ask(c.env, c.req.raw, understandCheck(mission, body.text));
+  const result = await asked(c, understandCheck(mission, body.text));
   return c.json(result.live ? { live: true, check: mission.checks.find((check) => check.id === result.value.check)?.id ?? null } : result);
 });
 
@@ -87,7 +95,7 @@ app.post('/api/tell', async (c) => {
   if (body instanceof Response) return body;
   const mission = await findMission(c, body);
   if (!mission) return missing(c);
-  const result = await ask(c.env, c.req.raw, listen(mission, body.text));
+  const result = await asked(c, listen(mission, body.text));
   return c.json(result.live ? { live: true, ...result.value } : result);
 });
 
@@ -95,7 +103,7 @@ app.post('/api/page', async (c) => {
   const body = await read(c, z.object({ page: pageRules, reader: id, note: words(240) }));
   if (body instanceof Response) return body;
   if (!Object.hasOwn(READERS, body.reader)) return missing(c);
-  const result = await ask(c.env, c.req.raw, changePage(body.page, body.reader, body.note));
+  const result = await asked(c, changePage(body.page, body.reader, body.note));
   return c.json(result.live ? { live: true, ...result.value } : result);
 });
 
@@ -113,7 +121,7 @@ app.post('/api/missions', async (c) => {
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
   if (!(await allow(c.env, c.req.raw, 'mission', Number(c.env.MISSIONS_PER_VISITOR)))) return c.json({ live: false, why: 'limit' });
 
-  const result = await ask(c.env, c.req.raw, makeMission(body.wish));
+  const result = await asked(c, makeMission(body.wish));
   if (!result.live) return c.json(result);
   const { ok, ...story } = result.value;
   if (!ok) return c.json({ live: true, refused: true });
