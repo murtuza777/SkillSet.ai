@@ -22,7 +22,7 @@ export const Print = ({ rows, slow = 170, fresh = true, children }: { rows: Reac
 export const Cost = ({ n }: { n: number }) => <span className="cost">{Array.from({ length: n }, (_, i) => <i key={i} aria-hidden="true" />)}{n} power</span>;
 
 /** A paper that lands on the picture, or hangs small on the side until somebody wants to read it again. */
-export const Clip = ({ open, n, name, onOpen, onClose, close = 'Pin it up', from = 'right', children, wide }: { open: boolean; n: number; name: string; onOpen: () => void; onClose: () => void; close?: string; from?: 'right' | 'left'; children: ReactNode; wide?: boolean }) => {
+export const Clip = ({ open, n, name, onOpen, onClose, close = 'Got it', from = 'right', children, wide }: { open: boolean; n: number; name: string; onOpen: () => void; onClose: () => void; close?: string; from?: 'right' | 'left'; children: ReactNode; wide?: boolean }) => {
   useEffect(() => {
     if (!open) return;
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };

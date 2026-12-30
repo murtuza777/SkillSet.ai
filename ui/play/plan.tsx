@@ -19,6 +19,9 @@ import { Tape } from './tape';
 import { keepTrick, useTrick } from './trick';
 import { useApp } from './use-app';
 
+/** What each trip is good for. The same three trips in every kind of job. */
+const FINDS: Record<string, string> = { log: 'Facts. What was written down?', mail: 'What did people see?', compare: 'What was different then?' };
+
 /** The hunt. The client's own code runs on the table, and the player makes it go wrong. */
 export const Plan = ({ mission, play, move }: SceneProps) => {
   const { client } = mission.skin;
@@ -96,7 +99,7 @@ export const Plan = ({ mission, play, move }: SceneProps) => {
         <h2 className="plate who-scout">{away ? 'Scout is out there' : open.length ? 'Send Scout' : 'Scout found it all'}</h2>
         {open.length > 0 && (
           <Slabs from="left" label="Send Scout out to look for something">
-            {open.map(({ id, label }) => <Slab key={id} size="small" disabled={away !== null} aria-pressed={away === id} onClick={() => send(id)}>{label}<Cost n={COST.scout} /></Slab>)}
+            {open.map(({ id, label }) => <Slab key={id} size="small" disabled={away !== null} aria-pressed={away === id} onClick={() => send(id)} more={FINDS[id]}>{label}<Cost n={COST.scout} /></Slab>)}
           </Slabs>
         )}
         {questions > 0 && <Slab tone="back" size="small" className="ask-again" disabled={away !== null} onClick={() => move({ type: 'go', scene: 'meet' })}>Ask {client.name} again</Slab>}
@@ -116,7 +119,7 @@ export const Plan = ({ mission, play, move }: SceneProps) => {
 
       <div className="go" data-over>
         <Slab className="swap" size="small" aria-pressed={hand === 'scout'} onClick={() => setHand(hand === 'app' ? 'scout' : 'app')}>{hand === 'app' ? 'Send Scout' : 'The app'}</Slab>
-        <Slab tone={found ? 'sun' : 'ink'} disabled={away !== null} onClick={() => move({ type: 'go', scene: 'brief' })}>Brief Quill</Slab>
+        <Slab tone={found ? 'sun' : 'ink'} disabled={away !== null} onClick={() => move({ type: 'go', scene: 'brief' })} more="Say what you know">Brief Quill</Slab>
       </div>
     </div>
   );

@@ -1,0 +1,108 @@
+/* The guide: a ring, a small robot, one sentence. It lies over the page and never catches a finger. */
+.tip-layer { position: fixed; inset: 0; z-index: 12; overflow: hidden; pointer-events: none !important; } .tip-layer * { pointer-events: none !important; }
+.face-of { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.hand-ring { position: absolute; left: 0; top: 0; overflow: visible; } .hand-ring path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: g-draw .55s var(--out) both; }
+.hand-ring .under { stroke: var(--ink); stroke-width: 12px; } .hand-ring .over { stroke: var(--sun); stroke-width: 6px; } .hand-ring.loud { animation: g-look 1s .5s 3; }
+@keyframes g-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes g-look { 0%, 50%, 100% { scale: 1; } 25% { scale: 1.035; } 12%, 37% { rotate: .6deg; } }
+
+.tip { position: absolute; left: 0; top: 0; display: flex; align-items: flex-end; width: max-content; max-width: calc(100vw - 16px); visibility: hidden; } .tip[data-on=yes] { visibility: visible; transition: translate .4s var(--out); }
+.tip .face { flex: none; width: 92px; margin: 0 -14px -6px 0; z-index: 1; animation: g-fly .55s var(--out) both; filter: drop-shadow(0 6px 5px rgb(2 12 18 / .5)); }
+.tip .scout-face { animation: g-fly .55s var(--out) both, g-hover 1.9s .55s ease-in-out infinite alternate; } .tip .radio-face { animation: g-fly .55s var(--out) both, g-buzz .5s .55s 4; }
+.tip .blades { transform-box: fill-box; transform-origin: 50% 50%; animation: g-blades .16s linear infinite alternate; } .tip .look { transform-box: fill-box; transform-origin: 50% 50%; animation: g-blink 3.4s 1s infinite; }
+.tip .say { --say: clamp(17px, 12px + .62vw, 22px); max-width: 17em; line-height: 1.52; text-wrap: balance; margin-bottom: 12px; } .tip .say .name { display: none; }
+/* One tape that breaks in the middle, so no word stands alone on the second line. */
+.tip .say > div { display: inline; background: var(--ink); padding: .2em .7em .28em .8em; -webkit-box-decoration-break: clone; box-decoration-break: clone; } .tip .say .line { display: contents; }
+@keyframes g-fly { 0% { opacity: 0; transform: translate(-90px, -140px) rotate(-26deg) scale(.5); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes g-hover { from { transform: translateY(3px) rotate(-2deg); } to { transform: translateY(-5px) rotate(3deg); } }
+@keyframes g-buzz { 0%, 100% { transform: none; } 30% { transform: translateX(-2px) rotate(-3deg); } 70% { transform: translateX(2px) rotate(3deg); } }
+@keyframes g-blades { from { transform: scaleX(1); } to { transform: scaleX(.25); } } @keyframes g-blink { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(.1); } }
+
+/* Where am I? A tram line. The van on it is you. */
+.stops { --l: 0px; position: relative; flex: 1 1 200px; min-width: 120px; max-width: 420px; height: 52px; margin: 2px auto 0 20px; } .stops > * { position: absolute; }
+.stops .rail { left: var(--l); right: 0; top: 26px; height: 6px; background: #35525e; box-shadow: 0 0 0 3px var(--ink); } .stops .rail.done { right: auto; width: calc(var(--at) * (100% - var(--l))); background: var(--sun); box-shadow: none; transition: width .8s .3s var(--out); }
+.stops .stop { left: calc(var(--l) + var(--p) * (100% - var(--l))); top: 29px; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #35525e; border: 3px solid var(--ink); } .stops .stop.done { background: var(--sun); } .stops .stop.here { background: var(--paper); }
+.stops .van { left: calc(var(--l) + var(--at) * (100% - var(--l))); top: -4px; width: 48px; translate: -50% 0; transition: left .8s .3s var(--out); } .van-face { display: block; width: 100%; }
+.stops b { left: calc(var(--at) * 100%); top: 38px; translate: calc(var(--at) * -100%) 0; margin-left: calc((.5 - var(--at)) * -16px); white-space: nowrap; font: 700 17px/1.2 var(--talk); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; animation: st-row .3s .7s var(--out) both; }
+
+/* What do I do? A job slip with this very screen on it. */
+.help-word { white-space: nowrap; } .help-word .short { display: none; }
+.help { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 14px; } .help .away { position: absolute; inset: 0; cursor: default; } .help .away:focus-visible { outline: 0; box-shadow: none; }
+.help section { position: relative; width: min(520px, 100%); display: grid; gap: 16px; animation: g-slip .34s var(--out) both; } @keyframes g-slip { from { transform: translateY(-105vh) rotate(9deg); } }
+.help .sheet { font: 600 18px/1.36 var(--talk); padding: 24px 26px 26px; max-height: calc(100dvh - 112px); overflow: auto; overscroll-behavior: contain; } .help h2 { font: 400 clamp(23px, 17px + 1vw, 30px)/1.08 var(--poster); margin-bottom: 14px; text-wrap: balance; }
+.help ul li { position: relative; padding-left: 24px; } .help ul li + li { margin-top: 7px; } .help ul li::before { content: ''; position: absolute; left: 0; top: .32em; width: 11px; height: 14px; background: var(--ink); clip-path: polygon(0 0, 100% 50%, 0 100%, 26% 50%); }
+.help .good { background: var(--sun); margin: 16px -8px 0; padding: 9px 20px 12px 14px; clip-path: var(--cut-b); font: 700 19px/1.3 var(--hand); } .help .good b { display: block; font: 400 17px/1.25 var(--poster); }
+.help .legend { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 16px; } .help .legend .bars { background: var(--ink); padding: 6px 16px 6px 13px; clip-path: var(--cut-b); flex: none; } .help .legend .bars i { height: 20px; width: 9px; }
+.help .slip { display: flex; flex-wrap: wrap; gap: 5px 8px; margin-top: 16px; padding-top: 13px; border-top: 2px dashed #b7ab8c; font: 700 16px/1.15 var(--type); } .help .slip li { padding: 5px 8px; } .help .slip .done { text-decoration: line-through; text-decoration-thickness: 2px; color: #56584f; } .help .slip .here { background: var(--sun); outline: 3px solid var(--ink); outline-offset: -2px; rotate: -2deg; }
+.help-end { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .help-end .slab { width: auto; } .help-end a.word { display: inline-flex; align-items: center; text-decoration: none; }
+
+@media (min-width: 721px) and (max-width: 1240px) { .hud .bars i { width: 9px; height: 26px; } .hud .bars { gap: 3px; } }
+@media (min-width: 721px) and (max-width: 1080px) { .stops { flex-basis: 120px; } .stops .stop { width: 13px; height: 13px; margin: -6.500px; } }
+
+@media (max-width: 720px) {
+  .help-word .short { display: inline; } .help-word .long { display: none; }
+  .tip .face { width: 62px; margin: 0 -10px -5px 0; } .tip .say { --say: 17px; }
+  .hand-ring .under { stroke-width: 9px; } .hand-ring .over { stroke-width: 4.500px; }
+  /* Two rows on top: first what you can press, then where you are and what the crew has left. */
+  .hud:has(.stops) { flex-wrap: wrap; row-gap: 7px; } .hud:has(.stops) .right { display: contents; } .hud:has(.stops) > div:first-child { margin-right: auto; }
+  .hud:has(.stops) .bars { order: 3; align-self: center; } .stops { order: 2; flex: 1 1 60%; max-width: none; min-width: 0; height: 24px; margin: 0 8px 0 0; } .hud .word { order: 1; }
+  .stops { --l: 104px; } .stops b { left: 0; top: 0; translate: none; margin: 0; font-size: 16px; line-height: 24px; } .stops .rail { top: 10px; height: 5px; } .stops .stop { top: 12.500px; width: 12px; height: 12px; margin: -6px; border-width: 2px; } .stops .van { top: -8px; width: 34px; }
+  .help .sheet { padding: 18px 18px 20px; font-size: 16.500px; } .help h2 { margin-bottom: 10px; } .help .good { margin-top: 12px; font-size: 17.500px; } .help .slip { font-size: 14px; gap: 2px 4px; } .help-end { flex-wrap: nowrap; gap: 5px; } .help-end .word { font-size: 14px; padding-inline: .8em; } .help-end .slab .face { font-size: 15px; white-space: nowrap; }
+}
+
+/* The first minute. */
+.title .what { display: grid; justify-items: start; gap: 4px; animation: o-shove .34s .92s var(--out) both; --from: -60%; } .title .what .hook { font-size: clamp(20px, 1.9vw, 28px); } .title .what .small { font-size: clamp(17px, 1.35vw, 20px); margin-left: 16px; }
+.claim .case { animation: o-shove .3s .3s var(--out) both; --from: -60%; } .won .so { margin-top: 14px; rotate: 1.5deg; animation: o-shove .34s .8s var(--out) both; --from: -60%; }
+.level .slab small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 17px; opacity: 1; margin-top: 6px; } .level .like { background: var(--paper); color: var(--ink); padding: 3px 9px 4px; font: 700 16px/1.25 var(--type); } .level .like code { font: inherit; } .level .like u { text-decoration: none; background: var(--sun); }
+.go-on { display: grid; gap: 12px; justify-items: end; justify-self: end; } .go-on small { font-size: 18px; } .call-in .go-on .small .face { font-size: 20px; }
+.title .what .hook, .claim .case, .won .so { text-wrap: balance; } .is-level .won .shout { font-size: clamp(32px, 4.3vw, 62px); transition: font-size .3s var(--out); }
+
+/* In town: what kind of work waits behind a door. */
+.roof small { display: block; font: 700 14px/1.2 var(--talk); color: var(--sun); margin-top: 2px; } .roof button:hover small { color: var(--ink); }
+.places .ask-me { margin: 0 0 12px; } @media (min-width: 721px) { .roofs { clip-path: polygon(0 0, 100% 0, 100% 100%, 270px 100%, 270px calc(100% - 145px - var(--doors) * 58px), 0 calc(100% - 145px - var(--doors) * 58px)); } }
+.work { font: 700 clamp(17px, 13px + .5vw, 21px)/1.3 var(--talk); background: var(--ink); padding: .4em 1.1em .5em .8em; clip-path: var(--cut-b); max-width: 27em; } .work b { display: block; color: var(--sun); font-weight: 800; }
+.deal em, .choice em { font-style: normal; } .deal em { color: var(--ink); background: var(--sun); padding: .2em .8em .25em .6em; clip-path: var(--cut-b); -webkit-text-stroke: 0; }
+.choice { width: 100%; display: grid; gap: 14px; justify-items: start; } .choice .shout { font-size: clamp(30px, 4.4vw, 64px); } .choice ul { width: 100%; display: grid; gap: 9px; } .choice li .slab { width: 100%; } .choice li .slab .face { font-size: clamp(22px, 1.9vw, 29px); padding-block: .42em .5em; }
+.choice .slab b { display: flex; justify-content: space-between; align-items: baseline; } .choice .mins { font: 700 17px/1 var(--talk); } .choice small { font-size: 17px; opacity: 1; } .choice small span { display: block; } .choice small em { display: block; font-weight: 800; margin-top: 4px; }
+
+@media (min-width: 721px) and (max-height: 700px) { .ringing b { font-size: 32px; } .choice .shout { font-size: 34px; } .choice { gap: 9px; } .choice ul { gap: 6px; } .choice li .slab .face { font-size: 20px; } .choice small { font-size: 16px; margin-top: 1px; } .places .ask-me { margin-bottom: 8px; } }
+@media (max-width: 720px) {
+  .title .what .hook { font-size: 18px; } .title .what .small { font-size: 16px; margin-left: 8px; }
+  .claim .case { font-size: 16px; } .won .so { font-size: 17px; margin-top: 10px; }
+  .level .slab small { font-size: 15px; } .level .like { font-size: 14px; } .level .slab .face { font-size: 21px; padding-block: .45em .55em; }
+  .go-on { justify-items: stretch; gap: 9px; } .go-on .slab { width: 100%; } .go-on small { font-size: 16px; }
+  .choice .shout { font-size: 9vw; } .choice { gap: 9px; } .choice ul { gap: 6px; } .choice li .slab .face { font-size: 20px; } .choice small, .choice .mins { font-size: 15px; } .places .ask-me { margin: 0 0 8px; } .roof small { font-size: 13px; }
+  .work { font-size: 16px; }
+  .is-level .won .shout { font-size: 9vw; }
+  /* The horn stands on the list, however long the list is. */
+  .town > .honk { position: static; order: -1; align-self: flex-end; } .town:has(.ask-me) > .honk { margin-bottom: -60px; }
+  .call-in .ringing { width: 128px; } .call-in .ringing .glass { min-height: 132px; padding: 8px; }
+}
+
+/* The ring goes around the words, not around the whole width. */
+.question { width: fit-content; margin-inline: auto; white-space: nowrap; }
+@media (max-width: 720px) and (max-height: 700px) { .cold .level { gap: 9px; } .won .so { font-size: 16px; margin-top: 6px; } }
+/* What a big word means, right under it. */
+.verdict .slab small, .hunt .go .slab small { font-size: 16px; margin-top: 2px; opacity: 1; } .scouting .slab small { font-size: 15px; margin-top: 2px; opacity: 1; color: var(--soft); } .scouting .slab:is(:hover, :focus-visible, [aria-pressed=true]):not(:disabled) small { color: var(--ink); }
+@media (max-width: 720px) { .test .verdict .slab .face, .hunt .go .slab .face { padding-block: .42em .55em; } .verdict .slab small, .hunt .go .slab small { font-size: 13.5px; margin-top: 0; } }
+/* On a phone the line of stops is a second row on top. What hung there hangs a little lower. */
+@media (max-width: 720px) {
+  .ui .said-word { top: 90px; } .ui .transcript { top: 138px; } .ui .notebook { top: 90px; }
+  .ui .clip.big, .ui .clip.big.wide, .ui .test .clip.big.wide { translate: 18px 92px; } .ui .clip.small { translate: calc(16px + var(--n) * 74px) 88px; } .ui .clip.big .sheet { max-height: calc(100dvh - 256px); }
+  .ui .telling { top: 90px; } .ui .hunt:has(.clip.small) .telling { top: 168px; } .ui .fixed-sign.parked { top: 114px; } .ui .evidence { top: 90px; } .ui .handover .go .aside { top: 86px; }
+  .ui .night .call { top: 88px; } .torchlit pre { white-space: pre-wrap; } .ui .puzzle { top: 172px; } .ui .who-is { top: 92px; }
+  .ui .hang { top: 84px; } .ui .rope { top: 82px; } .ui .proof { top: 84px; } .ui .notes .end-say { top: calc(96px + min(60vw, 42dvh)); } .ui .notes .end-side { top: calc(172px + min(60vw, 42dvh)); } .ui .notes .measured { top: 84px; } .ui .ad-wall { top: 82px; height: calc(52dvh - 82px); } .ui .notes-of-walt { top: 88px; }
+}
+@media (max-width: 720px) and (max-height: 700px) { .ui .puzzle { top: 124px; } }
+
+/* A heading that got the keyboard is only there to be read out. */
+:is(h1, h2):focus { box-shadow: none; }
+
+/* How it works, in pictures. */
+.about .how { font-size: clamp(28px, 3.6vw, 46px); margin-top: 18px; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 18px; width: 100%; } .steps li { background: var(--paper); color: var(--ink); padding: 9px 9px 18px; rotate: -.8deg; line-height: 1.35; filter: drop-shadow(0 12px 10px rgb(2 12 18 / .5)); } .steps li:nth-child(2n) { rotate: .7deg; } .steps li:nth-child(3n) { rotate: -.3deg; }
+.steps img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; } .steps b { display: block; font: 400 clamp(20px, 2vw, 26px)/1.1 var(--poster); margin: 13px 10px 6px; } .steps span { display: block; padding: 0 10px; }
+.text-page .work-list { grid-template-columns: 1fr 1fr; } .work-list em { font-style: normal; color: var(--sun); }
+.tonight .skills .means { font-weight: 700; padding: 2px 0 8px; }
+@media (max-width: 720px) { .steps { grid-template-columns: 1fr 1fr; gap: 14px 10px; } .steps li { padding: 6px 6px 14px; font-size: 16px; } .steps b { margin: 10px 6px 4px; } .steps span { padding: 0 6px; } }
+@media (max-width: 420px) { .text-page .work-list { grid-template-columns: 1fr; } }

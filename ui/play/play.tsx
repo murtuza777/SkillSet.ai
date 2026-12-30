@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { checkMission } from '@/game/box';
+import { fieldOf } from '@/game/fields';
 import { buildMission } from '@/game/mission';
 import { clock, next, POWER, works, type Move, type Scene } from '@/game/play';
 import { readSkills, stars } from '@/game/score';
+import { SKINS } from '@/game/skins';
 import type { CheckResults } from '@/game/types';
 import { setStage, type StopId } from '@/world/stage';
 
 import { api, useLive } from '../api';
+import { Guide } from '../guide/guide';
 import { Hud } from '../kit/hud';
 import { travel } from '../kit/wipe';
 import { music } from '../sound';
@@ -104,10 +107,12 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
   const props = { mission, play, move, live, before };
   // In a power cut nobody has any power. It comes back with the light.
   const out = play.scene === 'dark' && !play.dark;
+  // The guide knows three kinds of dark: the story, the code, and the light after it. A job somebody made is the same work as ours of its family.
+  const guide = { flow: 'job' as const, scene: play.scene !== 'dark' ? play.scene : play.dark ? 'light' : play.level === 'none' ? 'dark' : 'code', field: fieldOf(SKINS.find(({ family }) => family === mission.family)?.id ?? mission.id).id };
   return (
     <main className={`ui game at-${play.scene}`}>
       <Base street={STREET.includes(play.scene)} scene={play.scene} />
-      {play.scene !== 'later' && <Hud time={clock(play)} goal={out ? GOAL.dark : play.scene === 'dark' ? 'Your fix. Your call.' : GOAL[play.scene]} power={out ? 0 : play.power} of={POWER} onTown={onTown} />}
+      {play.scene !== 'later' && <Hud time={clock(play)} goal={out ? GOAL.dark : play.scene === 'dark' ? 'Your fix. Your call.' : GOAL[play.scene]} power={out ? 0 : play.power} of={POWER} onTown={onTown} guide={guide} />}
       {play.scene === 'meet' && <Meet {...props} />}
       {play.scene === 'plan' && <Plan {...props} />}
       {play.scene === 'brief' && <Brief {...props} />}
@@ -117,6 +122,7 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
       {play.scene === 'decide' && <Decide {...props} />}
       {play.scene === 'tell' && <Tell {...props} />}
       {play.scene === 'later' && <Later {...props} onAgain={onAgain} onTown={onTown} onShare={() => { shared.current = true; report(); }} />}
+      <Guide {...guide} />
     </main>
   );
 };

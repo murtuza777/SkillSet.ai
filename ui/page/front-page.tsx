@@ -8,6 +8,8 @@ import { happen, setMoods, setStage, stage } from '@/world/stage';
 
 import { api, useLive } from '../api';
 import { Feedback } from '../feedback';
+import { Guide } from '../guide/guide';
+import { HelpWord } from '../guide/help';
 import { Heading } from '../kit/heading';
 import { Hud } from '../kit/hud';
 import { Mark, Note, Receipt } from '../kit/paper';
@@ -252,7 +254,7 @@ const Later = ({ run, onTown, onAgain }: { run: PageRun; onTown: () => void; onA
   return (
     <div className={`scene end press later-on ${step}`}>
       <Heading className="sr">One month later</Heading>
-      <div className="end-top"><button type="button" className="word" onClick={onTown}>Town</button></div>
+      <div className="end-top"><HelpWord flow="page" scene="later" /><button type="button" className="word" onClick={onTown}>Town</button></div>
       {step !== 'report' && <motion.p className="shout end-shout" initial={{ scale: 1.7, opacity: 0, rotate: -9 }} animate={{ scale: 1, opacity: 1, rotate: -4, transition: { delay: 0.75, duration: 0.16, ease: IN } }}>{shout}</motion.p>}
       {step === 'street' && <Talk className="end-say" onEnd={() => setTimeout(() => setStep('news'), 2200)} lines={[{ by: 'ines', name, text: 'Now I know who they are.' }, { by: 'ines', name, text: reader.truth }]} />}
       {step === 'news' && (
@@ -295,13 +297,14 @@ export const FrontPage = ({ run, onTown, onAgain }: { run: PageRun; onTown: () =
   }, [run.scene]);
   return (
     <main className={`ui game press-job at-${run.scene}`}>
-      {run.scene !== 'later' && <Hud goal={GOAL[run.scene]} onTown={onTown} />}
+      {run.scene !== 'later' && <Hud goal={GOAL[run.scene]} onTown={onTown} guide={{ flow: 'page', scene: run.scene }} />}
       {run.scene === 'meet' && <Meet run={run} />}
       {run.scene === 'goal' && <Goal run={run} />}
       {run.scene === 'choose' && <Choose run={run} />}
       {run.scene === 'notes' && <Notes run={run} />}
       {run.scene === 'why' && <Why run={run} />}
       {run.scene === 'later' && <Later run={run} onTown={onTown} onAgain={onAgain} />}
+      <Guide flow="page" scene={run.scene} />
     </main>
   );
 };

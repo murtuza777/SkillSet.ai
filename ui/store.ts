@@ -6,6 +6,8 @@ import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
 import type { Level, Skin } from '@/game/types';
 
+import { learnedBefore } from './guide/lessons';
+
 export interface Job {
   skin: Skin;
   cause: string;
@@ -33,6 +35,10 @@ export interface Saved {
   made: Skin[];
   voted: boolean;
   sound: boolean;
+  /** What the guide has shown already. It never says the same thing twice. */
+  taught: string[];
+  /** The guide may speak. */
+  tips: boolean;
 }
 
 export interface PageRun {
@@ -50,7 +56,7 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, made: [], voted: false, sound: true };
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, made: [], voted: false, sound: true, taught: [], tips: true };
 const KEY = 'skillset-1';
 
 let state: Saved | null = null;
@@ -59,7 +65,9 @@ const listeners = new Set<() => void>();
 const load = (): Saved => {
   if (state) return state;
   try {
-    state = { ...EMPTY, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>) };
+    const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>;
+    // Whoever played before there was a guide does not need one now.
+    state = { ...EMPTY, taught: learnedBefore(old), ...old };
   } catch {
     state = EMPTY;
   }

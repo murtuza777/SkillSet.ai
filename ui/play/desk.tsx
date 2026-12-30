@@ -287,8 +287,8 @@ export const Desk = (props: SceneProps) => {
 
       {live && build.by === 'practice' && round.brief.fix === undefined && <p className="goal aside">The real AI did not answer. The practice crew did this.</p>}
       <div className="verdict" data-over>
-        <Slab tone={next === 'back' ? 'sun' : 'back'} className="back" disabled={busy} onClick={() => { sound('swoosh'); move({ type: 'go', scene: 'direct' }); }}>Send it back</Slab>
-        <Slab tone={next === 'ship' ? 'sun' : 'ink'} disabled={busy} onPointerEnter={tease} onFocus={tease} onClick={() => { sound('stamp'); move({ type: 'go', scene: 'dark' }); }}>Ship it</Slab>
+        <Slab tone={next === 'back' ? 'sun' : 'back'} className="back" disabled={busy} onClick={() => { sound('swoosh'); move({ type: 'go', scene: 'direct' }); }} more="Quill tries again">Send it back</Slab>
+        <Slab tone={next === 'ship' ? 'sun' : 'ink'} disabled={busy} onPointerEnter={tease} onFocus={tease} onClick={() => { sound('stamp'); move({ type: 'go', scene: 'dark' }); }} more="The client gets it">Ship it</Slab>
       </div>
     </div>
   );

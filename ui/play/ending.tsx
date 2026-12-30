@@ -12,6 +12,7 @@ import { happen, stage, useStage, type CrewName, type Person } from '@/world/sta
 
 import { api } from '../api';
 import { Feedback } from '../feedback';
+import { HelpWord } from '../guide/help';
 import { Heading } from '../kit/heading';
 import { SoundWord } from '../kit/hud';
 import { Letter, Mark, Note, Receipt } from '../kit/paper';
@@ -71,7 +72,7 @@ export const Talk = ({ lines, onEnd, stay = 700, className = '' }: { lines: Line
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
   }, [go]);
-  return <div ref={box} className={className} onClickCapture={() => { if (said.current) go(); }}><Say key={at} by={by} text={text} name={name} onDone={done} /></div>;
+  return <div ref={box} className={className} data-more={last ? undefined : ''} onClickCapture={() => { if (said.current) go(); }}><Say key={at} by={by} text={text} name={name} onDone={done} /></div>;
 };
 
 /** Without the 3D world you can not see who talks, so their name is written there. */
@@ -246,7 +247,7 @@ export const Tell = ({ mission, play, move, live }: SceneProps) => {
             )}
             <div className="end-row">
               {live && <button type="button" className="word" onClick={() => { sound('tap'); setWriting(!writing); }}>{writing ? 'Pick lines' : 'My own words'}</button>}
-              <Slab tone="sun" disabled={empty} onClick={() => void send()}>Fold it. Throw it.</Slab>
+              <Slab tone="sun" disabled={empty} onClick={() => void send()} more={`${client.name} gets your letter`}>Fold it. Throw it.</Slab>
             </div>
           </motion.div>
         )}
@@ -289,6 +290,7 @@ const Row = ({ skill, start }: { skill: Skill; start: boolean }) => {
         <b>{skill.name}</b><span className="dots" aria-hidden="true" />
         <span className="marks" role="img" aria-label={`${stars(skill)} of 3`}>{skill.notes.map(({ ok, text }) => <Mark key={text} is={ok ? 'held' : 'broke'} />)}</span>
       </button>
+      {open && <p className="means">{skill.about}.</p>}
       {open && <ul>{skill.notes.map(({ ok, text }) => <li key={text}><Mark is={ok ? 'held' : 'broke'} /><span><span className="sr">{ok ? 'Yes: ' : 'Not yet: '}</span>{text}</span></li>)}</ul>}
     </li>
   );
@@ -425,7 +427,7 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
   return (
     <div className={`scene end later-on ${step}`}>
       <Heading className="sr">{good ? 'One month later. It held.' : 'One month later. It came back.'}</Heading>
-      <div className="end-top"><SoundWord />{step !== 'report' && <button type="button" className="word" onClick={() => { sound('swoosh'); report(); }}>Skip</button>}</div>
+      <div className="end-top"><HelpWord flow="job" scene="later" /><SoundWord />{step !== 'report' && <button type="button" className="word" onClick={() => { sound('swoosh'); report(); }}>Skip</button>}</div>
       {!seen && <JarPicture family={family} cause={cause} state={state} />}
 
       {step === 'street' && (

@@ -28,7 +28,7 @@ export const useTalk = (first: Line[] = []) => {
     if (now?.stay && lines.length === 1) return;
     timer.current = setTimeout(() => setLines((all) => all.slice(1)), 1100 + (now?.text.length ?? 0) * 34);
   };
-  return { say, now, talk: <div className="talk">{now && <Say key={now.by + now.text} by={now.by} text={now.text} name={now.name} onDone={done} />}</div> };
+  return { say, now, talk: <div className="talk" data-more={lines.length > 1 ? '' : undefined}>{now && <Say key={now.by + now.text} by={now.by} text={now.text} name={now.name} onDone={done} />}</div> };
 };
 
 /** A word that hits the picture, letter by letter, and shakes the camera. */

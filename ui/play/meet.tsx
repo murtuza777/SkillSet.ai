@@ -27,7 +27,7 @@ const breaths = (text: string, most = 64) => {
     return all;
   }, []);
 };
-const LEFT = ['No more questions.', 'One more question.', 'Two more questions.', 'Three more questions.', 'Four questions.'];
+const LEFT = ['No more questions.', 'Ask one more.', 'Ask two more.', 'Ask three more.', 'You can ask four.'];
 
 export const Meet = ({ mission, play, move, live }: SceneProps) => {
   const { client } = mission.skin;
@@ -117,7 +117,7 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
     <div className="scene meet">
       <Heading level="h2" className="sr">{`${client.name}, who ${client.job}`}</Heading>
 
-      <div className="they-say" onClick={next}>
+      <div className="they-say" data-more={last ? undefined : ''} onClick={next}>
         {mine && line.by === 'client' && <p className="you-said" key={mine}>{mine}</p>}
         <Say key={`${at}-${line.text}`} by={by} name={line.by === 'sana'} text={line.text} onDone={() => setDone(true)} />
         {!last && <button type="button" className="next" aria-label="Next" disabled={!done} data-on={done}><i aria-hidden="true" /></button>}
@@ -133,19 +133,19 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
             <>
               <Slabs label="Questions" className="questions">{mission.questions.filter(({ id }) => !play.asked.includes(id)).map(({ id, label }) => <Slab key={id} size="small" disabled={waiting} onClick={() => ask(id)}>{label}</Slab>)}</Slabs>
               <form className="speak" onSubmit={(event) => { event.preventDefault(); void say(); }}>
-                <input value={text} maxLength={240} onChange={(event) => setText(event.target.value)} placeholder="Or say it your way" aria-label="Your own question" disabled={waiting} />
+                <input value={text} maxLength={240} onChange={(event) => setText(event.target.value)} placeholder="Or ask in your own words" aria-label="Your own question" disabled={waiting} />
                 <button type="submit" disabled={!text.trim() || waiting}>Ask</button>
               </form>
             </>
           ) : <p className="goal">{client.name} has to go. Time to work.</p>}
           <div className="ask-end">
             {left > 0 && <p className="goal">{LEFT[left]}</p>}
-            <Slab size={left ? 'small' : undefined} tone={left ? 'ink' : 'sun'} onClick={enough}>{play.asked.length ? 'That is enough' : 'No questions'}</Slab>
+            <Slab size={left ? 'small' : undefined} tone={left ? 'ink' : 'sun'} onClick={enough}>{play.asked.length ? 'That is enough' : 'I ask nothing'}</Slab>
           </div>
         </section>
       )}
 
-      <button type="button" className="word said-word" aria-expanded={paper} onClick={() => { sound('paper'); setPaper(!paper); }}>What they said</button>
+      <button type="button" className="word said-word" aria-expanded={paper} onClick={() => { sound('paper'); setPaper(!paper); }}>Read it again</button>
       <section className={paper ? 'transcript' : 'sr'} aria-label={`What ${client.name} said`}>
         <div className="paper letter"><div className={`sheet ${paper ? 'scroll' : ''}`} tabIndex={paper ? 0 : undefined}>{play.chat.map(({ by: who, text: words }, i) => <p key={i} className={who}><b>{who === 'you' ? 'You' : client.name}: </b>{words}</p>)}</div></div>
       </section>
