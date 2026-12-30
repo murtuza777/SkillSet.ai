@@ -1,0 +1,26 @@
+import { FAMILIES } from '@/game/mission';
+import type { FamilyId } from '@/game/types';
+
+export interface Bug {
+  name: string;
+  /** Its habit, in a few words. */
+  joke: string;
+  /** What it really does, for people who caught it. */
+  line: string;
+}
+
+/** The nine bugs by their cause. Never show one before the player has caught it or explained it. */
+export const BUGS: Record<string, Bug> = {
+  'lost-answer': { name: 'Hello-Hello', joke: 'Asks, hears nothing, asks again.', line: 'The signal dropped. The app never heard "got it", so it asked again and took the money twice.' },
+  'repeat-message': { name: 'Knock-Knock', joke: 'Slow to open? Same letter again.', line: 'The card company got no quick answer. It sent the same message again, and the money was taken again.' },
+  'closing-time': { name: 'Gimme-Gimme', joke: 'Sleeps all day. Collects at night.', line: 'At closing time it charged everyone not marked as paid. Even people who had paid by card.' },
+  'nobody-checks': { name: 'Captain Yes', joke: 'Says yes before you finish asking.', line: 'It said yes to everybody. It never looked at the list of what was taken.' },
+  'during-payment': { name: 'Lady Squeeze-In', joke: 'You look for your card. She is in.', line: 'While one person was paying, it still looked free. So a second person could pay for it too.' },
+  'phone-bookings': { name: 'Mister Two-Lists', joke: 'Two heads that never talk.', line: 'Phone bookings went in one list, website bookings in another. Both gave away the same one.' },
+  'evening-visits': { name: 'Half-Past Tomorrow', joke: 'Lovely by day. Evenings are tomorrow.', line: 'The reminder is written in London. Evening here is already tomorrow there, so the day was wrong.' },
+  'moved-visits': { name: "Yesterday's News", joke: 'You moved it. It never got the note.', line: 'Someone moved to another day. The old reminder still went out, with the old day on it.' },
+  'late-bookings': { name: 'One Hop Too Far', joke: 'Aims for tomorrow. Lands a day later.', line: 'Late in the evening, "Tomorrow" was counted from London. There the next day had already begun.' },
+};
+
+/** The shelf from left to right. A jar is called family/cause, the way the game saves it. */
+export const JARS = (Object.keys(FAMILIES) as FamilyId[]).flatMap((family) => Object.keys(FAMILIES[family].causes).map((cause) => ({ id: `${family}/${cause}`, family, cause })));
