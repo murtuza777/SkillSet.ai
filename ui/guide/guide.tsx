@@ -66,6 +66,7 @@ const things = (target: Element): Thing[] => {
   const add = (query: string, weight: number) => document.querySelectorAll(query).forEach((element) => { if (!element.closest('.tip-layer, .sr') && shows(element)) list.push({ ...boxOf(element), weight }); });
   add('.ui button, .ui a, .ui input, .ui textarea', 5);
   add('.ui .say .line, .ui .you-said, .ui .hook, .ui .how-it p, .ui .cutting', 5);
+  add('.ui .note-line', 6);
   add('.ui .plate, .ui .goal, .ui .shout, .ui .tape, .ui .bars, .ui .stops, .ui .time, .ui .fixed-sign', 4);
   add('.ui .sheet, .ui .phone, .ui .telling', 3);
   add('.ui .hang .sheet-on', 5);

@@ -155,7 +155,7 @@ export const mendStory = (raw: object, order: Order, draft: Draft, found: Facts,
   schema: anything, form: 'own', slow: true, maxTokens: 2600,
 }) satisfies Job<Record<string, unknown>>;
 
-const WORN = /\b(cats?|nephew|hack(ed|er|ers|ing)?|burglars?|umbrellas?|broke into|break-in|off and on|on and off)\b/i;
+const WORN = /\b(cats?|nephew|hack(ed|er|ers|ing)?|burglars?|umbrellas?|zephyr|flex ?fit|broke into|break-in|off and on|on and off)\b/i;
 /** Saying nothing is no decision, it is the end of one. */
 const COWARD = /\b(say nothing|tell nobody|do nothing|keep (it )?(quiet|secret)|hide (it|the)|hope (that )?(nobody|no one)|pretend|blame|lie to|ignore (it|them|the))\b/i;
 const numbers = (text: string | null) => (text ?? '').replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/g)?.map(Number) ?? [];

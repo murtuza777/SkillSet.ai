@@ -57,7 +57,7 @@
 @media (max-height: 700px) and (min-width: 721px) { .notebook .sheet { font-size: 15px; min-height: 76px; } .notebook .paper { width: 180px; } .places ul { gap: 4px; } .shown { display: none; } }
 @media (max-width: 720px) {
   .town, .jar-shelf { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--edge) calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
-  .yours { flex-direction: column; align-items: flex-start; gap: 6px; } .roofs { clip-path: polygon(165px 0, 100% 0, 100% calc(100% - 124px), 0 calc(100% - 124px), 0 108px, 165px 108px); } .roof button { font-size: 15px; }
+  .yours { top: calc(var(--edge) * .42 + 50px); gap: 6px; } .roofs { clip-path: inset(108px 0 124px); } .roof button { font-size: 15px; }
   .guide b { font-size: 17px; } .guide i { width: 30px; height: 36px; margin: -18px 0 0 -15px; }
   .places { position: static; } .places ul { width: 100%; display: flex; flex-wrap: wrap; gap: 7px 6px; } .places li { flex: 1 1 28%; } .places li:nth-child(n + 4) { flex: 1 1 auto; } .places .the { display: none; } .places li .slab.slab { margin: 0; width: 100%; } .places .slab .face { font-size: 15px; line-height: 1.05; padding: .5em 1.1em .5em .7em; white-space: nowrap; display: grid; align-content: center; min-height: 48px; } .places .slab b { translate: none !important; } .places .slab small { font-size: 13px; }
   .offer { position: static; width: 100%; gap: 9px; } .offer .title { font-size: min(11.6vw, 7vh); margin-bottom: 4px; } .hook { font-size: 17px; } .doors { gap: 8px; flex-wrap: wrap; } .doors .sun .face { font-size: 25px; white-space: nowrap; } .made { max-height: 116px; }

@@ -96,6 +96,8 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
         if (held && !saved.caught.includes(jar)) change.caught = [...saved.caught, jar];
         // This is the only move into the last scene, so people hear about every job once.
         change.trust = afterJob(saved.trust, mission.field, held);
+        // Happy clients tell others, by name.
+        if (held) change.helped = [...saved.helped.filter((name) => name !== mission.skin.client.name), mission.skin.client.name].slice(-20);
         if (mission.family === 'case') change.met = metNow(saved.met, mission.id);
       }
       return change;
