@@ -2,7 +2,9 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { buildMission, FAMILIES } from '@/game/mission';
+import { clientReply } from '@/game/play';
 import { SKINS } from '@/game/skins';
+import { LOOKS } from '@/game/types';
 import { beats } from '@/ui/kit/beats';
 import recorded from '@/ui/sound/recorded.json';
 import { answers, askWhatNow, breaths, keyOf, moodOf, REACTIONS, soonIn } from '@/ui/sound/spoken';
@@ -24,6 +26,15 @@ describe('recorded voices', () => {
     for (const [by, few] of Object.entries(REACTIONS)) for (const texts of Object.values(few)) {
       expect(new Set(texts).size).toBeGreaterThanOrEqual(3);
       for (const text of texts) expect(book[keyOf({ by, text })], `${by}: ${text}`).toBeDefined();
+    }
+  });
+
+  it('gives every face a voice at the end of a job an AI made up', () => {
+    const skin = SKINS[0];
+    for (const look of LOOKS) {
+      const mission = buildMission({ ...skin, client: { ...skin.client, look } }, 'lost-answer');
+      const said = [askWhatNow(mission).at(-1)!, ...['blame', 'jargon', 'never'].flatMap((card) => answers(clientReply(mission, [card], true))), ...answers(clientReply(mission, ['cause', 'people', 'fix'], true)), 'So what broke?', 'Why that one?', 'What was it?', 'Wait. Let me read.', 'Hmm. Let me think...'];
+      for (const text of said) expect(book[keyOf({ by: look, text })], `${look}: ${text}`).toBeDefined();
     }
   });
 
