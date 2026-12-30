@@ -25,7 +25,7 @@
 
 /* The job at this door. */
 .offer { position: absolute; right: var(--edge); bottom: calc(var(--edge) * .8); width: min(600px, 45vw); display: grid; gap: 14px; justify-items: start; z-index: 3; }
-.offer .title { font-size: min(6vw, 13vh, 88px); line-height: .92; rotate: -3.5deg; transform-origin: 0 100%; margin-bottom: 10px; }
+.offer .title { font-size: min(6vw, 8.6vh, 88px); line-height: .92; rotate: -3.5deg; transform-origin: 0 100%; margin-bottom: 10px; }
 .hook { background: var(--ink); color: var(--paper); font: 700 clamp(17px, 13px + .6vw, 22px)/1.25 var(--talk); padding: .5em 1.1em .55em .8em; clip-path: polygon(0 0, 100% 0, calc(100% - .5em) 100%, 0 100%); width: fit-content; max-width: 27em; } .hook.small { font-size: clamp(16px, 12px + .4vw, 18px); font-weight: 600; }
 .deal { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; font: 700 clamp(16px, 13px + .4vw, 20px)/1.2 var(--talk); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; } .deal b { font: 400 clamp(22px, 2.2vw, 32px)/1 var(--poster); color: var(--sun); }
 .offer .slab.sun .face { font-size: clamp(24px, 2.5vw, 38px); padding: .48em 1.4em .56em .8em; } .offer .slab { width: auto; } .doors { display: flex; align-items: center; gap: 14px; width: 100%; } .doors .sun { flex: 1 1 auto; } .doors .slab .face { white-space: nowrap; } .doors .back { flex: none; } .offer .level { width: 100%; } .offer .level .slab { width: 100%; }
@@ -67,4 +67,5 @@
   .notebook { position: absolute; top: 62px; right: 8px; width: 132px; display: grid; } .notebook .paper { width: 132px; margin: 0 0 -44px; } .notebook .sheet { font-size: 14px; min-height: 0; padding: 8px 10px 12px; }
   .meet .said-word { top: 62px; font-size: 13px; } .transcript { top: 112px; right: var(--edge); width: auto; }
 }
+@media (max-width: 720px) and (max-height: 650px) { .offer .work { display: none; } .offer { gap: 7px; } }
 @media (max-width: 720px) { .roofs { clip-path: inset(98px 0 0 0); } }

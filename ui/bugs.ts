@@ -2,6 +2,8 @@ import { FAMILIES } from '@/game/mission';
 import type { FamilyId, Mission } from '@/game/types';
 import { recipeOf, seeded, type Recipe } from '@/world/recipe';
 
+import { sentence } from './kit/sentence';
+
 export interface Bug {
   name: string;
   /** Its habit, in a few words. */
@@ -56,4 +58,4 @@ export const bugAt = (id: string): Bug => {
 };
 /** Who it was, for people who have just explained it: its name, and what it really did here. */
 export const bugFor = ({ id, cause, skin, tell }: Pick<Mission, 'id' | 'cause' | 'skin' | 'tell'>): Bug =>
-  BUGS[cause] ?? { name: bugName(`case/${id}`), joke: skin.case ? `${skin.hook}.` : '', line: tell.find(({ truth }) => truth === 'true')?.text ?? '' };
+  BUGS[cause] ?? { name: bugName(`case/${id}`), joke: skin.case ? sentence(skin.hook) : '', line: tell.find(({ truth }) => truth === 'true')?.text ?? '' };

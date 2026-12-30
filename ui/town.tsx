@@ -19,6 +19,7 @@ import { callFrom, makeOwn, useCalls, useInventing } from './calls';
 import { Guide } from './guide/guide';
 import { Heading } from './kit/heading';
 import { Hud } from './kit/hud';
+import { sentence } from './kit/sentence';
 import { Slab } from './kit/slab';
 import { useShot } from './kit/use-shot';
 import { travel } from './kit/wipe';
@@ -124,7 +125,7 @@ const Offer = ({ door: { stop, field, size, skin, half, call }, saved, go, no }:
   return (
     <>
       <Shout as="h2" className="title" lines={skin ? breakTitle(skin.title) : own.title} />
-      <p className="hook">{skin ? `${skin.hook}.` : own.hook}</p>
+      <p className="hook">{skin ? sentence(skin.hook) : own.hook}</p>
       {call?.sent && <p className="hook small sent">{call.sent} told them about you.</p>}
       <Work field={FIELDS.find(({ id }) => id === field) ?? FIELDS[0]} size={size}>{call?.fresh && <em>Made up a minute ago</em>}{best && best.stars > 0 && <span>Best: {best.stars} of 18</span>}</Work>
       {size && EXTRA[size] && <p className="hook small">{EXTRA[size]}</p>}
