@@ -5,6 +5,9 @@ import { clock, works, type Play } from '@/game/play';
 import { oneMonthLater } from '@/game/score';
 import type { FamilyId, Mission } from '@/game/types';
 
+import { seedOf } from './bugs';
+import { bugOf } from './play/kit';
+
 /** What a bug is called. Nobody may read this before the power cut is over. */
 export const BUG_NAMES: Record<string, string> = {
   'lost-answer': 'Hello-Hello', 'repeat-message': 'Knock-Knock', 'closing-time': 'Gimme-Gimme',
@@ -288,6 +291,35 @@ const DRAW: Record<string, (pen: Pen) => void> = {
   },
 };
 
+/** A bug from a made-up problem grows out of its own name: always the same one, and hardly ever the same as another. */
+const grown = (id: string) => (pen: Pen) => {
+  const { ball, shape, tube, arc, eye, turned } = shapes(pen);
+  const { main, dark, light } = SPECIES.case;
+  const one = <T,>(what: string, list: readonly T[]) => list[seedOf(`${what} ${id}`) % list.length];
+  const body = one('body', ['ball', 'pear', 'box', 'worm'] as const);
+  const [top, wide] = { ball: [0.72, 0.3], pear: [0.86, 0.2], box: [0.74, 0.27], worm: [0.8, 0.17] }[body];
+  for (const x of one('legs', [[-0.14, 0.14], [-0.2, -0.07, 0.07, 0.2], [-0.24, 0, 0.24]] as const)) { tube([[x * 0.8, 0.2], [x, 0.05]], 0.032, dark); ball(x * 1.1, 0.035, 0.06, 0.035, dark); }
+  const arms = one('arms', [[0.5, 0.72], [0.42, 0.24], [0.56, 0.5]] as const);
+  for (const side of [-1, 1]) { tube([[side * wide * 0.8, 0.42], [side * (wide + 0.1), 0.38], [side * arms[0], arms[1]]], 0.03, dark); ball(side * arms[0], arms[1], 0.055, 0.055, light); }
+  if (body === 'ball') ball(0, 0.42, 0.3, 0.3, main);
+  if (body === 'pear') { ball(0, 0.34, 0.29, 0.25, main); ball(0, 0.68, 0.2, 0.19, main); ball(0, 0.5, 0.17, 0.14, main, 0, false); }
+  if (body === 'box') shape([[-0.27, 0.13], [0.25, 0.1], [0.3, 0.71], [-0.24, 0.74]], main);
+  if (body === 'worm') tube([[-0.36, 0.14], [0.2, 0.12], [0.12, 0.4], [-0.08, 0.5], [0, 0.72]], 0.13, main);
+  if (one('coat', [true, false])) for (const [x, y] of [[-0.12, 0.24], [0.1, 0.2], [0.14, 0.34], [-0.05, 0.33]] as const) ball(x, y, 0.035, 0.035, dark, 0, false);
+  else ball(0, 0.27, 0.13, 0.1, light, 0, false);
+  const high = body === 'ball' ? 0.5 : top - 0.18, lid = one('lids', [0, 0.25, 0.5]);
+  const eyes = one('eyes', [[[0, 0.13]], [[-0.095, 0.085], [0.095, 0.085]], [[-0.13, 0.065], [0, 0.085], [0.13, 0.065]]] as const);
+  for (const [x, r] of eyes) eye(x, high, r, [0.25, 0.05], lid, '#d9772a');
+  arc(0, high - 0.13, 0.07, one('mouth', [Math.PI + 0.3, 0.2]), one('mouth', [Math.PI * 2 - 0.3, Math.PI - 0.2]));
+  const hat = one('hat', ['feelers', 'party', 'leaf', 'crown', 'pot'] as const);
+  if (hat === 'feelers') for (const side of [-1, 1]) { tube([[side * 0.07, top - 0.02], [side * 0.1, top + 0.14], [side * 0.22, top + 0.2]], 0.014, dark); ball(side * 0.23, top + 0.21, 0.045, 0.045, TOMATO); }
+  if (hat === 'party') turned(0.04, top - 0.04, -0.14, () => { shape([[-0.13, 0], [0.13, 0], [0, 0.32]], '#3f6fd8'); ball(0, 0.33, 0.045, 0.045, SUN); });
+  if (hat === 'leaf') { tube([[0, top - 0.02], [0.01, top + 0.13]], 0.014, '#2d7a3a'); ball(0.1, top + 0.17, 0.1, 0.045, '#5fbf5a', 0.5); ball(-0.08, top + 0.16, 0.08, 0.04, '#5fbf5a', -0.5); }
+  if (hat === 'crown') shape([[-0.15, top - 0.05], [0.15, top - 0.05], [0.18, top + 0.15], [0.07, top + 0.06], [0, top + 0.18], [-0.07, top + 0.06], [-0.18, top + 0.15]], SUN);
+  if (hat === 'pot') { shape([[-0.17, top - 0.06], [0.17, top - 0.06], [0.15, top + 0.14], [-0.15, top + 0.14]], '#8fa3ab'); tube([[0.16, top + 0.04], [0.38, top + 0.08]], 0.02, '#3d5661'); }
+};
+const portrait = (cause: string) => DRAW[cause] ?? grown(cause);
+
 export type JarState = 'boxed' | 'caught' | 'loose';
 
 /** The jar on its spot: `at` is the middle of its bottom, `tall` how many pixels high it is. */
@@ -326,7 +358,7 @@ export const drawJar = (pen: Pen, { family, cause, state, at: [x, y], tall }: { 
       pen.save();
       pen.translate(cause === 'moved-visits' ? 0.03 : cause === 'closing-time' ? 0.13 : cause === 'during-payment' ? -0.1 : cause === 'nobody-checks' ? -0.06 : 0, 0.05);
       pen.scale(0.76, 0.76);
-      DRAW[cause]?.(pen);
+      portrait(cause)(pen);
       pen.restore();
     } else {
       // It left its napkin behind.
@@ -351,7 +383,7 @@ export const drawBug = (pen: Pen, cause: string, [x, y]: Spot, tall: number, fli
   pen.save();
   pen.translate(x, y);
   pen.scale((flip ? -1 : 1) * tall, -tall);
-  DRAW[cause]?.(pen);
+  portrait(cause)(pen);
   pen.restore();
 };
 
@@ -365,10 +397,11 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 
 export const shareText = (mission: Mission, play: Play) => {
   const { good, events } = oneMonthLater(mission, play);
-  if (!good) return `The AI said "Fixed!" and I believed it. ${events[0].text} Do better:`;
+  const before = mission.family === 'case' ? 'the sun came up' : `${mission.skin.client.name} opened`;
+  if (!good) return `The AI said "Fixed!" and I believed it. ${events.find((event) => !event.good)?.text ?? events[0].text} Do better:`;
   const wrong = lies(play);
-  if (wrong > 0) return `The AI said "Fixed!" ${times(wrong + 1)}. It was wrong ${times(wrong)}. I caught the bug at ${clock(play)}, before ${mission.skin.client.name} opened. Your turn:`;
-  return `The AI said "Fixed!" I did not believe it, so I checked. Bug caught at ${clock(play)}, before ${mission.skin.client.name} opened. Your turn:`;
+  if (wrong > 0) return `The AI said "Fixed!" ${times(wrong + 1)}. It was wrong ${times(wrong)}. I caught the bug at ${clock(play)}, before ${before}. Your turn:`;
+  return `The AI said "Fixed!" I did not believe it, so I checked. Bug caught at ${clock(play)}, before ${before}. Your turn:`;
 };
 
 const WIDE = 1080, HIGH = 1350;
@@ -396,7 +429,8 @@ export const drawPoster = async (mission: Mission, play: Play, jars: number): Pr
   canvas.height = HIGH;
   const pen = canvas.getContext('2d')!;
   const good = works(play.final);
-  const { family, cause } = mission;
+  const { family } = mission;
+  const cause = bugOf(mission);
   const slab = (spots: Spot[], color: string) => { pen.beginPath(); spots.forEach(([x, y], n) => (n ? pen.lineTo(x, y) : pen.moveTo(x, y))); pen.closePath(); pen.fillStyle = color; pen.fill(); };
 
   pen.fillStyle = '#0a2433';
@@ -447,7 +481,7 @@ export const drawPoster = async (mission: Mission, play: Play, jars: number): Pr
   pen.rotate(-0.012);
   const tries = play.rounds.length;
   // The poster letters need wider gaps between words.
-  const facts = [clock(play), `${tries} ${tries === 1 ? 'try' : 'tries'}`, good ? `bug ${Math.max(1, jars)} of ${ALL_BUGS}` : 'bug still loose'].join(' / ').replaceAll(' ', '\u2002');
+  const facts = [clock(play), `${tries} ${tries === 1 ? 'try' : 'tries'}`, !good ? 'bug still loose' : family === 'case' ? 'bug in the jar' : `bug ${Math.max(1, jars)} of ${ALL_BUGS}`].join(' / ').replaceAll(' ', '\u2002');
   pen.font = '400 42px "Dela Gothic One"';
   const wide = pen.measureText(facts).width;
   slab([[-60, -58], [wide + 52, -62], [wide + 28, 26], [-60, 22]], INK);

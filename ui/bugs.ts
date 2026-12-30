@@ -1,5 +1,6 @@
 import { FAMILIES } from '@/game/mission';
-import type { FamilyId } from '@/game/types';
+import type { FamilyId, Mission } from '@/game/types';
+import { cap } from '@/game/words';
 
 export interface Bug {
   name: string;
@@ -24,6 +25,19 @@ export const BUGS: Record<string, Bug> = {
   'two-lists': { name: 'Count Double', joke: 'One, one. Two, two. Three, three.', line: "Card sales were in the till's list and in the card machine's list. The report counted both. Only Monday looked small." },
   'giant-order': { name: 'Heavy Betty', joke: 'Comes once. Eats for a month.', line: 'One giant wedding order was shared between four Wednesdays. The quiet day looked great, so Monday had to go.' },
 };
+
+/** Bugs from made-up problems. Every problem has one of its own, always the same one. */
+const MADE = [
+  'Mister Almost', 'Lady Whoops', 'Wobble Bob', 'Doctor Nearly', 'Captain Mix-Up', 'Little Oh-No', 'Granny Glitch', 'Sir Skips-a-Lot', 'Miss Match', 'Uncle Maybe',
+  'Fuzzy Fritz', 'Queen Hiccup', 'Tiny Trouble', 'Bent Benny', 'Baron Backwards', 'Slippy Sue', 'Nosy Norbert', 'Madame Oops', 'Crooked Carl', 'Pip the Fib',
+  'Dizzy Dora', 'Old Forget-It', 'Snack-Attack Jack', 'Lefty Wrong', 'Mumble Max', 'Princess Pickle', 'Zigzag Zoe', 'Professor Not-Quite', 'Sleepy Hans', 'Rusty Rita',
+];
+/** The same number for the same word, on every computer. */
+export const seedOf = (word: string) => [...word].reduce((n, letter) => (n * 31 + letter.charCodeAt(0)) % 100003, 7);
+
+/** Who it was. Only for people who have explained it in the dark. */
+export const bugFor = ({ id, cause, skin, tell }: Pick<Mission, 'id' | 'cause' | 'skin' | 'tell'>): Bug =>
+  BUGS[cause] ?? { name: MADE[seedOf(id) % MADE.length], joke: skin.case ? `${cap(skin.case.trap)}.` : '', line: tell.find(({ truth }) => truth === 'true')?.text ?? '' };
 
 /** The shelf from left to right. A jar is called family/cause, the way the game saves it. */
 export const JARS = (Object.keys(FAMILIES) as FamilyId[]).filter((family) => family !== 'case').flatMap((family) => Object.keys(FAMILIES[family].causes).map((cause) => ({ id: `${family}/${cause}`, family, cause })));
