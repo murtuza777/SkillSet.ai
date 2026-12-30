@@ -1,5 +1,5 @@
 import { CAUSE, GIVEN, LEVERS, truthOf, tryId } from './case';
-import { bones, holeOf, readCase, type Draft, type Facts, type Order, type Said } from './case-rules';
+import { bones, holeOf, quote, readCase, table, type Draft, type Facts, type Order, type Said } from './case-rules';
 import { buildMission, withFix } from './mission';
 import { prove, type RunBox } from './prove';
 import type { Mission, Skin } from './types';
@@ -20,15 +20,6 @@ const tryAll = async (skin: Skin, run: RunBox): Promise<Said[]> => {
   })) as Said);
 };
 
-const quote = (text: string | null) => (text === null ? 'it breaks down' : JSON.stringify(text));
-
-/** The table an AI needs to repair its own work: not what it thinks happens, but what happens. */
-export const table = (tries: { label: string; input: object }[], said: Said[]) => tries.map(({ label, input }, i) => {
-  const { right, broken, quick, over } = said[i];
-  const other = (name: string, text: string | null) => `${name} ${text === right ? 'the same' : quote(text)}`;
-  return `${i + 1}. "${label}" ${JSON.stringify(input)}: right ${quote(right)}, ${other('broken', broken)}, ${other('quick', quick)}, ${other('over', over)}`;
-}).join('\n');
-
 /** Pieces of a line of code that could go missing: a call, a comparison, a sum, a word, a number. */
 const PIECES = /[\w.]+\([^()]*\)|[\w.]+(?:\[\w+\])? (?:[<>]=?|[!=]==?|%|\*|\/|\+|-) [\w.'"]+|![\w.]+|'[^']+'|\b\d+(?:\.\d+)?\b/g;
 
@@ -38,7 +29,7 @@ const findGap = async (skin: Skin, run: RunBox): Promise<string | null> => {
   const lines = c.right.code.split('\n').filter((line) => !line.trim().startsWith('//') && !before.includes(line.trim()));
   const pieces = [...new Set(lines.flatMap((line) => line.match(PIECES) ?? []))].filter((piece) => piece.length >= 3 && piece.length <= 60 && !before.includes(piece));
   // A longer piece says more. Too many tries would take too long on a phone.
-  for (const answer of pieces.toSorted((a, b) => b.length - a.length).slice(0, 6)) {
+  for (const answer of pieces.sort((a, b) => b.length - a.length).slice(0, 6)) {
     const mission = buildMission({ ...skin, case: { ...c, gap: { answer, hint: '' } } }, CAUSE);
     const hole = await run({ files: withFix(mission.files, { [mission.gap.file]: holeOf(mission) }), harness: mission.harness, mode: 'checks', checks: mission.checks });
     if (Object.values(hole).some(({ ok }) => !ok)) return answer;

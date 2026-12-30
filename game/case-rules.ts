@@ -93,6 +93,15 @@ export type Story = z.infer<typeof storyRules>;
 export type Said = Record<'right' | 'broken' | 'quick' | 'over', string | null>;
 export interface Facts { pick: number[]; said: Said[]; gap: string }
 
+export const quote = (text: string | null) => (text === null ? 'it breaks down' : JSON.stringify(text));
+
+/** The table an AI needs to repair its own work: not what it thinks happens, but what happens. */
+export const table = (tries: { label: string; input: object }[], said: Said[]) => tries.map(({ label, input }, i) => {
+  const { right, broken, quick, over } = said[i];
+  const other = (name: string, text: string | null) => `${name} ${text === right ? 'the same' : quote(text)}`;
+  return `${i + 1}. "${label}" ${JSON.stringify(input)}: right ${quote(right)}, ${other('broken', broken)}, ${other('quick', quick)}, ${other('over', over)}`;
+}).join('\n');
+
 /** Reads an answer. What is wrong with its form is said in words that an AI can work with. */
 export const readForm = <T>(rules: z.ZodType<T>, raw: unknown): { value: T | null; problems: string[] } => {
   const { success, data, error } = rules.safeParse(raw);

@@ -1,23 +1,13 @@
 import { z } from 'zod';
 
 import type { Env } from './env';
+import type { Job } from './job';
 import { allow, priceOf, reserve, settle } from './money';
+
+export type { Job } from './job';
 
 /** Why the practice crew answers instead of the AI. The game says this out loud. */
 export type Quiet = 'off' | 'budget' | 'limit' | 'error';
-
-export interface Job<T> {
-  system: string;
-  user: string;
-  schema: z.ZodType<T>;
-  /** Puts small slips in the form right before the schema looks at it. */
-  tidy?: (raw: unknown) => unknown;
-  maxTokens: number;
-  /** The prompt explains the form of the answer itself, so the JSON schema stays at home. */
-  form?: 'own';
-  /** Writes a whole problem. That takes long, and nobody stands there waiting for it, so there is no second try. */
-  slow?: boolean;
-}
 
 interface Reply {
   choices?: { message?: { content?: string | null }; finish_reason?: string }[];

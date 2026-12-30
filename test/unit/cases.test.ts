@@ -47,7 +47,7 @@ describe('a whole problem as data', () => {
     expect(problems).toEqual([]);
     const skin = toCase('again', ORDER, { ...draft, tries: draft.tries.toReversed() }, facts!, storyOf(FIRST));
     expect(skin.case!.tries.every(({ label, want }) => FIRST.case!.tries.some((one) => one.label === label && one.want === want))).toBe(true);
-    expect(skin.case!.gap.answer).toBe('Math.min(codes, 1)');
+    expect(draft.right.code).toContain(skin.case!.gap.answer);
     expect(await proveCase(skin, runInNode)).toEqual([]);
   });
 

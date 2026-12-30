@@ -1,10 +1,9 @@
 import { z } from 'zod';
 
 import { FIRST } from '../game/cases/first';
-import { readForm, storyRules, type Draft, type Facts, type Order, type Story } from '../game/case-rules';
-import { table } from '../game/prove-case';
+import { readForm, storyRules, table, type Draft, type Facts, type Order, type Story } from '../game/case-rules';
 import type { CaseFix, FieldId, Size, Skin } from '../game/types';
-import type { Job } from './ai';
+import type { Job } from './job';
 
 /**
  * How an AI writes a whole problem, in two halves. First only the machine: small steps, one of them wrong, three ways to
