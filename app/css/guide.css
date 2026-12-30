@@ -129,6 +129,6 @@
 .how-it img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; } .how-it p { font: 700 clamp(16px, 13px + .4vw, 19px)/1.3 var(--talk); margin-top: 12px; padding: 0 4px; } .how-it b { display: block; font: 400 clamp(21px, 15px + .75vw, 27px)/1.1 var(--poster); margin-bottom: 5px; }
 .how-it .slab { width: auto; } .how-it .slab .face { font-size: clamp(28px, 3vw, 44px); padding: .4em 1.5em .5em 1.1em; }
 @media (max-width: 720px) {
-  .how-it { padding-top: 52px; gap: 16px; } .how-it > .shout { font-size: 10vw; } .how-it ol { grid-template-columns: 1fr; gap: 12px; width: 100%; max-width: 420px; }
+  .how-it { padding-top: 52px; gap: 16px; } .how-it > .slab { margin-top: clamp(0px, 100dvh - 585px, 70px); } .how-it > .shout { font-size: 10vw; } .how-it ol { grid-template-columns: 1fr; gap: 12px; width: 100%; max-width: 420px; }
   .how-it li { display: grid; grid-template-columns: 38% 1fr; align-items: center; gap: 12px; padding: 8px; } .how-it li:nth-child(n) { rotate: calc((var(--n) - 1) * 1deg); } .how-it p { margin: 0; font-size: 16px; } .how-it .slab { width: 100%; max-width: 420px; } .how-it .slab .face { font-size: 30px; }
 }

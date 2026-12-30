@@ -205,6 +205,8 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
       const ask = setTimeout(() => setBeat(invited ? 'level' : 'career'), 1900);
       return () => clearTimeout(ask);
     }
+    // The answer on the table is old now, and it would shine through the question.
+    if (beat === 'career' || beat === 'level') happen('reset', null);
     if (beat === 'ring') {
       // The yellow phone on the little table jumps with every ring.
       const ring = () => { sound('ring'); happen('burst', { where: 'client', kind: 'spark' }); };

@@ -156,7 +156,7 @@ Problems for the pool pass two more tests: the real model has to solve them with
 | A play where everything is in the player's own words | About a fifth of a cent, so $1 is about 450 plays |
 | Inventing one problem that is good enough for the pool | About 2 cents, with everything that was thrown away and all tests |
 | Inventing one while somebody plays | Around half a cent. It is part of the daily limit |
-| The first pool of problems, once | About $3 of the $5 we allowed |
+| The first pool of problems, once | About $3.50 of the $5 we allowed |
 
 These are estimates from our real prompts at $0.30 in and $1.20 out for a million tokens. That is the price two public price lists give for our model. Microsoft's own bill has the last word. If it differs, change `AI_PRICE_IN` and `AI_PRICE_OUT`, because the daily limit is counted with them. `npm run try-model` works them out for any price, and measures them with the real model.
 
@@ -166,8 +166,8 @@ These are estimates from our real prompts at $0.30 in and $1.20 out for a millio
 
 | | Result |
 |---|---|
-| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 410 automatic tests |
-| API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics, a slow AI, missing files, inventing problems | 29 automatic tests |
+| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 412 automatic tests |
+| API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics, a slow AI, missing files, inventing problems | 31 automatic tests |
 | Full plays in a real browser, desktop and phone, all three levels, with and without a pretend AI | Work from start to end |
 | Hostile code in the locked box: page, storage, network, endless loops, endless memory, faked results | All blocked. Code that eats memory without end crashed the tab with the first, longer timer. With the shorter one it is stopped, but on a weak device it could still happen. A refresh brings the game back |
 | Every town job in a real browser: phone, small phone, desktop, keyboard only, reduced motion, without 3D, and lost on purpose | Work from start to end |
