@@ -4,14 +4,14 @@ import { createInterface } from 'node:readline';
 import { gzipSync } from 'node:zlib';
 
 import { CAUSE } from '../game/case';
-import { draftRules, mendWith, readForm, storyRules, toCase, type Draft, type Facts, type Order, type Story } from '../game/case-rules';
+import { draftRules, mendWith, readForm, rightOf, storyRules, toCase, type Draft, type Facts, type Order, type Story } from '../game/case-rules';
 import { buildMission, withFix } from '../game/mission';
 import { arrange, proveCase } from '../game/prove-case';
 import type { RunBox } from '../game/prove';
 import { draw } from '../game/traps';
 import type { CheckResults, FieldId, Size, Skin } from '../game/types';
 import { complete, roomFor, type Job } from '../server/ai';
-import { draftJob, mendDraft, mendStory, readerJob, readStory, storyJob } from '../server/case-job';
+import { draftJob, heard, mendDraft, mendStory, readerJob, readStory, storyJob } from '../server/case-job';
 import type { Env } from '../server/env';
 import { build } from '../server/jobs';
 
@@ -85,9 +85,9 @@ const one = async (order: Order): Promise<void> => {
       const read = readForm(draftRules, raw);
       let { problems } = read;
       draft = read.value;
-      if (draft) ({ facts: found, problems } = await arrange(order, draft, run));
+      if (draft) ({ draft, facts: found, problems } = await arrange(order, draft, run));
       if (draft && found) break;
-      log(`machine (${mends}): ${problems.join(' // ').slice(0, 900)}`);
+      log(`machine (${mends}): ${problems.join(' // ').slice(0, 700)}${draft && problems[0].includes('no short piece') ? `\nWRONG ${draft.wrong.code}\nRIGHT ${rightOf(draft)}` : ''}`);
       if (mends++ >= MENDS) return note('machine never held');
       raw = mendWith(draftRules, raw, await ask(mendDraft(raw, order, problems)));
     }
@@ -98,7 +98,7 @@ const one = async (order: Order): Promise<void> => {
       const { value, problems } = readStory(words, found, order);
       story = value;
       if (story) {
-        const { problems: more } = await ask(readerJob(draft, found, story));
+        const more = heard((await ask(readerJob(draft, found, story))).problems);
         read = more.filter(({ serious }) => serious).length;
         // Small things are put right once, and nobody argues about them after that.
         if (!more.length || (round && !read)) break;

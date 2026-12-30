@@ -6,6 +6,9 @@
 .places .left { display: block; height: 4px; margin-top: 5px; background: var(--sun); transform-origin: 0 50%; animation: o-wait linear both; } @keyframes o-wait { 70% { background: var(--sun); } to { transform: scaleX(0); background: #ff5a36; } }
 @media (min-width: 721px) { .places .slab { max-width: 330px; } .roofs { clip-path: polygon(0 0, 100% 0, 100% 100%, 300px 100%, 300px calc(100% - 110px - var(--doors) * 62px), 0 calc(100% - 110px - var(--doors) * 62px)); } }
 
+/* The sign of the arrow goes first. */
+.roofs .roof button { transition: opacity .16s; } .roofs .roof[data-under] button { opacity: 0; pointer-events: none; }
+
 /* It rings: a slip that leans in and leaves again by itself. */
 .rings { position: absolute; right: var(--edge); bottom: calc(var(--edge) * .8); z-index: 4; width: min(430px, 40vw); display: grid; gap: 9px; justify-items: start; background: var(--ink); padding: 18px 26px 20px 22px; clip-path: polygon(0 0, 100% 10px, calc(100% - 14px) 100%, 12px calc(100% - 6px)); }
 .rings.mid { background: #173a6b; } .rings.big { background: #4a1f63; }

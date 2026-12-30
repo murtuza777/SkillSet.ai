@@ -171,7 +171,8 @@ const Pointer = ({ to, name }: { to: StopId; name: string }) => {
   const box = useRef<HTMLDivElement>(null);
   const [x, z] = middle(STOPS[to].road);
   useEffect(() => {
-    let handle = 0;
+    let handle = 0, frame = 0;
+    const signs = () => document.querySelectorAll<HTMLElement>('.roofs .roof');
     const [c, s] = [Math.cos(0.24), Math.sin(0.24)];
     const look = () => {
       handle = requestAnimationFrame(look);
@@ -195,9 +196,16 @@ const Pointer = ({ to, name }: { to: StopId; name: string }) => {
       const turn = Math.atan2(down, right);
       element.style.setProperty('--to', `${turn}rad`);
       element.style.setProperty('--off', `${Math.min(word.offsetWidth / 2 / Math.abs(Math.cos(turn) || 1e-3), word.offsetHeight / 2 / Math.abs(Math.sin(turn) || 1e-3)) + 26}px`);
+      // Two signs on top of each other can't be read, so the one of a door steps back for this one.
+      if (++frame % 8) return;
+      const own = far ? word.getBoundingClientRect() : null;
+      for (const sign of signs()) {
+        const { left: from, right: until, top: high, bottom: low } = sign.firstElementChild!.getBoundingClientRect();
+        sign.toggleAttribute('data-under', Boolean(own && from < own.right + 12 && until > own.left - 12 && high < own.bottom + 12 && low > own.top - 12));
+      }
     };
     look();
-    return () => cancelAnimationFrame(handle);
+    return () => { cancelAnimationFrame(handle); signs().forEach((sign) => sign.removeAttribute('data-under')); };
   }, [x, z]);
   return <div className="guide" ref={box} aria-hidden="true"><i /><b>{name}</b></div>;
 };

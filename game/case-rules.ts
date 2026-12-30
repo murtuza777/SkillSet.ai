@@ -18,7 +18,7 @@ const fit = (text: string, max: number) => {
 };
 const word = z.string().trim().toLowerCase().regex(/^[a-z][a-z -]{1,21}$/);
 const cell = z.union([z.string().max(60), z.number(), z.boolean(), z.null()]);
-const value = z.union([cell, z.array(z.union([cell, z.array(cell).max(4), z.record(z.string().max(20), cell)])).max(12)], { error: 'an input is a text, a number, true or false, or a list of rows like [{"name":"Ann","paid":30}], never an object by itself' });
+const value = z.union([cell, z.array(z.union([cell, z.array(cell).max(4), z.record(z.string().max(20), cell)])).max(12)], { error: 'an input is a text, a number, true or false, or a list of flat rows like [{"name":"Ann","paid":30}]: no object by itself, and no list inside a row, write one row for each instead' });
 
 /** The steps count, compare and pick. Whatever reaches for more than that is not a step. */
 const OUTSIDE = /\b(import|require|process|globalThis|window|document|self|fetch|XMLHttpRequest|WebSocket|Worker|eval|Function|constructor|__proto__|prototype|setTimeout|setInterval|postMessage|Promise|async|await|while|Math\.random|Date\.now|localStorage)\b|new Date\(\)/;
@@ -43,7 +43,7 @@ export const draftRules = z.object({
   broken: fileName,
   wrong: z.object({ code }),
   // More than one, and our code takes the first that is a real trap.
-  quick: z.array(change).min(1).max(3),
+  quick: z.preprocess((all) => (Array.isArray(all) ? all.slice(0, 3) : all && typeof all === 'object' ? [all] : all), z.array(change).min(1)),
   over: change,
   tries: z.array(z.object({ label: line(52), input: z.record(z.string(), value) })).min(6).max(16),
 }).superRefine((draft, ctx) => {
@@ -52,17 +52,21 @@ export const draftRules = z.object({
   if (new Set(all).size !== all.length) no(['steps'], 'two steps have the same name');
   if (!all.includes(draft.broken)) no(['broken'], 'has to be the name of one of the steps');
   draft.tries.forEach(({ input }, i) => { if (names(input) !== keys) no(['tries', i, 'input'], `has to have exactly these keys: ${keys}`); });
-  if (draft.steps.find(({ name }) => name === draft.broken)?.code.trim() === draft.wrong.code.trim()) no(['wrong', 'code'], 'is the same as the right step in "steps"');
+  if (draft.steps.find(({ name }) => name === draft.broken)?.code.trim() === draft.wrong.code.trim()) no(['wrong', 'code'], 'is the same as the right step in "steps". Here goes the text of that step WITH the mistake, as it is today. "steps" has the text without it');
 });
 export type Draft = z.infer<typeof draftRules>;
 /** The step that somebody broke, the way it should be. */
 export const rightOf = ({ steps, broken }: Draft) => steps.find(({ name }) => name === broken)!.code;
 
 const words = z.object({ label: line(80), say: line(230), plain: line(190) });
-const rows = z.array(z.array(z.union([z.string(), z.number()]).transform(String).pipe(line(34))).min(2).max(4)).transform((all) => all.slice(0, 5));
+const rows = z.array(z.array(z.union([z.string(), z.number(), z.boolean()]).transform((one) => String(one).trim() || '-').pipe(line(34))).min(2).max(4)).transform((all) => all.slice(0, 5));
 
 /** The second half: everything people say, written around what the machine really does. */
-export const storyRules = z.object({
+export const storyRules = z.preprocess((raw) => {
+  // These two belong to `tell`, and often lie next to it.
+  const all = raw as { tell?: object; jargon?: unknown; blame?: unknown } | null;
+  return all && typeof all.tell === 'object' ? { ...all, tell: { jargon: all.jargon, blame: all.blame, ...all.tell } } : raw;
+}, z.object({
   title: line(46),
   hook: line(80),
   company: line(30),
@@ -77,7 +81,8 @@ export const storyRules = z.object({
   right: words,
   quick: words,
   over: words,
-  tries: z.array(z.object({ ifFails: line(170), share: z.number().min(0).max(100) })).min(6).max(9),
+  /** `n` is the number of the situation, so that none is mixed up when one is forgotten. */
+  tries: z.array(z.object({ n: z.number().int(), ifFails: line(170), share: z.number().min(0).max(100) })).min(1).max(12),
   guess: line(120),
   story: line(170),
   clue: line(200),
@@ -91,12 +96,12 @@ export const storyRules = z.object({
   otherSays: z.preprocess((text) => text || undefined, line(150).optional()),
   senior: line(430),
   allGood: line(190),
-});
+}));
 export type Story = z.infer<typeof storyRules>;
 
 /** What the machine found out about a draft: which situations to use, what every version says there, and which piece can go missing. */
 export type Said = Record<'right' | 'broken' | 'quick' | 'over', string | null>;
-export interface Facts { pick: number[]; quick: number; said: Said[]; gap: string }
+export interface Facts { pick: number[]; quick: number; said: Said[]; gap: string; lazy?: string }
 
 export const quote = (text: string | null) => (text === null ? 'it breaks down' : JSON.stringify(text));
 
@@ -110,9 +115,28 @@ export const table = (tries: { label: string; input: object }[], all: Said[][]) 
 /** The same for whoever writes the story: what people see when this situation goes wrong, whoever broke it. */
 export const outcomes = (tries: { label: string; input: object }[], said: Said[]) => tries.map(({ label, input }, i) => {
   const { right, broken, quick, over } = said[i];
-  const wrong = ([['today', broken], ['after "quick"', quick], ['after "over"', over]] as const).find(([, text]) => text !== right);
-  return `${i + 1}. "${label}" ${JSON.stringify(input)}: right is ${quote(right)}. ${broken === right ? 'This works today. ' : ''}${wrong ? `When it goes wrong (${wrong[0]}), people see ${wrong[1] === null ? 'nothing, it breaks down' : quote(wrong[1])}` : 'It never goes wrong'}`;
+  const see = (text: string | null) => (text === null ? 'see nothing, it breaks down' : `see ${quote(text)}`);
+  const later = quick !== right ? quick : over;
+  return `${i + 1}. "${label}" ${JSON.stringify(input)}: right is ${quote(right)}. ${broken !== right ? `WRONG TODAY: people ${see(broken)}` : later !== right ? `Works today. After a bad repair people ${see(later)}` : 'Works today'}.`;
 }).join('\n');
+
+const HEAD = /exports\.run = \(\{([^{}]+)\}\) => \{\n/;
+const ONE = String.raw`\w+(?:\.length)? === (?:-?[\d.]+|'[^'\n]{0,16}')`;
+/** One line that names one case and hands back what is written in it. No calls, no other code. */
+const LAZY = new RegExp(String.raw`^if \((${ONE}(?: && ${ONE})?)\) return (\{[\w\s'",:.$%\[\]{}-]{1,92}\});$`);
+/** The names that the wrong step takes out of its input. */
+export const namesIn = ({ wrong }: Draft) => (HEAD.exec(wrong.code)?.[1] ?? '').split(',').map((name) => name.trim()).filter((name) => /^\w+$/.test(name));
+/**
+ * The laziest repair there is, and a very real one: the answer for the one complaint, written in by hand.
+ * It goes in place of the last quick fix. A browser sends the line, so it is read as strictly as everything from outside.
+ */
+export const withLazy = (draft: Draft, line: string): Draft | null => {
+  const head = HEAD.exec(draft.wrong.code), found = LAZY.exec(line);
+  if (!head || !found) return null;
+  const at = head.index + head[0].length;
+  const does = `If ${found[1].replaceAll(' && ', ' and ').replaceAll(' === ', ' is ')}, it gives back the right answer for that one case, written in by hand.`;
+  return { ...draft, quick: [...draft.quick.slice(0, 2), { does, code: `${draft.wrong.code.slice(0, at)}  ${line}\n${draft.wrong.code.slice(at)}` }] };
+};
 
 /** Reads an answer. What is wrong with its form is said in words that an AI can work with. */
 export const readForm = <T>(rules: z.ZodType<T>, raw: unknown): { value: T | null; problems: string[] } => {
@@ -151,6 +175,8 @@ export const mendWith = <T extends object>(rules: z.ZodType, raw: T, better: obj
   return now;
 };
 
+const ending = (tries: Story['tries'], place: number) => { const { ifFails, share } = tries.find(({ n }) => n === place + 1) ?? { ifFails: '', share: 0 }; return { ifFails, share }; };
+
 /** Puts the two halves together. */
 export const toCase = (id: string, order: Order, draft: Draft, { pick, quick: n, said, gap }: Facts, story: Story): Skin => {
   // In an app the steps are files. In a campaign or a report they are just steps.
@@ -164,7 +190,7 @@ export const toCase = (id: string, order: Order, draft: Draft, { pick, quick: n,
     right: { ...right, file: file(draft.broken), code: rightOf(draft) },
     quick: { ...quick, file: file(draft.broken), code: draft.quick[n].code },
     over: { ...over, file: file(draft.broken), code: draft.over.code },
-    tries: pick.map((i, place) => ({ ...draft.tries[i], want: said[place]?.right ?? '', ...(tries[place] ?? { ifFails: '', share: 0 }) })),
+    tries: pick.map((i, place) => ({ ...draft.tries[i], want: said[place]?.right ?? '', ...ending(tries, place) })),
     gap: { answer: gap, hint: gapHint },
     ...(other && otherSays ? { other: { ...other, says: otherSays } } : {}),
   };
@@ -198,7 +224,8 @@ export const readCase = (skin: Skin): string[] => {
   const before = c.steps.find(({ name }) => name === c.broken)?.code ?? '';
   has('The right fix is the same as the broken step', before.trim() !== c.right.code.trim());
   has('The missing piece (gap.answer) is not in the right code, letter by letter', c.right.code.includes(c.gap.answer));
-  has('The missing piece (gap.answer) is already in the broken step', !before.includes(c.gap.answer));
+  const holder = c.right.code.split('\n').filter((line) => line.includes(c.gap.answer)).at(-1);
+  has('The missing piece (gap.answer) is already in the broken step', holder !== undefined && !before.includes(holder));
   has('The missing piece (gap.answer) has to be on one line', !c.gap.answer.includes('\n'));
   const keys = c.inputs.map(({ key }) => key).sort().join();
   has('Every situation needs exactly the inputs that are listed, no more and no less', c.tries.every(({ input }) => Object.keys(input).sort().join() === keys));

@@ -3,7 +3,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { AD_READERS, ASKS, FACTS, repairAds, repairLine, type AskId, type FactId, type ReaderId } from '../game/ad';
-import { draftRules, mendWith, readForm, rightOf, storyRules, toCase, type Draft, type Order } from '../game/case-rules';
+import { draftRules, mendWith, readForm, rightOf, storyRules, toCase, withLazy, type Draft, type Order } from '../game/case-rules';
 import { CASES } from '../game/cases';
 import { FAMILIES, buildMission } from '../game/mission';
 import { pageRules, READERS } from '../game/page';
@@ -217,12 +217,13 @@ app.post('/api/cases/:id/mend', async (c) => {
 /** It holds. Now it gets a company, people and words. */
 app.post('/api/cases/:id/story', async (c) => {
   const said = z.string().max(80).nullable();
-  const body = await read(c, z.object({ pick: z.array(z.number().int().min(0).max(15)).min(6).max(9), quick: z.number().int().min(0).max(2), said: z.array(z.object({ right: words(64), broken: said, quick: said, over: said })).min(6).max(9), gap: words(60) }));
+  const body = await read(c, z.object({ pick: z.array(z.number().int().min(0).max(15)).min(6).max(9), quick: z.number().int().min(0).max(2), said: z.array(z.object({ right: words(64), broken: said, quick: said, over: said })).min(6).max(9), gap: words(60), lazy: z.string().max(200).optional() }));
   if (body instanceof Response) return body;
   const now = await halfDone(c);
   if (!now) return missing(c);
-  const { order, draft, wish } = now;
-  if (body.pick.length !== body.said.length || body.pick.some((i) => !draft.tries[i]) || !draft.quick[body.quick] || !rightOf(draft).includes(body.gap)) return c.json({ error: 'I did not understand that request' }, 400);
+  const { order, wish } = now;
+  const draft = body.lazy ? withLazy(now.draft, body.lazy) : now.draft;
+  if (!draft || body.pick.length !== body.said.length || body.pick.some((i) => !draft.tries[i]) || !draft.quick[body.quick] || !rightOf(draft).includes(body.gap)) return c.json({ error: 'I did not understand that request' }, 400);
   if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
   const result = await asked(c, storyJob(order, draft, body, wish));
   if (!result.live) return c.json(result);

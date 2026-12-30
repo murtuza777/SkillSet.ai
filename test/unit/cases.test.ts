@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { FIRST } from '@/game/cases/first';
 import { CAUSE } from '@/game/case';
-import { draftRules, readForm, rightOf, storyRules, toCase, type Order } from '@/game/case-rules';
+import { draftRules, readForm, rightOf, storyRules, toCase, withLazy, type Order } from '@/game/case-rules';
 import { arrange, proveCase } from '@/game/prove-case';
 import { buildMission } from '@/game/mission';
 import type { Skin } from '@/game/types';
-import { draftOf, storyOf } from '@/server/case-job';
+import { draftOf, heard, readStory, storyOf } from '@/server/case-job';
 
 import { runInNode } from '../node-box';
 
@@ -51,12 +51,33 @@ describe('a whole problem as data', () => {
     expect(await proveCase(skin, runInNode)).toEqual([]);
   });
 
+  it('writes the lazy quick fix itself when the AI has none that is a trap', async () => {
+    const draft = draftOf(FIRST);
+    const { draft: now, facts, problems } = await arrange(ORDER, { ...draft, quick: [{ ...draft.quick[0], code: rightOf(draft) }] }, runInNode);
+    expect(problems).toEqual([]);
+    expect(facts!.lazy).toBe('if (total === 10 && codes === 3) return { total: 6 };');
+    expect(now.quick[facts!.quick].does).toBe('If total is 10 and codes is 3, it gives back the right answer for that one case, written in by hand.');
+    expect(await proveCase(toCase('again', ORDER, now, facts!, storyOf(FIRST)), runInNode)).toEqual([]);
+    // A browser may send such a line, and nothing else.
+    for (const line of ["if (total === 10) return { total: fetch('/') };", 'if (total === 10) return { total: 6 }; total = 3;', 'if (total === codes) return { total: 6 };']) expect(withLazy(draft, line)).toBeNull();
+  });
+
   it('says what really comes out when something is missing', async () => {
     const draft = draftOf(FIRST);
-    const { facts, problems } = await arrange(ORDER, { ...draft, quick: [{ ...draft.quick[0], code: rightOf(draft) }] }, runInNode);
+    const { facts, problems } = await arrange(ORDER, { ...draft, over: { ...draft.over, code: rightOf(draft) } }, runInNode);
     expect(facts).toBeNull();
-    expect(problems[0]).toContain('"quick" is right everywhere');
+    expect(problems[0]).toContain('"over" is right everywhere');
     expect(problems.at(-1)).toContain('What really comes out:\n1. "The code RAIN, three times" {"price":10,"codes":3}: right "You pay $6", wrong "We pay you $2"');
+  });
+
+  it('puts forgotten and misplaced parts of a story right by itself', () => {
+    const { tell: { jargon, blame, ...tell }, ...story } = storyOf(FIRST);
+    expect(readForm(storyRules, { ...story, tell, jargon, blame }).value?.tell).toEqual({ ...tell, jargon, blame });
+    const facts = { pick: FIRST.case!.tries.map((_, i) => i), quick: 0, said: [], gap: 'x' };
+    expect(readStory({ ...storyOf(FIRST), tries: storyOf(FIRST).tries.filter(({ n }) => n !== 3) }, facts, ORDER).problems[0]).toContain('nothing for situation 3');
+    // The reader may only talk about what has to be true.
+    const all = [{ field: 'guess', why: 'is wrong', serious: true }, { field: 'worry', why: 'says 3, and the facts say 3, so this is consistent, fine', serious: true }, { field: 'tries[2].ifFails', why: 'names a wrong number', serious: true }, { field: 'tell.blame', why: 'is unkind', serious: true }];
+    expect(heard(all).map(({ field }) => field)).toEqual(['tries[2].ifFails']);
   });
 
   it('reads the form of a machine, and says what is wrong with it', () => {

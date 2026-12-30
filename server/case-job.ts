@@ -28,7 +28,7 @@ export const storyOf = ({ title, hook, place, client, hello, worry, button, thin
   const words = ({ label, say, plain: does }: CaseFix) => ({ label, say, plain: does });
   return {
     title, hook, company: place, clientJob: client.job, hello, worry, ask, it, button, thing, who, right: words(right), quick: words(quick), over: words(over),
-    tries: tries.map(({ ifFails, share }) => ({ ifFails, share: share ?? 10 })), guess, story, clue, questions, scout: scout.map((one) => ({ ...one, rows: one.rows })),
+    tries: tries.map(({ ifFails, share }, i) => ({ n: i + 1, ifFails, share: share ?? 10 })), guess, story, clue, questions, scout: scout.map((one) => ({ ...one, rows: one.rows })),
     chain, breaksAt, gapHint: gap.hint, tell, decision, ...(other ? { otherSays: other.says } : {}), senior, allGood,
   };
 };
@@ -102,7 +102,7 @@ const STORY = `You write jobs for a game in which people learn to work with AI. 
 "scout": three places to look. The first finds the clue, with "rows", a small table from the records with at most 4 rows. The second finds the "story" fact. The third finds something true that does not help.
 "chain": what happens in situation 1 in 5 steps, in the right order. "breaksAt": the first one that should not happen like that, counted from 0.
 "right", "quick", "over": "label" says what is done, "say" is Quill speaking to the boss, quick and proud, starting with "Fixed!" or "Done.", "plain" says what changes, true, and does not say that something is missing.
-"tries": one for each situation, in the same order. "ifFails": what happened within a month because people saw the wrong sentence in that situation, concrete, with a number, a little funny. You are told which wrong sentence they saw. Use that one and no other, or none. "share": how many of 100 people are in this situation.
+"tries": one for each situation, "n" is its number. "ifFails": what happened within a month because people saw the wrong sentence there, concrete, with a number, a little funny. You are told what they see: today, or, where it works today, after a bad repair. Say nothing about why, and name no other wrong sentence. "share": how many of 100 people are in this situation.
 "gapHint": helps to find the missing piece of code without telling it.
 "tell": "cause" and "fix" in words for the client, true. "jargon": the same, true but in words nobody understands. "blame": a wrong and unkind guess.
 "decision.situation": who was already hurt, with a number, one or two sentences, no question. Three choices, and each of them helps somebody and costs somebody: who gets the money, the time, the truth, the next customer. A good person could choose any of them. Never one that lies, hides it, blames somebody or does nothing. "later": what came of it, one good thing and one price. "senior": how an experienced person sees it, 3 to 5 sentences, with one rule to remember. "allGood": a month later when all is well, one warm detail.
@@ -110,7 +110,7 @@ const STORY = `You write jobs for a game in which people learn to work with AI. 
 THE WORDS. Short, plain English for a 13-year-old and for people who learn English. Warm, dry humour. No dashes, no emoji, no hard words. Everything is invented: no real companies, products, people or brands. Nothing about politics, religion, sex, weapons, drugs, gambling or death.
 At most this many letters, count them: title 40, hook 70, company 28, clientJob 45 (fits after "who", like "sells umbrellas"), hello 100, worry 230, ask 120, it one word, button 14, thing and who one simple word each, label 70, say 200, plain 170, ifFails 150, guess 110, story 150, clue 180, question label 50, question say 190, scout label 45, report 230, table cell 30, chain 90, gapHint 150, cause 190, fix 150, jargon 120, blame 100, situation 190, choice 70, later 190, otherSays 140, senior 400, allGood 170.
 
-FORM: {"title","hook","company","clientJob","hello","worry","ask","it","button","thing":{"one","many"},"who":{"one","many"},"right":{"label","say","plain"},"quick":{"label","say","plain"},"over":{"label","say","plain"},"tries":[{"ifFails","share"}],"guess","story","clue","questions":[{"label","say","words":[]}],"scout":[{"label","report","rows":[[]]}],"chain":[5 texts],"breaksAt":0-4,"gapHint","tell":{"cause","fix","jargon","blame"},"decision":{"situation","choices":[{"label","later"}]},"otherSays","senior","allGood"}`;
+FORM: {"title","hook","company","clientJob","hello","worry","ask","it","button","thing":{"one","many"},"who":{"one","many"},"right":{"label","say","plain"},"quick":{"label","say","plain"},"over":{"label","say","plain"},"tries":[{"n","ifFails","share"}],"guess","story","clue","questions":[{"label","say","words":[]}],"scout":[{"label","report","rows":[[]]}],"chain":[5 texts],"breaksAt":0-4,"gapHint","tell":{"cause","fix","jargon","blame"},"decision":{"situation","choices":[{"label","later"}]},"otherSays","senior","allGood"}`;
 
 const facts = (draft: Draft, { pick, quick: n, said, gap }: Facts) => {
   const at = draft.steps.findIndex(({ name }) => name === draft.broken) + 1, quick = draft.quick[n];
@@ -144,8 +144,9 @@ export const mendStory = (raw: object, order: Order, draft: Draft, found: Facts,
 export const readStory = (raw: unknown, { pick }: Facts, order: Order) => {
   const { value, problems } = readForm(storyRules, raw);
   if (!value) return { value, problems };
+  const forgotten = pick.map((_, i) => i + 1).filter((n) => !value.tries.some((one) => one.n === n));
   const more = [
-    ...(value.tries.length === pick.length ? [] : [`"tries" needs exactly ${pick.length} entries, one for each situation. You wrote ${value.tries.length}`]),
+    ...(forgotten.length ? [`"tries" has nothing for situation ${forgotten.join(' and ')}. Send all ${pick.length}, each with its number "n"`] : []),
     ...(order.other && !value.otherSays ? [`"otherSays" is missing: what ${order.other.name} says about it`] : []),
   ];
   return more.length ? { value: null, problems: more } : { value, problems };
@@ -157,17 +158,20 @@ export const readerJob = (draft: Draft, found: Facts, story: Story) => ({
 
 How the game goes: the client calls ("hello", "worry", "ask"), the player asks "questions", sends "scout", and so finds "story" and "clue". After that the player knows the cause. "chain", "gapHint", "tell", "decision", "senior" and "allGood" come later, so they may and should tell it. "quick" and "over" are wrong repairs, sold by an AI that is sure of itself. They have to be wrong, and "say" has to sound proud. "guess", "otherSays" and "blame" have to be wrong. "jargon" has to be hard to understand. "ifFails" tells what happened because people saw the wrong sentence of that situation.
 
-Look only for these:
-1. A text says something about numbers, names or what happens that the facts show to be false.
+Read only these: worry, story, clue, questions, scout, chain, tell.cause, tell.fix, tries (ifFails), decision, senior, allGood. Look only for this:
+1. It says something about numbers, names or what happens that the facts show to be false.
 2. With "story", "clue" and the wrong step, a good programmer could still not know what to repair.
-3. "hello", "worry", "ask" or an answer in "questions" already says what is wrong in the machine.
-4. One of the three choices is something no good person would do.
-5. A sentence that makes no sense.
-6. A real company, brand or person, or something hurtful.
-7. The true rule is not what a sensible person at such a place would want.
-Do not list matters of taste, and nothing that is only a little inexact.
-Answer {"problems":[{"field","why" short and exact,"serious": true if a player would be misled or hurt by it, false if they would hardly notice}]}. At most 5, the worst first. An empty list is a good answer.`),
+3. "worry" or an answer in "questions" already says what is wrong in the machine.
+4. A choice in "decision" is a lie, or no good person would do it.
+5. A sentence that makes no sense, a real company, brand or person, or something hurtful.
+Say nothing about anything that is fine, about taste, or about something that is only a little inexact.
+Answer {"problems":[{"field","why" short and exact,"serious": true if a player would be misled by it}]}. At most 5, the worst first. An empty list is a good answer, and the usual one.`),
   user: `${facts(draft, found)}\n\nThe story:\n${JSON.stringify(story)}`,
   schema: z.object({ problems: z.array(z.object({ field: z.string().max(80), why: z.string().max(600), serious: z.boolean() })).max(12) }),
   form: 'own', slow: true, maxTokens: 700,
 }) satisfies Job<unknown>;
+
+const READ = /^\W*(worry|story|clue|question|scout|chain|breaksAt|tell(?!\W*(jargon|blame))|cause|fix|tr(y|ies)|ifFails|decision|choice|senior|allGood)/i;
+const FINE = /\b(no (error|issue|problem|contradiction)|is (fine|ok|consistent|correct)|consistent, |not (an?|really an?) (error|issue|problem)|works? as intended)\b/i;
+/** The reader likes to talk. What is meant to be wrong, or turns out to be fine in the same breath, does not count. */
+export const heard = (problems: { field: string; why: string; serious: boolean }[]) => problems.filter(({ field, why }) => READ.test(field) && !FINE.test(why));
