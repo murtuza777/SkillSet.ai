@@ -3,11 +3,9 @@
 
 /* Names over the roofs. The world moves them. */
 .roofs { position: absolute; inset: 0; pointer-events: none !important; overflow: hidden; }
-.roof, .hello { position: absolute; left: 0; top: 0; visibility: hidden; } .roof[data-seen=yes], .hello[data-seen=yes] { visibility: visible; }
+.roof { position: absolute; left: 0; top: 0; visibility: hidden; } .roof[data-seen=yes] { visibility: visible; }
 .roof button { position: absolute; transform: translate(-50%, -100%) rotate(-2deg); transform-origin: 50% 100%; white-space: nowrap; pointer-events: auto; background: var(--ink); color: var(--paper); font: 400 17px/1 var(--poster); padding: .6em 1.1em .66em .8em; clip-path: var(--cut-b); transition: scale .24s var(--out), background .12s, color .12s; }
 .roof button:hover { background: var(--sun); color: var(--ink); scale: 1.12; }
-.hello b { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; background: var(--sun); color: var(--ink); font: 400 20px/1 var(--poster); padding: .55em .9em .6em .7em; clip-path: var(--cut-a); animation: o-hello 4.6s .9s var(--out) both; }
-@keyframes o-hello { 0% { scale: 0; } 6%, 88% { scale: 1; } 100% { scale: 0; } }
 
 /* A road sign at the edge of the picture: the next place is over there. */
 .guide { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none !important; opacity: 0; transition: opacity .2s; } .guide[data-on=yes] { opacity: 1; }

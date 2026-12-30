@@ -40,6 +40,9 @@ const BUTTONS = '.hands .keys button:not(.over)';
 /** In the ad every question is a list on the right. */
 const LIST = { point: '.ad-job .end-side .slabs, .ad-job .end-side .lines', done: '.ad-job .end-side button, .ad-job .end-side input' };
 
+/** The phone that rings right now, or else the list of everybody who waits. */
+const WHO = { point: '.rings .slab.sun, .places ul', done: '.rings .slab.sun, .places button, .roof button' };
+
 /** Works on every screen: listening comes first, and the yellow thing is always what comes next. */
 const ALWAYS = {
   first: { id: 'listen', scene: '*', point: '.they-say[data-more], .end-say[data-more], .end-say [data-more]', brief: true },
@@ -61,10 +64,10 @@ export const LESSONS: Record<Flow, Lesson[]> = {
   ],
   town: [
     { id: 'offer', scene: 'offer', point: '.offer .doors .slab.sun, .offer .slab.sun' },
-    { id: 'calls', scene: 'calls', point: '.calls, .places ul', done: '.calls button, .places button, .roof button', world: 'road' },
-    { id: 'thumb', scene: 'first-touch', point: '.places ul', done: '.places button, .roof button', world: 'road' },
-    { id: 'drive', scene: 'first-keys', point: '.places ul', done: '.places button, .roof button', world: 'road' },
-    { id: 'choose', scene: 'free', point: '.ask-me', done: '.ask-me, .places button, .roof button', world: 'road' },
+    { id: 'calls', scene: 'touch', ...WHO },
+    { id: 'thumb', scene: 'touch', ...WHO, needs: ['calls'], world: 'road' },
+    { id: 'calls', scene: 'keys', ...WHO },
+    { id: 'drive', scene: 'keys', ...WHO, needs: ['calls'], world: 'road' },
   ],
   job: [
     { id: 'ask', scene: 'meet', size: SMALL, point: '.questions', done: '.questions button, .ask .speak button' },

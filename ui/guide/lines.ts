@@ -23,7 +23,6 @@ export const LINES = {
   offer: { say: { by: 'scout', text: 'This is the job. Want it? Take it.' }, hint: { by: 'scout', text: 'Not this one? Then look at another door.' } },
   drive: { say: { by: 'scout', text: 'Steer with the arrows, or tap a name.' }, hint: { by: 'scout', text: 'Tap a name. The van knows the way.' } },
   thumb: { say: { by: 'scout', text: 'Steer with your thumb, or tap a name.' }, hint: { by: 'scout', text: 'Tap a name. The van knows the way.' } },
-  choose: { say: { by: 'scout', text: 'Not sure where to go? Ask me here.' }, hint: { by: 'scout', text: 'Tap a name. The van knows the way.' } },
 
   // On every screen.
   listen: { say: { by: 'scout', text: 'Listen first. Tap the words to go faster.' } },

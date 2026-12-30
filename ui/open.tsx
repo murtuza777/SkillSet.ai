@@ -151,7 +151,9 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
 }) => {
   const [beat, setBeat] = useState<Beat>('how');
   const [got, setGot] = useState(false);
-  const [caller, setCaller] = useState<Skin | null>(invited ?? null);
+  const [picked, setCaller] = useState<Skin | null>(null);
+  // A friend's link is looked up first, so it can arrive in the middle of the opening.
+  const caller = invited ?? picked;
   const guided = useSaved()?.tips ?? true;
   const works = useStage((state) => state.works);
   const [mission, files] = useMemo(() => {

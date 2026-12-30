@@ -4,7 +4,7 @@ import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { runChecks } from '@/game/box';
-import { OWN_DOORS } from '@/game/fields';
+import { fieldOf, OWN_DOORS } from '@/game/fields';
 import { newPlay } from '@/game/play';
 import { buildMission, FAMILIES, pickCause } from '@/game/mission';
 import { pickReader } from '@/game/page';
@@ -38,23 +38,25 @@ const startJob = (skin: Skin, wanted?: string, stop?: string) => {
     const seen = now.seen[skin.id] ?? [];
     const cause = wanted ?? pickCause(skin, seen);
     const all = Object.keys(FAMILIES[skin.family].causes);
+    // Only programmers were asked how much code they want. Everybody else works in plain words.
+    const level = (skin.case?.field ?? fieldOf(skin.id).id) === 'code' ? now.level ?? 'none' : 'none';
     return {
       seen: { ...now.seen, [skin.id]: all.every((one) => seen.includes(one)) || seen.includes(cause) ? [...seen.filter((one) => one !== cause), cause] : [...seen, cause] },
       parked: park(now, skin.id),
       // They have somebody now, so they stop ringing, and a made-up problem never comes twice.
       calls: now.calls.filter(({ id }) => id !== skin.id),
       met: skin.case ? [...now.met.filter((id) => id !== skin.id), skin.id].slice(-200) : now.met,
-      job: { skin, cause, stop: stop as StopId | undefined, started: Date.now(), play: newPlay(buildMission(skin, cause), now.level ?? 'none', seed(), crypto.randomUUID()) },
+      job: { skin, cause, stop: stop as StopId | undefined, started: Date.now(), play: newPlay(buildMission(skin, cause), level, seed(), crypto.randomUUID()) },
     };
   });
   sound('ring');
 };
 
-/** Goes on with a job that is half done, or starts it. A friend's link asks for one certain bug. */
+/** Goes on with a job that is half done, or starts it. A friend's link asks for one certain bug, but it never throws away your own work. */
 const openJob = (skin: Skin, cause?: string, stop?: string) => {
   const { job, parked } = savedNow();
   const half = job?.skin.id === skin.id && job.play.scene !== 'later' ? job : parked[skin.id];
-  if (!half || (cause && half.cause !== cause)) startJob(skin, cause, stop);
+  if (!half) startJob(skin, cause, stop);
   else if (half !== job) save((now) => ({ job: half, parked: park(now, skin.id) }));
 };
 
@@ -88,6 +90,7 @@ const Screens = () => {
   }, []);
   const openPage = () => {
     const { page, seen } = savedNow();
+    save(({ calls }) => ({ calls: calls.filter(({ stop }) => stop !== 'post') }));
     if (!page || page.scene === 'later') {
       const reader = pickReader(seen.post ?? []);
       save((now) => ({
@@ -138,13 +141,13 @@ const Screens = () => {
 
   const learned = (level: Level, got: boolean) => save(({ caught: jars }) => ({ level, opened: true, ...(got ? { caught: [...new Set([...jars, FIRST_JAR])] } : {}) }));
 
-  if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={toTown} onAgain={() => { const { skin } = savedNow().job!; const again = () => startJob(skin); if (stage().place === 'town') again(); else travel(skin.place, again); }} />;
+  if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={toTown} onAgain={() => { const { skin, stop } = savedNow().job!; const again = () => startJob(skin, undefined, stop); if (stage().place === 'town') again(); else travel(skin.place, again); }} />;
   if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={toTown} onAgain={openPage} />;
   if (now === 'ad' && saved?.ad) return <AdJob key={saved.ad.id} run={saved.ad} onTown={toTown} onAgain={toAd} />;
   if (now === 'open') {
     const look = () => travel('The town', () => { setInvite(null); setView('town'); });
     const drive = (caller: Skin) => {
-      const cause = invite?.cause;
+      const cause = caller === invite?.skin ? invite.cause : undefined;
       setInvite(null);
       if (caller === FIRST_CALLS.marketing) return travel(caller.place, toAd);
       play(caller, cause, caller.case && atDoor(caller)?.stop);
@@ -155,5 +158,5 @@ const Screens = () => {
   if (now === 'title' || !saved) return <Title onPlay={() => { warmUp(); enterStudio(() => setView('open')); }} />;
   /** Doors with a flow of their own. The rest of the town comes from `SKINS` and `FIELDS`. */
   const own: Own = { post: { go: openPage, half: Boolean(saved.page && saved.page.scene !== 'later') }, walt: { go: toAd, half: adHalf(saved) } };
-  return <Town saved={saved} fresh={false} own={own} onPlay={(skin, stop) => play(skin, undefined, stop)} onLevel={(level) => save({ level })} />;
+  return <Town saved={saved} own={own} onPlay={(skin, stop) => play(skin, undefined, stop)} onLevel={(level) => save({ level })} />;
 };

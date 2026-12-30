@@ -79,7 +79,10 @@ export const HELP: Record<HelpFlow, Record<string, Help>> = {
     level: { goal: 'Choose how much code you see', can: ['Plain words work for every job.', 'You can change it any time, in town.'], good: 'New to code? Take plain words. You miss nothing.' },
     ring: { goal: 'Your first client is calling', can: ['Drive there and help.', 'Or look which other jobs there are.'], good: 'Just go. Somebody shows you every step.' },
   },
-  town: { town: { goal: 'Choose who you help', can: ['Tap a name, or drive there yourself.', '"Help me choose" asks what you like.', 'The jars hold the bugs you caught.'], good: 'First time? Take the one that is calling you.' } },
+  town: {
+    town: { goal: 'Choose who you help', can: ['Tap a name, or drive there yourself.', 'Who waits too long asks somebody else.', 'The jars hold the bugs you caught.'], good: 'First time? Take the one that is calling you.' },
+    offer: { goal: 'Take this job, or drive on', can: ['The yellow button takes it.', '"Not now" leaves it for later.'], good: 'Take what makes you curious. Work that holds brings you bigger companies.' },
+  },
   job: JOB,
   page: {
     meet: { goal: 'Find out who reads the page', can: ['Send Scout. Each trip finds out one thing.', 'You have two trips.'], good: 'What must you know to help these readers?' },

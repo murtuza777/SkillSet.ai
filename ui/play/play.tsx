@@ -6,7 +6,7 @@ import { checkMission } from '@/game/box';
 import { buildMission } from '@/game/mission';
 import { cameBack, clock, lastRound, next, POWER, works, type Move, type Scene } from '@/game/play';
 import { readSkills, stars } from '@/game/score';
-import { afterJob, metNow } from '@/game/trust';
+import { metNow, wordOfMouth } from '@/game/trust';
 import type { CheckResults } from '@/game/types';
 import { setStage, type StopId } from '@/world/stage';
 
@@ -79,10 +79,11 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
   useEffect(() => { report(); }, [play.scene, report]);
   useEffect(() => { soon(soonIn(mission, play.scene)); }, [mission, play.scene]);
 
-  // Moves are applied to the newest state, because checks and AI answers arrive late.
+  // Moves are applied to the newest state, because checks and AI answers arrive late. Some arrive when another job is open.
+  const own = play.id;
   const apply = useCallback((step: Move) => {
     save((saved) => {
-      if (!saved.job) return {};
+      if (saved.job?.play.id !== own) return {};
       const after = next(mission, saved.job.play, step);
       if (after === saved.job.play) return {};
       const change: Partial<Saved> = { job: { ...saved.job, play: after } };
@@ -95,25 +96,23 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
         change.skills = { ...saved.skills, ...Object.fromEntries(skills.map((skill) => [skill.id, Math.max(stars(skill), saved.skills[skill.id] ?? 0)])) };
         if (held && !saved.caught.includes(jar)) change.caught = [...saved.caught, jar];
         // This is the only move into the last scene, so people hear about every job once.
-        change.trust = afterJob(saved.trust, mission.field, held);
-        // Happy clients tell others, by name.
-        if (held) change.helped = [...saved.helped.filter((name) => name !== mission.skin.client.name), mission.skin.client.name].slice(-20);
+        Object.assign(change, wordOfMouth(saved, mission.field, mission.skin.client.name, held));
         if (mission.family === 'case') change.met = metNow(saved.met, mission.id);
       }
       return change;
     });
-  }, [mission]);
+  }, [mission, own]);
 
   /** A move that leads to another place is hidden behind the wipe. */
   const move = useCallback((step: Move) => {
     const now = savedNow().job?.play;
-    if (!now) return;
+    if (now?.id !== own) return;
     const { scene } = next(mission, now, step);
     const [here, there] = [STREET.includes(now.scene), STREET.includes(scene)];
     if (scene === 'later' && now.scene !== 'later') travel('One month later', () => apply(step));
     else if (here !== there) travel(there ? mission.skin.place : 'The studio', () => apply(step));
     else apply(step);
-  }, [mission, apply]);
+  }, [mission, own, apply]);
 
   const props = { mission, play, move, live, before };
   // In a power cut nobody has any power. It comes back with the light.

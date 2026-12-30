@@ -1,9 +1,10 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 
 import { drafts, editorView, GOALS, matchNote, measure, READERS, usefulNotes, type GoalId, type PageSpec } from '@/game/page';
+import { wordOfMouth } from '@/game/trust';
 import { happen, setMoods, setStage, stage } from '@/world/stage';
 
 import { api, useLive } from '../api';
@@ -298,12 +299,17 @@ const SOON: Record<PageRun['scene'], { by: string; text: string }[]> = {
 };
 
 export const FrontPage = ({ run, onTown, onAgain }: { run: PageRun; onTown: () => void; onAgain: () => void }) => {
+  const told = useRef(false);
   useEffect(() => { soon(SOON[run.scene]); }, [run.scene]);
   useEffect(() => { music('studio'); setStage({ stop: 'post', look: 'ines', machine: null, bug: null }); return () => setStage({ look: null, street: 'calm' }); }, []);
   useEffect(() => {
     const done = run.scene === 'later';
     api.played({ id: run.id, mission: 'post', cause: run.reader, level: savedNow().level ?? 'none', scene: run.scene, finished: done, worked: done ? READERS[run.reader].weigh(run.page!).every(({ good }) => good) : null, shared: false, seconds: Math.min(86_400, Math.round((Date.now() - run.started) / 1000)), skills: null });
-    if (done) save((now) => ({ best: { ...now.best, post: { stars: 0, good: true } } }));
+    if (!done || told.current) return;
+    told.current = true;
+    // Taste gets no stars. But when most of it does not help the readers, people hear about that.
+    const helps = READERS[run.reader].weigh(run.page!).filter(({ good }) => good).length > 1;
+    save((now) => ({ best: { ...now.best, post: { stars: 0, good: true } }, ...wordOfMouth(now, 'marketing', 'Ines', helps) }));
     // One report per scene is enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.scene]);

@@ -219,11 +219,10 @@ const fingers = () => matchMedia('(any-pointer: coarse)').matches;
 /** The bar that shows how long somebody still waits. */
 const left = ({ at, until }: Call) => ({ animationDuration: `${until - at}ms`, animationDelay: `${at - Date.now()}ms` });
 
-/** `fresh` is the first evening: somebody has just called, and the van finds them by itself. */
-export const Town = ({ saved, fresh, own, onPlay, onLevel }: { saved: Saved; fresh: boolean; own: Own; onPlay: (skin: Skin, stop?: StopId) => void; onLevel: (level: Level) => void }) => {
+export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; onPlay: (skin: Skin, stop?: StopId) => void; onLevel: (level: Level) => void }) => {
   const { near, ready, works } = useStage();
   const [going, setGoing] = useState<StopId | null>(null);
-  const [asking, setAsking] = useState<'level' | 'career' | null>(saved.career || fresh ? null : 'career');
+  const [asking, setAsking] = useState<'level' | 'career' | null>(saved.career ? null : 'career');
   const [shelf, setShelf] = useState(false);
   const job = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
@@ -278,18 +277,12 @@ export const Town = ({ saved, fresh, own, onPlay, onLevel }: { saved: Saved; fre
   }, []);
   useEffect(() => { if (ready && going && near !== going) setStage({ drive: { to: going, n: ++trips } }); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the world wakes up
 
-  // Taking the wheel cancels the trip. On the first evening the van finds the caller by itself when nobody steers.
-  const first = up.stop;
+  // Taking the wheel cancels the trip.
   useEffect(() => {
     if (shelf || asking) return;
-    let idle = 0;
-    const timer = setInterval(() => {
-      const steers = Math.hypot(steering.x, steering.y) > 0.12 || steering.touch;
-      if (steers) { idle = -1e3; setGoing(null); }
-      else if (fresh && ready && !stage().near && !going && ++idle === 45) drive(first);
-    }, 120);
+    const timer = setInterval(() => { if (Math.hypot(steering.x, steering.y) > 0.12 || steering.touch) setGoing(null); }, 120);
     return () => clearInterval(timer);
-  }, [fresh, ready, going, shelf, asking, drive, first]);
+  }, [shelf, asking]);
 
   // The list goes away at a door. Who chose with the keyboard finds the job next, and later the list again.
   const chose = useRef(false);
@@ -326,7 +319,6 @@ export const Town = ({ saved, fresh, own, onPlay, onLevel }: { saved: Saved; fre
 
       <div className="roofs" aria-hidden="true">
         {doors.map((one) => <div key={one.stop} className="roof" ref={pin(`stop-${one.stop}`)}><button type="button" tabIndex={-1} onClick={() => { sound('tap'); chose.current = false; drive(one.stop); }}>{one.name}{one.size && <small>{one.half ? 'Half done' : KIND[one.size]}</small>}</button></div>)}
-        {fresh && up.stop !== WORKSHOP && <div className="hello" ref={pin('van')}><b>{up.skin ? `${up.skin.client.name} waits!` : 'Somebody waits!'}</b></div>}
       </div>
       {!at && !asking && works && up.stop !== WORKSHOP && <Pointer key={up.stop} to={up.stop} name={up.name} />}
 
@@ -351,7 +343,7 @@ export const Town = ({ saved, fresh, own, onPlay, onLevel }: { saved: Saved; fre
       </AnimatePresence>
       <p className="sr" role="status">{door ? `You are at ${door.name}` : ''}</p>
       <Steer />
-      {!asking && <Guide flow="town" scene={at ? 'offer' : !fresh ? 'free' : touch ? 'first-touch' : 'first-keys'} />}
+      {!asking && <Guide flow="town" scene={at ? 'offer' : doors.length < 2 ? 'quiet' : touch ? 'touch' : 'keys'} />}
     </main>
   );
 };

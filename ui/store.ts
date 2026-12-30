@@ -85,7 +85,9 @@ const KEY = 'skillset-1';
 export const guideFor = ({ guide }: Partial<Saved>): Partial<Saved> => (guide?.version === GUIDE ? {} : { taught: [], tips: true, guide: EMPTY.guide });
 
 const isDoor = (stop?: string) => Boolean(stop && Object.hasOwn(STOPS, stop));
-const wholeJob = (job?: Job | null) => (job?.skin?.id && job.play && job.cause ? (isDoor(job.stop) ? job : { ...job, stop: undefined }) : null);
+/** Repairs from before the checks looked at both versions do not fit the files of today. Then Quill has to do it again. */
+const inDate = ({ play, ...job }: Job): Job => ({ ...job, play: play.scene !== 'later' && play.rounds?.some(({ before }) => !before) ? { ...play, scene: 'brief', rounds: [], broke: [], dark: null, final: null } : play });
+const wholeJob = (job?: Job | null) => (job?.skin?.id && job.play && job.cause ? inDate(isDoor(job.stop) ? job : { ...job, stop: undefined }) : null);
 
 /** The town and the jobs change between versions. A game saved by an older one must never stop this one. */
 export const healed = (old: Partial<Saved>): Partial<Saved> => ({

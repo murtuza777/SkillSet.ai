@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { afterJob, metNow } from '@/game/trust';
+import { afterJob, metNow, wordOfMouth } from '@/game/trust';
 
 describe('trust', () => {
   const none = { code: 0, marketing: 0, business: 0 };
@@ -10,6 +10,11 @@ describe('trust', () => {
   it('shrinks with work that breaks, and never under nothing', () => {
     expect(afterJob({ ...none, code: 3 }, 'code', false).code).toBe(2);
     expect(afterJob(none, 'code', false).code).toBe(0);
+  });
+  it('only a happy client tells others, and the last one is remembered best', () => {
+    const now = { trust: none, helped: ['Walt', 'Rosa'] };
+    expect(wordOfMouth(now, 'marketing', 'Walt', true)).toEqual({ trust: { ...none, marketing: 1 }, helped: ['Rosa', 'Walt'] });
+    expect(wordOfMouth(now, 'marketing', 'Ines', false)).toEqual({ trust: none, helped: ['Walt', 'Rosa'] });
   });
 });
 

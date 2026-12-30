@@ -78,6 +78,8 @@ export const Talk = ({ lines, onEnd, onSaid, stay = 200, className = '' }: { lin
     const key = (event: KeyboardEvent) => {
       if (event.key !== ' ' || (event.target as HTMLElement).closest?.('button, input, textarea, a, summary')) return;
       event.preventDefault();
+      // The sentence listens too, and one press may not count twice.
+      event.stopPropagation();
       if (said.current && !last) go();
       else box.current?.querySelector<HTMLElement>('.say')?.click();
     };
@@ -393,7 +395,7 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
   const seen = useStage(({ works: draws }) => draws);
   const name = useNamed(client.name);
   const jars = savedNow().caught;
-  const [ours, others] = [jars.filter((id) => !id.startsWith('case/')).length, jars.filter((id) => id.startsWith('case/')).length];
+  const [ours, others] = [jars.filter((id) => !id.startsWith('case/')).length, jars.filter((id) => id.startsWith('case/') && id !== 'case/first').length];
   const bug = bugFor(mission).name;
   const taunt = play.final?.[OWN_CHECK[mission.cause]]?.ok === false ? 'You changed something. It still goes wrong.' : 'You covered me up. Now look at everyone else.';
   const opened = step !== 'street';

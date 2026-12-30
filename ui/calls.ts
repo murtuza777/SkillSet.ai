@@ -10,6 +10,7 @@ import { arrange, proveCase } from '@/game/prove-case';
 import { SKINS } from '@/game/skins';
 import type { FieldId, Size, Skin } from '@/game/types';
 
+import { adHalf } from './ad/door';
 import { api, type Invented, type Quiet } from './api';
 import { save, savedNow, type Saved } from './store';
 
@@ -49,7 +50,8 @@ export const makeOwn = async (wish: string, field: FieldId, onTest: () => void):
 
 /** A proven problem this player has not had: from the pool, or one that came with the game. */
 export const findCase = async (field: FieldId, size: Size, had: string[]): Promise<Skin | null> => {
-  const skip = [...had];
+  // The opening has just shown that one.
+  const skip = ['first', ...had];
   for (let n = 0; n < 3; n++) {
     const skin = await api.call(field, size, skip);
     if (!skin) break;
@@ -60,8 +62,8 @@ export const findCase = async (field: FieldId, size: Size, had: string[]): Promi
 };
 
 /** The shops that were always in town. They call like everybody else, more often while you do not know them. */
-const neighbour = (field: FieldId, { calls, best, job, parked }: Saved) => {
-  const busy = (id: string) => calls.some(({ stop }) => stop === id) || (job?.skin.id === id && job.play.scene !== 'later') || Boolean(parked[id]);
+const neighbour = (field: FieldId, { calls, best, job, parked, ad, page }: Saved) => {
+  const busy = (id: string) => calls.some(({ stop }) => stop === id) || (id === 'walt' && adHalf({ ad })) || (id === 'post' && Boolean(page && page.scene !== 'later')) || (job?.skin.id === id && job.play.scene !== 'later') || Boolean(parked[id]);
   const free = FIELDS.find(({ id }) => id === field)!.jobs.filter((id) => !busy(id));
   const stranger = free.filter((id) => !best[id]);
   return pick(stranger.length && Math.random() < 0.75 ? stranger : free) ?? null;
@@ -125,7 +127,7 @@ const tick = () => {
   if (!field || document.hidden) return;
   const calls = stillThere(saved.calls, now, keep);
   if (calls.length !== saved.calls.length) save({ calls });
-  if (!inventing && !asleep && !invented.length && now > inventAt) { inventAt = now + 90_000; void invent(field); }
+  if (!inventing && !asleep && !invented.some((skin) => skin.case!.field === field) && now > inventAt) { inventAt = now + 90_000; void invent(field); }
   if (busy || calls.length >= MOST) return;
   if (!ringAt) ringAt = now + (calls.length < 2 ? 900 : 1500);
   if (now < ringAt) return;
@@ -147,5 +149,5 @@ export const useCalls = (on: boolean, at: string | null) => {
 
 /** The first caller of a new player has to be there at once, so one of each career is looked for before anybody asks. */
 const warm: Partial<Record<FieldId, Skin>> = {};
-export const warmUp = () => FIELDS.forEach(({ id }) => { void findCase(id, 'shop', [...savedNow().met, 'first']).then((skin) => { if (skin) warm[id] = skin; }); });
+export const warmUp = () => FIELDS.forEach(({ id }) => { void findCase(id, 'shop', savedNow().met).then((skin) => { if (skin) warm[id] = skin; }); });
 export const callerFor = (field: FieldId): Skin | null => warm[field] ?? null;

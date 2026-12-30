@@ -12,7 +12,7 @@ const all = (Object.values(LINES) as Words[]).flatMap(({ say, hint }) => [say, h
 /** Every screen of the game where the guide can stand. */
 const SCENES: Record<Flow, string[]> = {
   open: ['title', 'how', 'buy', 'rain', 'again', 'alarm', 'career', 'level', 'ring'],
-  town: ['calls', 'offer', 'free', 'first-touch', 'first-keys'],
+  town: ['offer', 'touch', 'keys'],
   job: ['meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'code', 'light', 'rollout', 'decide', 'tell', 'later'],
   page: ['meet', 'goal', 'choose', 'notes', 'why', 'later'],
   ad: ['meet', 'brief', 'choose', 'check', 'decide', 'friday'],
@@ -43,6 +43,7 @@ describe('what the guide says', () => {
   });
   it('only speaks about scenes that also have a help text', () => {
     for (const flow of ['job', 'page', 'ad'] as const) for (const { scene } of LESSONS[flow]) expect(helpFor(flow, scene), `${flow}/${scene}`).toBeDefined();
+    for (const scene of ['town', 'offer']) expect(helpFor('town', scene), scene).toBeDefined();
   });
   it('uses every line, and only waits for steps of the same screen', () => {
     const used = new Set(Object.entries(SCENES).flatMap(([flow, scenes]) => scenes.flatMap((scene) => (['shop', 'mid', 'big'] as const).flatMap((size) => lessonsAt(flow as Flow, scene, size).map(({ id }) => id)))));
@@ -122,6 +123,12 @@ describe('a game that was saved by another version', () => {
     expect(back.calls?.map(({ id }) => id)).toEqual(['b']);
     expect(back.job).toMatchObject({ cause: 'lost-answer', stop: undefined });
     expect(Object.keys(back.parked ?? {})).toEqual(['rosa']);
+  });
+  it('lets Quill do a repair again that does not fit the files of today', () => {
+    const old = { ...job, play: { ...job.play, scene: 'dark', clues: ['log'], rounds: [{ results: {} }] } } as never as Job;
+    expect(healed({ job: old }).job?.play).toMatchObject({ scene: 'brief', rounds: [], clues: ['log'], dark: null });
+    const today = { ...job, play: { ...job.play, scene: 'dark', rounds: [{ results: {}, before: {} }] } } as never as Job;
+    expect(healed({ job: today }).job?.play).toMatchObject({ scene: 'dark', rounds: [{ results: {} }] });
   });
   it('survives nothing at all and half a job', () => {
     expect(healed({})).toMatchObject({ calls: [], job: null, parked: {}, trust: { code: 0, marketing: 0, business: 0 } });
