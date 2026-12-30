@@ -38,7 +38,20 @@ const answer = (system: string, user: string): unknown => {
   if (system.startsWith('You play')) return user.length > 40 ? { reply: 'Now I understand. Thank you, really.', clear: true } : { reply: 'Sorry, what was it exactly?', clear: false };
   if (system.startsWith('You write the story')) return story(user);
   if (system.startsWith('You are Quill, who builds the front page')) return { page: { ...(JSON.parse(/The page now: (.+)/.exec(user)![1]) as object), mood: 'calm', headline: 'Your ferry, first thing' }, say: 'I followed your note.' };
+  if (system.startsWith('You are Quill, who writes ads. Walt')) return fakeAds(user);
+  if (system.startsWith('You are Quill, who writes ads for')) return /true|only|told|facts|never|no /i.test(/The note: (.*)/.exec(user)![1]) ? { text: 'A quiet evening for you.', from: 'nice' } : { text: 'A magician opens the door.', from: 'extra', friday: 'People look for the magician. Walt can only make tea disappear.' };
   return {};
+};
+
+/** Three ads from the facts in the prompt. Two lines say "nice" but claim something, as real models do. */
+const fakeAds = (user: string) => {
+  const facts = [...user.matchAll(/^([a-z]+): (.+)$/gm)].map(([, from, text]) => ({ from, text: text.split('. ')[0].replace(/\.$/, '') }));
+  const made = [
+    [{ text: 'Every guest gets a rose', from: 'extra', friday: 'Everybody holds out a hand for a rose. Walt has one plant. It is plastic.' }, { text: 'Free popcorn, of course', from: 'nice' }],
+    [{ text: 'The heating is brand new', from: 'extra', friday: 'People touch the new heating. It is as cold as a fish.' }],
+    [{ text: 'Seen by 4000 people', from: 'nice' }],
+  ];
+  return { ads: made.map((extra, n) => ({ lines: [{ text: ['Wow! What a night!', 'Come in out of the rain', 'Film. Friday.'][n], from: 'nice' }, ...facts, ...extra, { text: ['Do not miss it!', 'Your chair is waiting.', 'See you there.'][n], from: 'nice' }] })) };
 };
 
 /** The form of an Azure answer. */

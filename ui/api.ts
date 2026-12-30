@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import type { Ad, AdBrief, AdLine, FactId, Style } from '@/game/ad';
 import type { PageSpec } from '@/game/page';
 import type { Skin } from '@/game/types';
 
@@ -28,6 +29,8 @@ export const api = {
   check: (body: Which & { text: string }) => post<{ check: string | null }>('check', body),
   tell: (body: Which & { text: string }) => post<{ reply: string; clear: boolean }>('tell', body),
   page: (body: { page: PageSpec; reader: string; note: string }) => post<{ page: PageSpec; say: string }>('page', body),
+  ad: (body: AdBrief) => post<{ ads: Ad[] }>('ad', body),
+  adLine: (body: { line: string; note: string; facts: FactId[]; style: Style }) => post<{ line: Omit<AdLine, 'id'> }>('ad/line', body),
   make: (wish: string) => post<{ skin?: Skin; refused?: boolean }>('missions', { wish }),
   find: async (id: string): Promise<Skin | null> => {
     try {

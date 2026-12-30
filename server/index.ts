@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
+import { AD_READERS, ASKS, FACTS, repairAds, repairLine, type AskId, type FactId, type ReaderId } from '../game/ad';
 import { FAMILIES, buildMission } from '../game/mission';
 import { pageRules, READERS } from '../game/page';
 import { toSkin } from '../game/skin-rules';
@@ -10,7 +11,7 @@ import { tokens } from '../game/text';
 import type { Skin } from '../game/types';
 import { ask, isOn, type Job } from './ai';
 import type { Env } from './env';
-import { build, changePage, listen, makeMission, talk, understandCheck } from './jobs';
+import { build, changePage, listen, makeMission, mendAd, talk, understandCheck, writeAd } from './jobs';
 import { allow } from './money';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -105,6 +106,25 @@ app.post('/api/page', async (c) => {
   if (!Object.hasOwn(READERS, body.reader)) return missing(c);
   const result = await asked(c, changePage(body.page, body.reader, body.note));
   return c.json(result.live ? { live: true, ...result.value } : result);
+});
+
+const facts = (most: number) => z.array(z.enum(Object.keys(FACTS) as [FactId, ...FactId[]])).max(most);
+
+app.post('/api/ad', async (c) => {
+  const body = await read(c, z.object({ reader: z.enum(Object.keys(AD_READERS) as [ReaderId, ...ReaderId[]]), facts: facts(4), ask: z.enum(Object.keys(ASKS) as [AskId, ...AskId[]]), rule: z.enum(['only', 'big', 'free', 'own']), text: z.string().trim().max(240) }));
+  if (body instanceof Response) return body;
+  const result = await ask(c.env, c.req.raw, writeAd(body));
+  if (!result.live) return c.json(result);
+  // The game needs true lines and invented ones in every ad. If the answer does not have them, the practice version writes.
+  const ads = repairAds(result.value, body);
+  return c.json(ads ? { live: true, ads } : { live: false, why: 'error' });
+});
+
+app.post('/api/ad/line', async (c) => {
+  const body = await read(c, z.object({ line: words(120), note: words(240), facts: facts(7), style: z.enum(['loud', 'warm', 'short']) }));
+  if (body instanceof Response) return body;
+  const result = await ask(c.env, c.req.raw, mendAd(body.line, body.note, body.facts, body.style));
+  return c.json(result.live ? { live: true, line: repairLine(result.value, body.facts) } : result);
 });
 
 /** "A bakery app" and "an app for a bakery" are the same wish. */
