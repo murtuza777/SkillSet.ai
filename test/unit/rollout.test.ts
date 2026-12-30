@@ -4,7 +4,7 @@ import { CAUSE } from '@/game/case';
 import { FORECAST } from '@/game/cases/forecast';
 import { practiceQuill } from '@/game/crew';
 import { buildMission, withFix } from '@/game/mission';
-import { activeChecks, newPlay, next, works, type Move, type Play } from '@/game/play';
+import { activeChecks, cameBack, newPlay, next, works, type Move, type Play } from '@/game/play';
 import { complaints, hitInAll, howReleased, reach, releaseNews } from '@/game/rollout';
 import { oneMonthLater, readSkills } from '@/game/score';
 
@@ -68,12 +68,14 @@ describe('letting it out', () => {
     robot.go({ type: 'pull-back', hit: hit + 999 });
     expect(robot.play.scene).toBe('desk');
     expect(robot.play.final).toBeNull();
-    expect(robot.play.rollout).toEqual([{ part: 1, hit, back: true, told: robot.play.checks.map(({ id }) => id) }]);
+    expect(robot.play.rollout).toEqual([{ part: 1, hit, back: true, told: robot.play.checks.map(({ id }) => id), round: 0 }]);
     const { results } = robot.play.rounds.at(-1)!;
     expect(robot.play.checks.length).toBeGreaterThan(0);
     for (const { id } of robot.play.checks) expect(results[id].ok).toBe(false);
+    expect(cameBack(robot.play)).toBe(true);
     robot.go({ type: 'go', scene: 'direct' });
     await robot.send('right');
+    expect(cameBack(robot.play)).toBe(false);
     expect(works(robot.play.final)).toBe(true);
     robot.go({ type: 'release', part: 1 }, { type: 'release', part: 100 }, ...end);
     expect(robot.play.scene).toBe('later');

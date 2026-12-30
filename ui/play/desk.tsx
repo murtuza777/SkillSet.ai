@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { checkMission } from '@/game/box';
 import { withFix } from '@/game/mission';
-import { activeChecks, COST, lastRound, matchCheck, type PlayCheck } from '@/game/play';
+import { activeChecks, cameBack, COST, lastRound, matchCheck, type PlayCheck } from '@/game/play';
 import { diff, shuffle } from '@/game/text';
 import { cap } from '@/game/words';
 import { happen, useStage } from '@/world/stage';
@@ -16,6 +16,7 @@ import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { music, sound } from '../sound';
 import { quiet } from '../sound/speech';
+import { RELEASE } from '../sound/spoken';
 import { useNudge, useStuck } from './hints';
 import { bugIn, type SceneProps } from './kit';
 import { Clip, Cost } from './papers';
@@ -160,14 +161,14 @@ export const Desk = (props: SceneProps) => {
   const key = `${play.id}/${number}`;
   const mine = play.broke.filter((one) => one.round === number);
   /** Quill has just come running with this. Not when we only walked back in. */
-  const [come] = useState(() => !shown.has(key) && !play.dark && !mine.length);
+  const [come] = useState(() => !shown.has(key) && (!play.dark || Boolean(play.rollout)) && !cameBack(play) && !mine.length);
   useEffect(() => { shown.add(key); }, [key]);
   // A new round is a new visit to this table, so the files stay the same while we are here.
   const [files] = useState(() => withFix(mission.files, round.build.files));
   const trick = useTrick(play.id);
   const drawn = useStage(({ works, ready }) => works && ready);
 
-  const [view, setView] = useState<'app' | 'checks' | 'change'>('app');
+  const [view, setView] = useState<'app' | 'checks' | 'change'>(cameBack(play) ? 'checks' : 'app');
   const [reading, setReading] = useState(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -180,7 +181,7 @@ export const Desk = (props: SceneProps) => {
   const holes = [...mine.map(({ what }) => what), ...failing.map(({ label }) => `Broke: ${label}`)];
   const idle = Boolean(build.idle);
   const words = build.say.replace(/^(Fixed|Done)[!.]\s*/, '') || 'It works now. Trust me.';
-  const { say, now, talk } = useTalk(come ? [{ by: 'quill', name: true, text: words }] : []);
+  const { say, now, talk } = useTalk(come ? [{ by: 'quill', name: true, text: words }] : cameBack(play) ? [{ ...RELEASE.told, name: true }] : []);
 
   const app = useApp(mission, files, 'after', (what, how, steps) => {
     if (steps.length) keepTrick(play.id, steps, what);

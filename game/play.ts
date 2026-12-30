@@ -28,6 +28,8 @@ export interface Release {
   back?: boolean;
   /** The checks that people complained about, not found by the player. */
   told?: string[];
+  /** Which version of Quill came back. */
+  round?: number;
 }
 
 export interface Play {
@@ -106,6 +108,9 @@ export const newPlay = (mission: Mission, level: Level, seed: number, id: string
 const add = <T>(list: T[], item: T | undefined) => (item === undefined || list.includes(item) ? list : [...list, item]);
 
 export const lastRound = (play: Play) => play.rounds.at(-1);
+/** This very version was out, and people sent it back. */
+export const cameBack = ({ rollout, rounds, final }: Play) => { const last = rollout?.at(-1); return Boolean(last?.back && !final && last.round === rounds.length - 1); };
+
 export const activeChecks = (mission: Mission, play: Play): PlayCheck[] => [...mission.checks.filter(({ id }) => mission.given.includes(id)), ...play.checks];
 export const works = (results: CheckResults | null) => Boolean(results) && Object.values(results!).every(({ ok }) => ok);
 
@@ -182,7 +187,7 @@ export const next = (mission: Mission, play: Play, move: Move): Play => {
       return {
         ...play, scene: 'desk', minutes: play.minutes + 15, checks: [...play.checks, ...reported], final: null,
         rounds: [...play.rounds.slice(0, -1), { ...round, results: { ...round.results, ...Object.fromEntries(reported.map(({ id }) => [id, play.final![id]])) } }],
-        rollout: [...play.rollout!.slice(0, -1), { ...last, hit: Math.max(0, Math.min(last.hit, Math.round(move.hit ?? last.hit))), back: true, told: reported.map(({ id }) => id) }],
+        rollout: [...play.rollout!.slice(0, -1), { ...last, hit: Math.max(0, Math.min(last.hit, Math.round(move.hit ?? last.hit))), back: true, told: reported.map(({ id }) => id), round: play.rounds.length - 1 }],
       };
     }
     case 'released':

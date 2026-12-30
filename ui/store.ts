@@ -15,6 +15,8 @@ export interface Job {
   cause: string;
   play: Play;
   started: number;
+  /** The door where the call came from. */
+  stop?: CallStop;
 }
 
 /** Somebody who is calling right now. The whole problem comes with the call. */
