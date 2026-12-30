@@ -1,0 +1,29 @@
+/* Driving with a thumb: a clear sheet under all words. On a computer with a mouse it is not there at all. */
+.steer { position: fixed; inset: 0; z-index: -1; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.ui > .steer { pointer-events: none; }
+@media (any-pointer: coarse) { .ui > .steer { pointer-events: auto; } }
+
+/* The stick stands where the thumb landed. A thumb covers the middle, so the ring says where the van goes. */
+.stick { position: absolute; left: 0; top: 0; translate: var(--x, 0) var(--y, 0); pointer-events: none; opacity: 0; scale: .55; transition: opacity .12s, scale .16s var(--out); } .stick[data-on=yes] { opacity: 1; scale: 1; }
+.stick > * { position: absolute; left: 0; top: 0; border-radius: 50%; }
+.stick .ring { width: 144px; height: 144px; margin: -72px; border: 13px solid var(--ink); box-shadow: 0 0 0 3px var(--paper), inset 0 0 0 3px var(--paper); }
+.stick .nose { width: 144px; height: 144px; margin: -72px; border: 13px solid var(--sun); rotate: var(--turn, 0rad); opacity: calc(var(--push, 0) * 6); clip-path: polygon(50% 50%, calc(50% - 14px - var(--push, 0) * 26px) -10%, calc(50% + 14px + var(--push, 0) * 26px) -10%); }
+.stick .knob { width: 66px; height: 66px; margin: -33px; background: var(--sun); border: 6px solid var(--ink); box-shadow: 0 5px 0 rgb(2 12 18 / .55); translate: var(--dx, 0) var(--dy, 0); }
+/* The front window of the van, looking where you go. */
+.stick .knob i { position: absolute; inset: 0; rotate: var(--turn, 0rad); } .stick .knob i::before { content: ''; position: absolute; left: 13px; right: 13px; top: 7px; height: 12px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 82% 100%, 18% 100%); }
+
+/* "There": a ring on the road under the finger. */
+.ping { position: absolute; left: 0; top: 0; width: 56px; height: 56px; margin: -28px; border-radius: 50%; border: 7px solid var(--sun); outline: 3px solid var(--ink); pointer-events: none; opacity: 0; }
+.ping[data-on=a] { animation: ping-a .5s var(--out); } .ping[data-on=b] { animation: ping-b .5s var(--out); }
+@keyframes ping-a { from { scale: .2; opacity: 1; } 60% { opacity: 1; } to { scale: 1.25; opacity: 0; } } @keyframes ping-b { from { scale: .2; opacity: 1; } 60% { opacity: 1; } to { scale: 1.25; opacity: 0; } }
+
+/* The horn. With a keyboard it is the space bar, so there the button only shows up when you walk to it. */
+.honk { position: fixed; right: var(--edge); bottom: calc(var(--edge) * .7 + env(safe-area-inset-bottom)); z-index: 4; min-width: 96px; min-height: 72px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; rotate: 2deg; filter: drop-shadow(0 6px 0 rgb(2 12 18 / .5)); }
+.honk span { display: grid; place-items: center; min-height: 72px; padding: 0 22px 3px; background: var(--ink); color: var(--paper); font: 400 24px/1 var(--poster); clip-path: polygon(0 9px, calc(100% - 12px) 0, 100% calc(100% - 7px), 12px 100%); }
+.honk:active span { background: var(--sun); color: var(--ink); animation: honk .22s linear infinite; } .honk:active { translate: 0 5px; filter: none; }
+.honk:focus-visible { outline: 0; box-shadow: none; } .honk:focus-visible span { background: var(--sun); color: var(--ink); }
+@keyframes honk { 25% { transform: rotate(-3deg) scale(1.05); } 75% { transform: rotate(3deg) scale(1.05); } }
+@media not all and (any-pointer: coarse) { .honk:not(:focus-visible) { clip-path: inset(50%); pointer-events: none !important; } }
+/* At a door the job stands there. */
+.at > .honk { display: none; }
+@media (max-width: 720px) { .honk { bottom: calc(142px + env(safe-area-inset-bottom)); } } @media (max-width: 374px) { .honk { bottom: calc(208px + env(safe-area-inset-bottom)); } }

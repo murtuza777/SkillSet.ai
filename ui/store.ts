@@ -22,6 +22,10 @@ export interface Saved {
   best: Record<string, { stars: number; good: boolean }>;
   /** Best stars per skill. */
   skills: Record<string, number>;
+  /** Bugs in jars, as family/cause. */
+  caught: string[];
+  /** The first catch, before anything was asked. */
+  opened: boolean;
   job: Job | null;
   /** Jobs left half done, to go on with later. */
   parked: Record<string, Job>;
@@ -46,7 +50,7 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, job: null, parked: {}, page: null, made: [], voted: false, sound: true };
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, made: [], voted: false, sound: true };
 const KEY = 'skillset-1';
 
 let state: Saved | null = null;

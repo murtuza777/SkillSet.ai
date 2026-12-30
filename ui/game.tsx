@@ -1,18 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { newPlay } from '@/game/play';
 import { buildMission, FAMILIES, pickCause } from '@/game/mission';
 import { pickReader } from '@/game/page';
 import type { Level, Skin } from '@/game/types';
 import { SKINS } from '@/game/skins';
+import { setStage, stage } from '@/world/stage';
 
 import { api } from './api';
+import { travel } from './kit/wipe';
+import { ColdOpen, enterStudio, FIRST_JAR, Title } from './open';
 import { FrontPage } from './page/front-page';
-import { PlayMission } from './play/play';
+import { PlayMission, stopOf } from './play/play';
 import { sound } from './sound';
-import { Start } from './start';
 import { save, savedNow, useSaved, type Saved } from './store';
 import { Town } from './town';
 
@@ -24,13 +26,13 @@ const park = ({ job, parked }: Saved, id: string) => {
   return job && job.skin.id !== id && job.play.scene !== 'later' ? { ...rest, [job.skin.id]: job } : rest;
 };
 
-const startJob = (skin: Skin) => {
+const startJob = (skin: Skin, wanted?: string) => {
   save((now) => {
     const seen = now.seen[skin.id] ?? [];
-    const cause = pickCause(skin, seen);
+    const cause = wanted ?? pickCause(skin, seen);
     const all = Object.keys(FAMILIES[skin.family].causes);
     return {
-      seen: { ...now.seen, [skin.id]: all.every((one) => seen.includes(one)) ? [...seen.filter((one) => one !== cause), cause] : [...seen, cause] },
+      seen: { ...now.seen, [skin.id]: all.every((one) => seen.includes(one)) || seen.includes(cause) ? [...seen.filter((one) => one !== cause), cause] : [...seen, cause] },
       parked: park(now, skin.id),
       job: { skin, cause, started: Date.now(), play: newPlay(buildMission(skin, cause), now.level ?? 'none', seed(), crypto.randomUUID()) },
     };
@@ -38,17 +40,32 @@ const startJob = (skin: Skin) => {
   sound('ring');
 };
 
+/** Goes on with a job that is half done, or starts it. A friend's link asks for one certain bug. */
+const openJob = (skin: Skin, cause?: string) => {
+  const { job, parked } = savedNow();
+  const half = job?.skin.id === skin.id && job.play.scene !== 'later' ? job : parked[skin.id];
+  if (!half || (cause && half.cause !== cause)) startJob(skin, cause);
+  else if (half !== job) save((now) => ({ job: half, parked: park(now, skin.id) }));
+};
+
+type View = 'title' | 'open' | 'town' | 'job' | 'page';
+interface Invite { skin: Skin; cause?: string }
+
 export const Game = () => {
   const saved = useSaved();
-  const [view, setView] = useState<'town' | 'job' | 'page'>('town');
-  const [asking, setAsking] = useState(false);
+  // Null: nobody has decided yet, so it follows from what is saved.
+  const [view, setView] = useState<View | null>(null);
+  const [fresh, setFresh] = useState(false);
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const now: View = view ?? (saved?.level ? 'town' : 'title');
 
-  const play = (skin: Skin) => {
-    const { job, parked } = savedNow();
-    if (parked[skin.id]) save((now) => ({ job: parked[skin.id], parked: park(now, skin.id) }));
-    else if (!(job && job.skin.id === skin.id && job.play.scene !== 'later')) startJob(skin);
-    setView('job');
-  };
+  /** Into a job: the camera flies when we already stand at the door, otherwise the wipe hides the trip. */
+  const play = useCallback((skin: Skin, cause?: string) => {
+    const go = () => { openJob(skin, cause); setView('job'); };
+    const { near, place, ready } = stage();
+    const scene = savedNow().job?.skin.id === skin.id ? savedNow().job!.play.scene : 'meet';
+    if (ready && place === 'town' && near === stopOf(skin.id) && (scene === 'meet' || scene === 'later')) { setStage({ stop: near }); go(); } else travel(scene === 'meet' || scene === 'later' ? skin.place : 'The studio', go);
+  }, []);
   const openPage = () => {
     const { page, seen } = savedNow();
     if (!page || page.scene === 'later') {
@@ -60,25 +77,46 @@ export const Game = () => {
     }
     setView('page');
   };
+  const toTown = () => {
+    if (stage().place === 'town') setView('town');
+    else travel('The town', () => setView('town'));
+  };
 
-  // A link from a friend: "?job=rosa" opens that job after the first question.
-  const [invited, setInvited] = useState<Skin | null>(null);
+  // A link from a friend: "?job=rosa&bug=2" opens that job with that bug. People without a level catch the first bug before.
+  const asked = useRef(false);
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get('job');
-    if (!id) return;
-    history.replaceState(null, '', '/');
+    const query = new URLSearchParams(location.search);
+    const id = query.get('job');
+    const bug = Number(query.get('bug'));
+    if (!id || asked.current) return;
+    asked.current = true;
+    query.delete('job');
+    query.delete('bug');
+    history.replaceState(null, '', query.size ? `/?${query}` : '/');
     const own = SKINS.find((skin) => skin.id === id);
     void (own ? Promise.resolve(own) : api.find(id)).then((skin) => {
       if (!skin) return;
       if (!own) save((now) => ({ made: [skin, ...now.made.filter((one) => one.id !== skin.id)].slice(0, 12) }));
-      if (savedNow().level) play(skin);
-      else setInvited(skin);
+      const cause = Object.keys(FAMILIES[skin.family].causes)[bug - 1];
+      if (savedNow().level) play(skin, cause);
+      else setInvite({ skin, cause });
     });
-  }, []);
+  }, [play]);
 
-  if (!saved?.level || asking)
-    return <Start onLevel={(level: Level) => { save({ level }); setAsking(false); if (invited) { play(invited); setInvited(null); } }} />;
-  if (view === 'job' && saved.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={() => setView('town')} onAgain={() => { startJob(saved.job!.skin); window.scrollTo(0, 0); }} />;
-  if (view === 'page' && saved.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={() => setView('town')} onAgain={openPage} />;
-  return <Town saved={saved} onPlay={play} onPage={openPage} onLevel={() => setAsking(true)} />;
+  // The shelf in the studio always shows what is really caught.
+  const caught = saved?.caught;
+  useEffect(() => { if (caught) setStage({ jars: caught }); }, [caught]);
+
+  const learned = (level: Level, got: boolean) => save(({ seen, caught: jars }) => ({
+    level,
+    opened: true,
+    ...(got ? { caught: [...new Set([...jars, FIRST_JAR])], seen: { ...seen, rosa: [...new Set([...(seen.rosa ?? []), 'lost-answer'])] } } : {}),
+  }));
+
+  if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={toTown} onAgain={() => { const { skin } = savedNow().job!; const again = () => startJob(skin); if (stage().place === 'town') again(); else travel(skin.place, again); }} />;
+  if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={toTown} onAgain={openPage} />;
+  if (now === 'open')
+    return <ColdOpen caller={invite?.skin ?? SKINS[0]} onLevel={learned} onDrive={() => { if (invite) { const { skin, cause } = invite; setInvite(null); play(skin, cause); } else travel('The town', () => { setFresh(true); setView('town'); }); }} />;
+  if (now === 'title' || !saved) return <Title onPlay={() => enterStudio(() => setView('open'))} />;
+  return <Town saved={saved} fresh={fresh} onPlay={play} onPage={openPage} onLevel={(level) => save({ level })} />;
 };
