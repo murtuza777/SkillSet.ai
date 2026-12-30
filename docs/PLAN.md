@@ -152,7 +152,7 @@ These are estimates from our real prompts at $0.30 in and $1.20 out for a millio
 | Every town job in a real browser: phone, small phone, desktop, keyboard only, reduced motion, without 3D, and lost on purpose | Work from start to end |
 | Keyboard only, refresh in the middle, broken save, nine screen widths | Work |
 | The real AI on the live site: talking, repairing, checking, ads, front page, new jobs | Works. Most questions take 1 to 4 seconds. When the model is slow, the game asks a second time and takes the first answer. A vague order often gets a wrong repair, a precise one mostly a right one, and that is the game |
-| Sound: 1,342 recorded lines, one voice at a time, music without drop-outs in our measurements | Works. A speech recogniser understood nearly all lines. Nobody has listened to all of them yet |
+| Sound: 1,347 recorded lines, one voice at a time, music without drop-outs in our measurements | Works. A speech recogniser understood nearly all lines. Nobody has listened to all of them yet |
 | A file that is missing for a moment, for example while a new version goes live, or no net for some seconds | The page tries again by itself, and never reloads a game that is in use |
 | Accessibility scan of the screens (WCAG AA) | No known problems |
 

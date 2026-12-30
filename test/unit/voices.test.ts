@@ -41,7 +41,7 @@ describe('recorded voices', () => {
   it('gives every face a voice for our own answers in a job an AI made up', () => {
     // Words from the job itself have no recording. Everything around them has one, for every kind of problem.
     for (const look of LOOKS) for (const skin of SKINS.filter(({ family }) => family !== 'bad-count')) for (const cause of Object.keys(FAMILIES[skin.family].causes)) {
-      const say = (one: Skin) => buildMission(one, cause).questions.flatMap((question) => breaths(question.say));
+      const say = (one: Skin) => { const mission = buildMission(one, cause); return [...mission.opening.slice(2).flatMap((text) => breaths(text)), ...mission.questions.flatMap((question) => breaths(question.say)), ...askWhatNow(mission)]; };
       const other = new Set(say({ ...skin, thing: { one: 'xxx', many: 'xxxs' }, who: { one: 'yyy', many: 'yyys' }, item: 'zzz', spots: ['Q 1', 'Q 2'], spot: 'the qqq', button: 'Qqq' }));
       for (const text of say(skin).filter((one) => other.has(one))) expect(book[keyOf({ by: look, text })], `${look}: ${text}`).toBeDefined();
     }

@@ -161,7 +161,7 @@ const ending = (mission: Mission) => [...askWhatNow(mission), ...ENDS.flatMap((c
 const same = hand.map(ending).reduce((all, one) => all.filter((text) => one.includes(text)));
 // And what they tell about the problem, wherever it names nothing from the job itself: build the job with every word of it marked.
 const marked = <T,>(value: T, key = ''): T => (typeof value === 'string' ? (['id', 'family', 'look'].includes(key) ? value : value.replace(/\b\w/g, '\u00a7$&')) : Array.isArray(value) ? value.map((one) => marked(one, key)) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([name, one]) => [name, marked(one, name)])) : value) as T;
-const told = ({ opening, questions }: Mission) => [...opening.flatMap(breaths), ...questions.flatMap(({ say }) => breaths(say))];
+const told = (mission: Mission) => [...mission.opening.flatMap((text) => breaths(text)), ...mission.questions.flatMap(({ say }) => breaths(say)), ...askWhatNow(mission)];
 const free = SKINS.filter(({ family }) => family !== 'bad-count').flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).flatMap((cause) => { const real = new Set(told(buildMission(skin, cause))); return told(buildMission(marked(skin), cause)).filter((text) => real.has(text)); }));
 const bugs = hand.filter(({ family }) => family !== 'bad-count').map(({ cause }) => `${BUG_NAMES[cause]}! So that is what it looks like.`);
 for (const client of clients) add('every client', client, ...same, ...bugs, ...free);
