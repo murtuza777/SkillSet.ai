@@ -5,7 +5,8 @@ import { useSyncExternalStore } from 'react';
 import type { AdRun } from '@/game/ad';
 import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
-import type { Level, Skin } from '@/game/types';
+import type { FieldId, Level, Skin } from '@/game/types';
+import type { CallStop } from '@/world/stage';
 
 import { learnedBefore } from './guide/lessons';
 
@@ -14,6 +15,19 @@ export interface Job {
   cause: string;
   play: Play;
   started: number;
+}
+
+/** Somebody who is calling right now. The whole problem comes with the call. */
+export interface Call {
+  skin: Skin;
+  stop: CallStop;
+  /** When it rang, and when they ask somebody else. */
+  at: number;
+  until: number;
+  /** The client who told them about you. */
+  sent?: string;
+  /** An AI wrote it while you were in town. */
+  fresh?: boolean;
 }
 
 /** Everything the game remembers, kept only on the player's own device. */
@@ -35,6 +49,13 @@ export interface Saved {
   page: PageRun | null;
   ad: AdRun | null;
   made: Skin[];
+  /** What you want to get good at. The calls come from there. */
+  career: FieldId | null;
+  /** How much people trust you, for every career. A job that holds adds one, a job that breaks takes one. */
+  trust: Record<FieldId, number>;
+  /** Made-up problems you have had already, newest last. */
+  met: string[];
+  calls: Call[];
   voted: boolean;
   sound: boolean;
   /** What the guide has shown already. It never says the same thing twice. */
@@ -58,7 +79,7 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], voted: false, sound: true, taught: [], tips: true };
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], voted: false, sound: true, taught: [], tips: true };
 const KEY = 'skillset-1';
 
 let state: Saved | null = null;
