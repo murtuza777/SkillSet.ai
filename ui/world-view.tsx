@@ -18,16 +18,23 @@ const photoOf = ({ place, shot, stop, look, power, machine }: StageState) => {
   return machine && shot !== 'room' && shot !== 'shelf' ? `machine-${machine.family}` : 'studio';
 };
 
-/** Says which part of the screen the words leave free, so the camera can put the machine there. Every panel cuts off the side where it costs least. */
+type Box = [left: number, top: number, right: number, bottom: number];
+const room = ([left, top, right, bottom]: Box) => Math.max(0, right - left) * Math.max(0, bottom - top);
+
+/** The largest empty part. Every panel cuts off one of four sides, and all ways are tried: on a phone the best first cut can be the wrong one. */
+const largest = (box: Box, [panel, ...rest]: DOMRect[]): Box => {
+  if (!panel) return box;
+  const [left, top, right, bottom] = box;
+  if (panel.right <= left || panel.left >= right || panel.bottom <= top || panel.top >= bottom) return largest(box, rest);
+  const cuts: Box[] = [[panel.right, top, right, bottom], [left, panel.bottom, right, bottom], [left, top, panel.left, bottom], [left, top, right, panel.top]];
+  return cuts.filter((cut) => room(cut) > 0).map((cut) => largest(cut, rest)).reduce((best, one) => (room(one) > room(best) ? one : best), [left, top, left, top]);
+};
+
+/** Says which part of the screen the words leave free, so the camera can put the machine there. */
 const measure = () => {
-  let [left, top, right, bottom] = [0, 0, innerWidth, innerHeight];
-  const panels = [...document.querySelectorAll('[data-over]')].map((panel) => panel.getBoundingClientRect()).filter(({ width, height }) => width > 1 && height > 1);
-  for (const box of panels.sort((a, b) => b.width * b.height - a.width * a.height)) {
-    if (box.right <= left || box.left >= right || box.bottom <= top || box.top >= bottom) continue;
-    const cuts = [[box.right, top, right, bottom], [left, box.bottom, right, bottom], [left, top, box.left, bottom], [left, top, right, box.top]];
-    const room = ([a, b, c, d]: number[]) => Math.max(0, c - a) * Math.max(0, d - b);
-    [left, top, right, bottom] = cuts.reduce((best, cut) => (room(cut) > room(best) ? cut : best));
-  }
+  // On a phone the bench has no box of its own, but its levers do.
+  const panels = [...document.querySelectorAll('[data-over], [data-over] .levers')].map((panel) => panel.getBoundingClientRect()).filter(({ width, height }) => width > 1 && height > 1);
+  const [left, top, right, bottom] = largest([0, 0, innerWidth, innerHeight], panels);
   const part = (value: number, of: number) => Math.round((value / of) * 100) / 100;
   const free = { left: part(left, innerWidth), top: part(top, innerHeight), right: part(right, innerWidth), bottom: part(bottom, innerHeight) };
   if (JSON.stringify(free) !== JSON.stringify(stage().free)) setStage({ free });
