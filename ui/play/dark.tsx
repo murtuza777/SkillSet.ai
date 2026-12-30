@@ -8,7 +8,7 @@ import { lastRound } from '@/game/play';
 import { shuffle } from '@/game/text';
 import { happen, setStage, stage, useStage } from '@/world/stage';
 
-import { BUGS } from '../bugs';
+import { bugAt } from '../bugs';
 import { Heading } from '../kit/heading';
 import { FileSheet, Receipt } from '../kit/paper';
 import { Say } from '../kit/say';
@@ -16,7 +16,7 @@ import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { music, sound } from '../sound';
 import { useStuck } from './hints';
-import { bugIn, type SceneProps } from './kit';
+import { bugIn, bugOf, type SceneProps } from './kit';
 
 interface Puzzle extends SceneProps {
   done: (ok: boolean, tries: number) => void;
@@ -193,7 +193,7 @@ const Light = ({ mission, play, move }: SceneProps) => {
   const [shipping, setShipping] = useState(false);
   const drawn = useStage(({ works, ready }) => works && ready);
   const { build } = lastRound(play)!;
-  const bug = BUGS[mission.cause] ?? { name: 'The bug', joke: '', line: '' };
+  const bug = bugAt(`${mission.family}/${bugOf(mission)}`);
   useShot({ place: 'studio', shot: shipping ? 'jar' : 'machine', power: true, scoutAway: false, bug: bugIn(mission, play, shipping ? 'boxed' : 'shown'), moods: { scout: 'sure', quill: 'sure', ledger: 'sure' } });
   useEffect(() => {
     lamps(LAMPS);

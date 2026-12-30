@@ -437,9 +437,9 @@ export const buildRoom = (kit: Kit, glow: Glow) => {
 
   const toy = (name: string, x: number, z: number, turn = 0, size = 1, y = 0) => assets.toy(name).clone().applyMatrix4(moved(x, y, z, turn, size));
   const furniture = new Mesh(join([
-    toy('armchair_pillows', -5.35, 2.05, 1.95, 1.05), toy('lamp_standing', FLOOR_LAMP.x, FLOOR_LAMP.z, 0, 1.12), toy('cactus_medium_A', -6.42, -4.0, 0.4, 1.3), toy('cactus_medium_B', 6.75, -1.35, 0.8, 1.6), toy('cactus_small_A', 4.2, -4.05, 0, 1.15),
+    toy('armchair_pillows', -5.35, 2.05, 1.95, 1.05), toy('lamp_standing', FLOOR_LAMP.x, FLOOR_LAMP.z, 0, 1.12), toy('cactus_medium_A', -6.42, -4.0, 0.4, 1.3), toy('cactus_medium_B', -2.7, 5.75, 0.8, 1.6), toy('cactus_small_A', -3.85, 5.75, 0, 1.15),
     toy('lamp_table', -2.62, -4.02, 0, 0.62, 1 + STAGE.high), toy('book_set', 1.15, -4.05, 0.1, 0.7, 1.33 + STAGE.high),
-    toy('parcel_A', 3.05, 3.5, 0.5, 1.5), toy('parcel_B', 3.95, 3.15, -0.3, 1.5), toy('parcel_C', 3.75, 3.2, 0.25, 1.15, 0.62), toy('box_A', 5.0, -3.6, 0.3, 5.2), toy('crate', 6.4, -3.7, -0.12, 0.85), toy('parcel_B', 6.35, -3.7, 0.5, 1.3, 0.3),
+    toy('parcel_A', 3.05, 3.5, 0.5, 1.5), toy('parcel_B', 3.95, 3.15, -0.3, 1.5), toy('parcel_C', 3.75, 3.2, 0.25, 1.15, 0.62), toy('box_A', -4.75, 5.55, 0.3, 5.2), toy('crate', -6.2, 5.3, -0.12, 0.85), toy('parcel_B', -6.25, 5.3, 0.5, 1.3, 0.3),
     toy('chair_stool', -3.35, 3.0, 0.4, 1.35), toy('book_single', -3.35, 3.0, 0.7, 0.8, 0.72),
   ]), toyPaint(glow, assets.toySheet, { roughness: 0.7 }));
   furniture.castShadow = solid;
@@ -448,7 +448,7 @@ export const buildRoom = (kit: Kit, glow: Glow) => {
   // Soft dark under everything that stands. It holds the room together, on every computer.
   const shade = new Blobs(26, 0.62);
   shade.begin();
-  for (const [x, z, wide, long] of [[0, 0.75, 8.4, 5], [0, 0.7, 6.4, 3.2], [-5.35, 2.05, 2.8, 2.8], [FLOOR_LAMP.x, FLOOR_LAMP.z, 1.3, 1.3], [PHONE.x, PHONE.z, 1.4, 1.4], [5.35, 1.7, 2.9, 2.8], [3.5, 3.35, 2.4, 1.9], [6.4, -3.7, 2.6, 2.4], [6.75, -1.35, 1.8, 1.8], [-1.2, -2, 10.4, 1.3], [-6.42, -4, 1.7, 1.7], [-3.35, 3, 1.3, 1.3], [0, -4.6, 17, 1.8], [-7, 0.8, 1.8, 12], [5, -3.7, 1.8, 1.7]]) shade.put(x, 0.004, z, wide, long);
+  for (const [x, z, wide, long] of [[0, 0.75, 8.4, 5], [0, 0.7, 6.4, 3.2], [-5.35, 2.05, 2.8, 2.8], [FLOOR_LAMP.x, FLOOR_LAMP.z, 1.3, 1.3], [PHONE.x, PHONE.z, 1.4, 1.4], [5.35, 1.7, 2.9, 2.8], [3.5, 3.35, 2.4, 1.9], [-6.2, 5.3, 2.6, 2.4], [-2.7, 5.75, 1.8, 1.8], [-1.2, -2, 10.4, 1.3], [-6.42, -4, 1.7, 1.7], [-3.35, 3, 1.3, 1.3], [0, -4.6, 17, 1.8], [-7, 0.8, 1.8, 12], [-4.75, 5.55, 1.8, 1.7]]) shade.put(x, 0.004, z, wide, long);
   for (const [x, z, wide, long] of [[-1.5, -3.75, 3.6, 2], [2.02, -3.75, 3.2, 2], [BIN.x, BIN.z, 0.9, 0.9], [-1.2, -4.6, 9, 1.2]]) shade.put(x, STAGE.high + 0.004, z, wide, long);
   shade.end();
   shade.mesh.frustumCulled = false;

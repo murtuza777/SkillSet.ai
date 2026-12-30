@@ -72,6 +72,8 @@ export interface StageState {
   bug: { family: FamilyId; cause: string | null; state: BugState } | null;
   /** Bugs caught so far, as family/cause. */
   jars: string[];
+  /** The jar the shelf talks about. Without one it is the newest. */
+  pick: string | null;
   talking: Person | CrewName | null;
   /** The mood of the client's street a month later. */
   street: 'calm' | 'party' | 'angry';
@@ -104,7 +106,7 @@ export const BOARD = 'No free popcorn. Sorry.';
 export const FIRST: StageState = {
   place: 'town', shot: 'title', stop: 'rosa', look: null,
   moods: { scout: 'sure', quill: 'sure', ledger: 'sure' }, scoutAway: false, power: true,
-  machine: null, bug: null, jars: [], talking: null, street: 'calm', open: [], calls: {}, fame: 0, drive: null, near: null,
+  machine: null, bug: null, jars: [], pick: null, talking: null, street: 'calm', open: [], calls: {}, fame: 0, drive: null, near: null,
   board: BOARD, friday: null,
   still: false, ready: false, works: true, free: { left: 0, top: 0, right: 1, bottom: 1 },
 };
