@@ -9,6 +9,7 @@ import { CALL_STOPS, Callers, isCall } from './callers';
 import { Cinema } from './cinema';
 import type { Frame } from './director';
 import { alongRoad, drive, newVan, Pilot, wrap, type Bump, type Van, type Want } from './drive';
+import { growHouse, PARKED } from './fame';
 import { live } from './live';
 import { toyPaint } from './paint';
 import { Figure } from './people';
@@ -77,6 +78,8 @@ export class Town implements Place {
   private bugs: BugShow;
   private cinema: Cinema;
   private callers: Callers;
+  /** What our house has got for being known. */
+  private won: ReturnType<typeof growHouse>;
   /** A small barrel for the jar, a month later. */
   private barrel: Mesh;
   private jarAt = new Vector3();
@@ -90,7 +93,9 @@ export class Town implements Place {
     scene.background = new Color(NIGHT.haze);
     this.scenery = buildScenery(assets, glow);
     this.callers = new Callers(glow, quality.shadows);
-    scene.add(this.scenery.group, this.callers.group);
+    this.won = growHouse(glow, ROOF.building_D, quality.shadows);
+    this.won.group.position.set(middle(STUDIO)[0], 0, middle(STUDIO)[1]);
+    scene.add(this.scenery.group, this.callers.group, this.won.group);
     this.sky = makeSky(new Vector3(-0.55, 0.42, -0.72));
     scene.add(this.sky.sky, makeSea(glow, shoreLine()));
 
@@ -300,7 +305,6 @@ export class Town implements Place {
       const who = whoAt(state.stop, state);
       if (who && (this.clients.get(state.stop)?.id ?? who) !== who) this.seat(state.stop, who);
     }
-    if (state.calls !== before.calls || state.stop !== before.stop || state.shot !== before.shot) this.callers.change(state, isCall(state.stop) && close(state) ? state.stop : null);
     if (state.place !== 'town') motor(null);
     if (state.stop !== before.stop || state.shot !== before.shot) {
       const { person, out } = STOPS[state.stop];
@@ -377,8 +381,10 @@ export class Town implements Place {
     }
     this.moveVan(dt, time);
     this.moveCars(dt);
+    if (state.fame) this.push(middle(STUDIO)[0] + PARKED.x, middle(STUDIO)[1] + PARKED.z);
     this.moveWalkers(dt, time, state);
-    this.callers.update(dt, time, state.still);
+    this.callers.update(dt, time, state, isCall(state.stop) && close(state) ? state.stop : null);
+    this.won.grow(state.fame);
     this.moveCones(dt);
     this.stops(dt, time, state);
     this.light(dt, time, state);
@@ -398,6 +404,7 @@ export class Town implements Place {
 
     this.blobs.begin();
     if (!this.van.wet) this.blobs.put(this.van.x, 0.105, this.van.z, 0.72, 1.24, this.van.turn);
+    if (state.fame) this.blobs.put(middle(STUDIO)[0] + PARKED.x, 0.105, middle(STUDIO)[1] + PARKED.z, 0.72, 1.24, PARKED.turn);
     for (const { x, z, turn } of this.cars) this.blobs.put(x, 0.105, z, 0.66, 1.2, turn);
     for (const { x, z, y, figure } of this.walkers) if (figure.group.visible) this.blobs.put(x, 0.105, z, 0.34 - (y - 0.1) * 0.2);
     for (const { group } of [...this.clients.values(), ...this.crowd, ...this.cinema.people]) if (group.visible) this.blobs.put(group.position.x, 0.105, group.position.z, 0.36);
@@ -474,6 +481,21 @@ export class Town implements Place {
   }
   private speedBefore = 0;
 
+  /** A bump with something as big as a car pushes the van away. True when it was a hard one. */
+  private push(x: number, z: number) {
+    const { van } = this;
+    const [dx, dz] = [van.x - x, van.z - z];
+    const near = Math.hypot(dx, dz);
+    if (near >= 0.62 || near < 0.01 || van.wet) return false;
+    van.x += (dx * (0.62 - near)) / near; van.z += (dz * (0.62 - near)) / near;
+    const hard = Math.hypot(van.vx, van.vz);
+    if (hard <= 1.2) return false;
+    this.noise('bump', hard);
+    this.kit.director.shake(0.25);
+    van.vx *= 0.4; van.vz *= 0.4;
+    return true;
+  }
+
   private moveCars(dt: number) {
     const { dummy, van } = this;
     // Nobody drives through the picture while people talk.
@@ -503,17 +525,9 @@ export class Town implements Place {
       if (car.wait > 1.4 && Math.hypot(van.x - car.x, van.z - car.z) < 2) { car.wait = -4; this.noise('horn', 0.4); }
       car.x += fx * car.speed * dt;
       car.z += fz * car.speed * dt;
-      // A bump with the van pushes the van away.
-      const [vx, vz] = [van.x - car.x, van.z - car.z];
-      const near = Math.hypot(vx, vz);
-      if (near < 0.62 && near > 0.01 && !van.wet) {
-        const push = (0.62 - near) / near;
-        van.x += vx * push; van.z += vz * push;
-        const hard = Math.hypot(van.vx, van.vz);
-        // Who is pushed from behind hurries out of the way, or our van would stand behind a slow car for ever.
-        const behind = vx * fx + vz * fz < -0.3;
-        if (hard > 1.2) { this.noise('bump', hard); this.kit.director.shake(0.25); van.vx *= 0.4; van.vz *= 0.4; car.speed = behind ? 5 : 0; }
-      }
+      // Who is pushed from behind hurries out of the way, or our van would stand behind a slow car for ever.
+      const behind = (van.x - car.x) * fx + (van.z - car.z) * fz < -0.3;
+      if (this.push(car.x, car.z)) car.speed = behind ? 5 : 0;
       dummy.position.set(car.x, 0.1, car.z);
       dummy.rotation.set(0, car.turn, 0);
       dummy.scale.setScalar(1);

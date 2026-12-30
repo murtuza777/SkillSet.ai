@@ -107,5 +107,15 @@ const spire = () => {
   ]);
 };
 
+/** The room we build on our own roof once the whole town knows us. Its floor is at 0. */
+export const makeLoft = () => housed([
+  block([1.5, 0.78, 0.96], '#2f6f68', [0, 0.39, 0]), soft([1.64, 0.09, 1.12], TRIM, [0, 0.8, 0]), ...row([1.5, 0.96], 0.42, [4, 2], [0.3, 0.44]),
+  // Somebody works up here every night, so three of the big windows are always lit.
+  ...[-0.56, -0.19, 0.56].map((x): Bit => [new PlaneGeometry(0.3, 0.44), '#fff0c8', { at: [x, 0.42, 0.489] }, 0.4]),
+  // A dish to hear who calls from far away, and trees in pots.
+  [new CylinderGeometry(0.015, 0.02, 0.3, 6), '#c9d3da', { at: [0.5, 0.98, -0.1] }], [new CylinderGeometry(0.2, 0.07, 0.08, 16), '#e8eef0', { at: [0.5, 1.16, -0.06], turn: [1.05, 0.3, 0] }], [new CylinderGeometry(0.15, 0.15, 0.01, 16), '#8d9aa3', { at: [0.512, 1.182, -0.022], turn: [1.05, 0.3, 0] }], [new SphereGeometry(0.035, 8, 6), '#ff8a5c', { at: [0.54, 1.22, 0.06] }, 0.5],
+  ...[-0.86, 0.86].flatMap((x): Bit[] => [[new CylinderGeometry(0.08, 0.06, 0.12, 8), '#b4573a', { at: [x, 0.06, 0.3] }], [new ConeGeometry(0.11, 0.34, 7), '#2f8f62', { at: [x, 0.28, 0.3] }]]),
+]);
+
 /** What stands on a tile of the new quarter: the shape, how big, and which way round. */
 export const NEW = { shop, office, tower, spire };

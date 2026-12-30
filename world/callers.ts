@@ -79,6 +79,8 @@ export class Callers {
   private phones: InstancedMesh;
   private waves: InstancedMesh;
   private pools: InstancedMesh;
+  /** What the doors show already. */
+  private seen: { calls?: StageState['calls']; shot?: StageState['shot']; last?: CallStop | null } = {};
 
   constructor(private glow: Glow, shadows: boolean) {
     this.doors = CALL_STOPS.map((id) => {
@@ -111,7 +113,9 @@ export class Callers {
   top(id: CallStop) { return (kindOf(id).y + 0.95) * this.doors[CALL_STOPS.indexOf(id)].low; }
 
   /** `last` keeps the light on while we talk to somebody whose call we have just taken. */
-  change({ calls, shot }: StageState, last: CallStop | null) {
+  private show({ calls, shot }: StageState, last: CallStop | null) {
+    if (calls === this.seen.calls && shot === this.seen.shot && last === this.seen.last) return;
+    this.seen = { calls, shot, last };
     this.doors.forEach((door, n) => {
       const caller = calls[door.id] ?? (last === door.id ? door.caller : null);
       if (caller?.name === door.caller?.name && caller?.field === door.caller?.field) return;
@@ -162,7 +166,9 @@ export class Callers {
     if (sign) { sign.mesh.scale.y = low; sign.mesh.position.y = y * low; }
   }
 
-  update(dt: number, time: number, still: boolean) {
+  update(dt: number, time: number, state: StageState, last: CallStop | null) {
+    this.show(state, last);
+    const { still } = state;
     let rings = false;
     this.doors.forEach((door, n) => {
       const { id, x, z, caller } = door;
