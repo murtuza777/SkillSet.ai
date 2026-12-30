@@ -21,7 +21,9 @@ import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
 import { ALL_BUGS, BUG_NAMES, canSend, drawJar, drawPoster, linkFor, share, shareText, type JarState, type Shared } from '../share';
-import { babble, music, sound } from '../sound';
+import { music, sound } from '../sound';
+import { quiet, soon } from '../sound/speech';
+import { answers, askWhatNow } from '../sound/spoken';
 import { savedNow } from '../store';
 import type { SceneProps } from './kit';
 
@@ -38,14 +40,19 @@ const later = (then: () => void, ms: number) => { const timer = setTimeout(then,
 
 export interface Line { by: Person | CrewName | 'sana'; text: string; name?: boolean | string }
 
-/** A few sentences, one at a time. A click or Space goes faster. The last one stays. */
-export const Talk = ({ lines, onEnd, stay = 700, className = '' }: { lines: Line[]; onEnd?: () => void; stay?: number; className?: string }) => {
+/**
+ * A few sentences, one at a time. A click or Space goes faster. The last one stays.
+ * `onEnd`: the last words are there. `onSaid`: the last voice is finished too.
+ */
+export const Talk = ({ lines, onEnd, onSaid, stay = 200, className = '' }: { lines: Line[]; onEnd?: () => void; onSaid?: () => void; stay?: number; className?: string }) => {
   const [n, setN] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const said = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const end = useRef(onEnd);
-  useEffect(() => { end.current = onEnd; }, [onEnd]);
+  const end = useRef({ onEnd, onSaid });
+  useEffect(() => { end.current = { onEnd, onSaid }; }, [onEnd, onSaid]);
+  const coming = lines.map((line) => `${line.by}\n${line.text}`).join('\n\n');
+  useEffect(() => { soon(coming.split('\n\n').map((line) => { const [who, words] = line.split('\n'); return { by: who, text: words }; })); }, [coming]);
   const at = Math.min(n, lines.length - 1);
   const last = at === lines.length - 1;
   const { by, text, name } = lines[at];
@@ -58,8 +65,11 @@ export const Talk = ({ lines, onEnd, stay = 700, className = '' }: { lines: Line
   const done = () => {
     clearTimeout(timer.current);
     said.current = true;
-    if (last) end.current?.();
-    else timer.current = setTimeout(go, stay + text.length * 22);
+    if (last) end.current.onEnd?.();
+  };
+  const next = () => {
+    if (last) end.current.onSaid?.();
+    else timer.current = setTimeout(go, stay);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
@@ -72,7 +82,7 @@ export const Talk = ({ lines, onEnd, stay = 700, className = '' }: { lines: Line
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
   }, [go]);
-  return <div ref={box} className={className} data-more={last ? undefined : ''} onClickCapture={() => { if (said.current) go(); }}><Say key={at} by={by} text={text} name={name} onDone={done} /></div>;
+  return <div ref={box} className={className} data-more={last ? undefined : ''} onClickCapture={() => { if (said.current) go(); }}><Say key={at} by={by} text={text} name={name} onDone={done} onSaid={next} /></div>;
 };
 
 /** Without the 3D world you can not see who talks, so their name is written there. */
@@ -96,9 +106,7 @@ export const Decide = ({ mission, move }: SceneProps) => {
   useEffect(() => { music('town'); }, []);
 
   const lines = useMemo<Line[]>(() => {
-    // The question is about the client. When they ask it themselves it becomes "I".
-    const facts = mission.decision.question.replace(/What do you tell .+ to do\?/, '').trim().split(/(?<=[.!?])\s+/).filter(Boolean);
-    return ['So it looks fixed. But wait...', ...facts, 'What do I do now?'].map((text) => ({ by: client.look, text, name }));
+    return askWhatNow(mission).map((text) => ({ by: client.look, text, name }));
   }, [mission, client, name]);
   const choose = (choice: string) => {
     if (step !== 'ask') return;
@@ -108,7 +116,7 @@ export const Decide = ({ mission, move }: SceneProps) => {
   };
   const decide = (because: string) => { setWhy(because); setStep('done'); };
   const mine = why.trim();
-  const leave = () => setTimeout(() => move({ type: 'decide', id, why: mine }), 1300);
+  const leave = () => setTimeout(() => move({ type: 'decide', id, why: mine }), 400);
 
   return (
     <div className="scene end">
@@ -119,7 +127,7 @@ export const Decide = ({ mission, move }: SceneProps) => {
         {step === 'done' && (
           <>
             {mine && <Say by="you" text={/^because/i.test(mine) ? mine : `Because ${mine}`} voice={false} />}
-            <Talk lines={[{ by: client.look, text: TAKES[id] ?? 'Hm. All right.', name }]} onEnd={leave} />
+            <Talk lines={[{ by: client.look, text: TAKES[id] ?? 'Hm. All right.', name }]} onSaid={leave} />
           </>
         )}
       </div>
@@ -207,7 +215,12 @@ export const Tell = ({ mission, play, move, live }: SceneProps) => {
     setAnswer(said.live ? { reply: said.reply, clear: said.clear } : { reply: 'Thank you for writing. I read it twice. Good night!' });
   };
   // They read at least a second, even when the answer is there at once.
-  useEffect(() => (phase === 'read' ? later(() => setRead(true), 1500) : undefined), [phase]);
+  useEffect(() => {
+    if (phase !== 'read') return;
+    let here = true;
+    const stop = later(() => void quiet().then(() => { if (here) setRead(true); }), 1500);
+    return () => { here = false; stop(); };
+  }, [phase]);
   const step = phase === 'read' && read && answer ? 'reply' : phase;
   const go = () => answer && move({ type: 'tell', cards: writing ? [] : cards, text: writing ? say : '', ...answer });
 
@@ -220,7 +233,7 @@ export const Tell = ({ mission, play, move, live }: SceneProps) => {
       <div className="end-say">
         {step === 'write' && <Talk lines={[`My ${who.many} will ask me.`, 'What was it?', 'Write it down. Plain words, please.'].map((line) => ({ by: client.look, text: line, name }))} />}
         {step === 'read' && <Talk lines={[{ by: client.look, text: 'Wait. Let me read.', name }]} />}
-        {step === 'reply' && answer && <Talk lines={answer.reply.split(/(?<=[.!?])\s+(?=[A-Z])/).reduce<string[]>((all, part) => { const before = all.at(-1); if (before && before.length + part.length < 64) all[all.length - 1] = `${before} ${part}`; else all.push(part); return all; }, []).map((line) => ({ by: client.look, text: line, name }))} onEnd={() => setHeard(true)} />}
+        {step === 'reply' && answer && <Talk lines={answers(answer.reply).map((line) => ({ by: client.look, text: line, name }))} onEnd={() => setHeard(true)} />}
       </div>
       <AnimatePresence>
         {step === 'write' && (
@@ -279,10 +292,7 @@ const JarPicture = ({ family, cause, state }: { family: FamilyId; cause: string;
 };
 
 /** The bug has a voice too, and it is not on anybody's side. */
-const BugSays = ({ family, name, text }: { family: FamilyId; name: string; text: string }) => {
-  useEffect(() => babble('bug', text), [text]);
-  return <div className={`bug-says ${family}`}><Say by="sana" name={name} text={text} voice={false} /></div>;
-};
+const BugSays = ({ family, name, text }: { family: FamilyId; name: string; text: string }) => <div className={`bug-says ${family}`}><Say by="bug" name={name} text={text} /></div>;
 
 export const Row = ({ skill, start }: { skill: Skill; start: boolean }) => {
   const [open, setOpen] = useState(start);
@@ -398,12 +408,13 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
   }, [good, mission, play]);
   useEffect(() => {
     if (step !== 'open') return;
+    let here = true;
     const stops = [
       later(() => { setLoud(true); happen('shake', 0.7); sound(good ? 'pop' : 'giggle', 1.3); }, 950),
       later(() => sound(good ? 'cheer' : 'boo', 1.8), 1250),
-      later(() => setStep('news'), 5600),
+      later(() => void quiet().then(() => { if (here) setStep('news'); }), 5600),
     ];
-    return () => stops.forEach((stop) => stop());
+    return () => { here = false; stops.forEach((stop) => stop()); };
   }, [step, good]);
   useEffect(() => {
     if (step !== 'news' || told >= events.length) return;

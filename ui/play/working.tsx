@@ -16,7 +16,7 @@ import { Print } from './papers';
 export interface Busy { who: 'quill' | 'ledger'; brief: Brief; checks: string[] }
 
 /** What Quill does right now. Everything here is true, that is what makes it funny. */
-const thoughts = (mission: Mission, { files, clues, text, fix }: Brief) => [
+export const thoughts = (mission: Mission, { files, clues, text, fix }: Brief) => [
   ...(fix === undefined ? [] : ['Building exactly what you said.', 'Not one word more.']),
   ...(fix === undefined && !clues.length ? ['No clues. I will have to guess.', 'I am very good at guessing.'] : []),
   ...(fix === undefined && clues.length ? [clues.length > 1 ? `Reading your ${clues.length} notes. Twice.` : 'Reading your note. Twice.'] : []),
@@ -45,14 +45,13 @@ export const Working = ({ mission, play, busy }: SceneProps & { busy: Busy }) =>
     const hit = () => { happen('act', { who: 'quill', what: 'hammer' }); sound('hammer', 0.7 + Math.random() * 0.8); };
     hit();
     const hammer = setInterval(hit, 640);
-    const talk = setInterval(() => setN((old) => (old + 1) % lines.length), 2500);
-    return () => { clearInterval(hammer); clearInterval(talk); };
-  }, [quill, lines]);
+    return () => clearInterval(hammer);
+  }, [quill]);
 
   return (
     <div className="scene working">
       <h2 className="sr" role="status">{quill ? mission.wording.busy : 'Ledger is running the checks'}</h2>
-      {quill ? <div className="talk"><Say key={n} by="quill" text={lines[n]} /></div> : (
+      {quill ? <div className="talk"><Say key={n} by="quill" text={lines[n]} onSaid={() => setN((n + 1) % lines.length)} /></div> : (
         <Receipt className="cranked" title="Ledger tries" tilt={-1.6}><Print slow={260} rows={checks.map((label) => <span key={label} className="waits"><i className="mark" /><span>{label}</span></span>)} /></Receipt>
       )}
     </div>

@@ -16,6 +16,8 @@ import { Guide } from '../guide/guide';
 import { Hud } from '../kit/hud';
 import { travel } from '../kit/wipe';
 import { music } from '../sound';
+import { soon } from '../sound/speech';
+import { soonIn } from '../sound/spoken';
 import { save, savedNow, useSaved, type Saved } from '../store';
 import { Brief } from './brief';
 import { Dark } from './dark';
@@ -73,6 +75,7 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
     });
   }, [mission]);
   useEffect(() => { report(); }, [play.scene, report]);
+  useEffect(() => { soon(soonIn(mission, play.scene)); }, [mission, play.scene]);
 
   // Moves are applied to the newest state, because checks and AI answers arrive late.
   const apply = useCallback((step: Move) => {

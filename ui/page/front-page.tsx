@@ -18,6 +18,7 @@ import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
 import { byKeys, Talk, useNamed, type Line } from '../play/ending';
 import { music, sound } from '../sound';
+import { quiet, soon } from '../sound/speech';
 import { save, savedNow, type PageRun } from '../store';
 import { Paper } from './paper';
 
@@ -39,7 +40,7 @@ const Meet = ({ run }: { run: PageRun }) => {
     setOut(id);
     sound('whirr');
     happen('scout', 'leave');
-    setTimeout(() => { sound('paper'); happen('scout', 'back'); setOut(''); change({ jobs: [...run.jobs, id] }); }, 1100);
+    setTimeout(() => void quiet().then(() => { sound('paper'); happen('scout', 'back'); setOut(''); change({ jobs: [...run.jobs, id] }); }), 1100);
   };
   const lines: Line[] = run.jobs.length || out
     ? [{ by: 'scout', name: true, text: out ? 'On my way! Back in a second.' : left ? 'Got it. One more?' : 'That is all I can find tonight.' }]
@@ -75,7 +76,7 @@ const Goal = ({ run }: { run: PageRun }) => {
     setMoods({ quill: 'busy' });
     happen('act', { who: 'quill', what: 'hammer' });
     [200, 520, 840].forEach((ms) => setTimeout(() => sound('hammer'), ms));
-    setTimeout(() => { setMoods({ quill: 'sure' }); change({ goal: id, pages: drafts(id, run.seed).map(({ page }) => page), scene: 'choose' }); }, calm() ? 400 : 1500);
+    setTimeout(() => void quiet().then(() => { setMoods({ quill: 'sure' }); change({ goal: id, pages: drafts(id, run.seed).map(({ page }) => page), scene: 'choose' }); }), calm() ? 400 : 1500);
   };
   return (
     <div className="scene end press goal-of">
@@ -209,7 +210,7 @@ const Why = ({ run }: { run: PageRun }) => {
     if (printed) return;
     setPrinted(true);
     setTimeout(() => { sound('stamp'); happen('shake', 0.6); }, calm() ? 0 : 200);
-    setTimeout(() => travel('One month later', () => change({ why: why.trim(), scene: 'later' })), 1500);
+    setTimeout(() => void quiet().then(() => travel('One month later', () => change({ why: why.trim(), scene: 'later' }))), 1500);
   };
   return (
     <div className="scene end press why">
@@ -256,7 +257,7 @@ const Later = ({ run, onTown, onAgain }: { run: PageRun; onTown: () => void; onA
       <Heading className="sr">One month later</Heading>
       <div className="end-top"><HelpWord flow="page" scene="later" /><button type="button" className="word" onClick={onTown}>Town</button></div>
       {step !== 'report' && <motion.p className="shout end-shout" initial={{ scale: 1.7, opacity: 0, rotate: -9 }} animate={{ scale: 1, opacity: 1, rotate: -4, transition: { delay: 0.75, duration: 0.16, ease: IN } }}>{shout}</motion.p>}
-      {step === 'street' && <Talk className="end-say" onEnd={() => setTimeout(() => setStep('news'), 2200)} lines={[{ by: 'ines', name, text: 'Now I know who they are.' }, { by: 'ines', name, text: reader.truth }]} />}
+      {step === 'street' && <Talk className="end-say" onSaid={() => setTimeout(() => setStep('news'), 700)} lines={[{ by: 'ines', name, text: 'Now I know who they are.' }, { by: 'ines', name, text: reader.truth }]} />}
       {step === 'news' && (
         <div className="cuttings" aria-live="polite">
           {effects.slice(0, told).map(({ good, text }, n) => <motion.div key={text} className="cutting" initial={{ x: -520, rotate: -16 }} animate={{ x: 0, rotate: [-1.4, 1.1, -0.7][n], transition: { duration: 0.36, ease: OUT } }}><p><Mark is={good ? 'held' : 'broke'} /><span>{text}</span></p></motion.div>)}
@@ -286,7 +287,17 @@ const Later = ({ run, onTown, onAgain }: { run: PageRun; onTown: () => void; onA
 
 const GOAL: Record<PageRun['scene'], string> = { meet: 'Find out who reads it.', goal: 'One goal. Only one.', choose: 'Not the prettiest. The one you can defend.', notes: 'Say what to change, and for whom.', why: 'Your reasons, before theirs.', later: '' };
 
+/** What is probably said next, by scene. */
+const quill = (...texts: string[]) => texts.map((text) => ({ by: 'quill', text }));
+const SOON: Record<PageRun['scene'], { by: string; text: string }[]> = {
+  meet: [{ by: 'scout', text: 'On my way! Back in a second.' }, { by: 'scout', text: 'Got it. One more?' }, ...quill('A front page? One minute. Easy.', 'But what is it for?')],
+  goal: quill('Say no more! Three pages!', 'Still wet! Do not touch.', 'Which one would you defend?'),
+  choose: quill('Two notes. Then it goes to print.'), notes: [...quill('Done! One more?', 'Done!'), { by: 'ines', text: 'Oh! And why this page?' }, { by: 'ines', text: 'Say why. Then see.' }],
+  why: [{ by: 'ines', text: 'Good. Print it!' }, { by: 'ines', text: 'Now I know who they are.' }], later: [],
+};
+
 export const FrontPage = ({ run, onTown, onAgain }: { run: PageRun; onTown: () => void; onAgain: () => void }) => {
+  useEffect(() => { soon(SOON[run.scene]); }, [run.scene]);
   useEffect(() => { music('studio'); setStage({ stop: 'post', look: 'ines', machine: null, bug: null }); return () => setStage({ look: null, street: 'calm' }); }, []);
   useEffect(() => {
     const done = run.scene === 'later';

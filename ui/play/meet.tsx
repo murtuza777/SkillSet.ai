@@ -13,27 +13,19 @@ import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { useEnter } from '../open';
 import { sound } from '../sound';
+import { soon } from '../sound/speech';
+import { breaths } from '../sound/spoken';
 import type { SceneProps } from './kit';
 
 interface Line { text: string; by: 'client' | 'sana'; close?: boolean }
 
-/** Long speeches become short subtitles, one breath each. */
-const breaths = (text: string, most = 64) => {
-  const parts = text.match(/[^.!?]+[.!?]+["”]?\s*|[^.!?]+$/g)?.map((part) => part.trim()).filter(Boolean) ?? [text];
-  return parts.reduce<string[]>((all, part) => {
-    const last = all.at(-1);
-    if (last && `${last} ${part}`.length <= most) all[all.length - 1] = `${last} ${part}`;
-    else all.push(part);
-    return all;
-  }, []);
-};
 const LEFT = ['No more questions.', 'Ask one more.', 'Ask two more.', 'Ask three more.', 'You can ask four.'];
 
 export const Meet = ({ mission, play, move, live }: SceneProps) => {
   const { client } = mission.skin;
   const fresh = play.asked.length === 0;
   const opening = useMemo(() => mission.opening.flatMap((text, i) => breaths(text).map((line): Line => ({ text: line, by: 'client', close: i === 1 }))), [mission]);
-  const [lines, setLines] = useState<Line[]>(() => (fresh ? opening : [{ text: play.chat.at(-1)!.text, by: 'client' }]));
+  const [lines, setLines] = useState<Line[]>(() => (fresh ? opening : breaths(play.chat.at(-1)!.text).map((part) => ({ text: part, by: 'client' }))));
   const [at, setAt] = useState(0);
   const [done, setDone] = useState(false);
   const [mine, setMine] = useState('');
@@ -52,12 +44,9 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
   const speak = (next: Line[]) => { setLines(next); setAt(0); setDone(false); };
   const next = () => { if (!done || last) return; setAt(at + 1); setDone(false); };
 
-  // They go on by themselves. Whoever reads faster clicks.
-  useEffect(() => {
-    if (!done) return;
-    const go = setTimeout(() => { if (last) { setTold(true); return; } setAt((n) => n + 1); setDone(false); }, last ? 0 : 700 + line.text.length * 26);
-    return () => clearTimeout(go);
-  }, [done, last, line.text]);
+  // They go on by themselves when the voice is finished. Whoever reads faster clicks.
+  const onward = () => { if (last) return; setAt(at + 1); setDone(false); };
+  useEffect(() => { soon(lines.map(({ by: who, text: words }) => ({ by: who === 'sana' ? 'sana' : client.look, text: words }))); }, [lines, client.look]);
 
   // Somebody who does nothing for a while hears Sana on the radio.
   useEffect(() => {
@@ -119,7 +108,7 @@ export const Meet = ({ mission, play, move, live }: SceneProps) => {
 
       <div className="they-say" data-more={last ? undefined : ''} onClick={next}>
         {mine && line.by === 'client' && <p className="you-said" key={mine}>{mine}</p>}
-        <Say key={`${at}-${line.text}`} by={by} name={line.by === 'sana'} text={line.text} onDone={() => setDone(true)} />
+        <Say key={`${at}-${line.text}`} by={by} name={line.by === 'sana'} text={line.text} onDone={() => { setDone(true); if (last) setTold(true); }} onSaid={onward} />
         {!last && <button type="button" className="next" aria-label="Next" disabled={!done} data-on={done}><i aria-hidden="true" /></button>}
       </div>
 

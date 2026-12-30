@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { setStage, type CrewName, type Person } from '@/world/stage';
 
-import { babble } from '../sound';
+import { speak } from '../sound/speech';
+import { beats } from './beats';
 
 const NAMES: Partial<Record<string, string>> = { scout: 'Scout', quill: 'Quill', ledger: 'Ledger', sana: 'Sana, on the radio', you: 'You' };
 
@@ -19,19 +20,25 @@ export const lines = (text: string, most: number) => {
   return all;
 };
 
+/** How long somebody needs to read it, when no voice reads it to them. */
+const reading = (text: string) => 700 + text.length * 26;
+
 /**
- * Somebody says something. The words appear with their voice. A click or Space shows the rest at once.
- * `name` is only needed when you can not see who talks.
+ * Somebody says something. The words appear with their voice, a little ahead of it. A click or Space shows
+ * the rest at once and stops the voice. `name` is only needed when you can not see who talks.
+ * `onDone`: all words are there, so buttons may come. `onSaid`: the voice is finished too, or there was
+ * time to read, so the next line may come.
  */
-export const Say = ({ by, text, name, voice = true, onDone, className = '' }: { by: Person | CrewName | 'sana'; text: string; name?: boolean | string; voice?: boolean; onDone?: () => void; className?: string }) => {
+export const Say = ({ by, text, name, voice = true, onDone, onSaid, className = '' }: { by: Person | CrewName | 'sana' | 'bug'; text: string; name?: boolean | string; voice?: boolean; onDone?: () => void; onSaid?: () => void; className?: string }) => {
   const [narrow, setNarrow] = useState(false);
   const broken = useMemo(() => lines(text, narrow ? 28 : 34), [text, narrow]);
-  const total = useMemo(() => text.split(/\s+/).length, [text]);
   // The count belongs to a sentence, so a new sentence starts at nothing.
   const [shown, setShown] = useState({ text: '', count: 0 });
   const count = shown.text === text ? shown.count : 0;
-  const done = useRef(onDone);
-  useEffect(() => { done.current = onDone; }, [onDone]);
+  const tell = useRef({ onDone, onSaid });
+  useEffect(() => { tell.current = { onDone, onSaid }; }, [onDone, onSaid]);
+  /** Shows everything now. */
+  const skip = useRef(() => {});
 
   useEffect(() => {
     const small = matchMedia('(max-width: 720px)');
@@ -42,32 +49,55 @@ export const Say = ({ by, text, name, voice = true, onDone, className = '' }: { 
   }, []);
 
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const soon = setTimeout(() => { setShown({ text, count: total }); done.current?.(); }, 0);
-      return () => clearTimeout(soon);
-    }
-    const hush = voice ? babble(by, text) : () => undefined;
-    if (by !== 'sana' && by !== 'you') setStage({ talking: by });
+    const talk = voice ? speak(by, text) : null;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const plan = calm ? text.split(/\s+/).map(() => 0) : beats(text, talk?.seconds ?? null);
+    const start = performance.now();
     let n = 0;
-    const timer = setInterval(() => {
-      n++;
-      setShown({ text, count: n });
-      if (n >= total) { clearInterval(timer); setStage({ talking: null }); done.current?.(); }
-    }, 88);
-    return () => { clearInterval(timer); hush(); setStage({ talking: null }); };
-  }, [by, text, total, voice]);
+    let read: ReturnType<typeof setTimeout> | undefined;
+    // While the voice still speaks these words, the next line has to wait for it.
+    let spoken = Boolean(talk?.seconds);
+    let over = false;
+    const said = (ms: number) => { clearTimeout(read); read = setTimeout(() => tell.current.onSaid?.(), ms); };
+    const all = () => {
+      if (over) return;
+      over = true;
+      clearInterval(timer);
+      setShown({ text, count: plan.length });
+      if (!spoken) said(reading(text));
+      tell.current.onDone?.();
+    };
+    const next = () => {
+      const passed = performance.now() - start;
+      while (n < plan.length && plan[n] <= passed) n++;
+      if (n >= plan.length) all();
+      else setShown({ text, count: n });
+    };
+    const timer = setInterval(next, calm ? 0 : 40);
+    const face = by !== 'sana' && by !== 'you' && by !== 'bug';
+    if (face) setStage({ talking: by });
+    let gone = false;
+    void talk?.done.then((heard) => {
+      if (gone) return;
+      if (face) setStage({ talking: null });
+      if (spoken && heard) { all(); said(250); }
+      // Stopped, or never started: then the eyes need their time.
+      else if (spoken) { spoken = false; if (over) said(reading(text)); }
+    });
+    skip.current = () => { talk?.stop(); all(); };
+    return () => { gone = true; clearInterval(timer); clearTimeout(read); talk?.stop(); if (face) setStage({ talking: null }); };
+  }, [by, text, voice]);
 
-  const all = () => { if (count < total) { setShown({ text, count: total }); done.current?.(); } };
   useEffect(() => {
-    const key = (event: KeyboardEvent) => { if (event.key === ' ' && event.target === document.body) { event.preventDefault(); all(); } };
+    const key = (event: KeyboardEvent) => { if (event.key === ' ' && event.target === document.body) { event.preventDefault(); skip.current(); } };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  });
+  }, []);
 
   let n = 0;
   const label = typeof name === 'string' ? name : name ? NAMES[by] ?? by : '';
   return (
-    <div className={`say ${by} ${className}`} onClick={all}>
+    <div className={`say ${by} ${className}`} onClick={() => skip.current()}>
       <p className="sr" aria-live="polite">{label && `${label}: `}{text}</p>
       <div aria-hidden="true">
         {label && <span className="name">{label}</span>}

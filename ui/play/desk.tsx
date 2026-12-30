@@ -15,6 +15,7 @@ import { FileSheet, Mark, Receipt } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { music, sound } from '../sound';
+import { quiet } from '../sound/speech';
 import { useNudge, useStuck } from './hints';
 import { bugIn, type SceneProps } from './kit';
 import { Clip, Cost } from './papers';
@@ -201,15 +202,18 @@ export const Desk = (props: SceneProps) => {
   const [slam, setSlam] = useState(false);
   useEffect(() => {
     if (hole <= told) return;
-    // Ledger's pen has to come down first, or the shout comes before the news.
-    const timer = setTimeout(() => {
+    let here = true;
+    const first = come && !told && !mine.length;
+    // Ledger's pen has to come down first, or the shout comes before the news. And Quill finishes its boast.
+    const timer = setTimeout(() => void quiet(first ? 3500 : 0).then(() => {
+      if (!here) return;
       setTold(hole);
       setSlam(true);
       setWaited(true);
       happen('act', { who: 'quill', what: 'hide' });
       say({ by: 'quill', name: true, text: hole > 1 ? 'Oh no. Another one.' : 'Hm. That should not happen.' });
-    }, come && !told && !mine.length ? 2600 : 250);
-    return () => clearTimeout(timer);
+    }), first ? 2600 : 250);
+    return () => { here = false; clearTimeout(timer); };
   }, [hole, told, come, mine.length, say]);
   const known = told > 0;
   useEffect(() => { music(broken || known ? 'tense' : 'studio'); }, [broken, known]);

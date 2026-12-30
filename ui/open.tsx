@@ -20,6 +20,7 @@ import { travel } from './kit/wipe';
 import { Levers, Phone } from './play/phone';
 import { useApp } from './play/use-app';
 import { music, sound } from './sound';
+import { soon, talking } from './sound/speech';
 
 const ROSA = SKINS[0];
 const FIRST_CAUSE = 'lost-answer';
@@ -65,6 +66,8 @@ export const LevelQuestion = ({ now, onLevel }: { now?: Level | null; onLevel: (
 export const Title = ({ onPlay }: { onPlay: () => void }) => {
   useShot({ place: 'town', shot: 'title' });
   useEnter(onPlay);
+  // The first words of the game are there before anybody presses "Play".
+  useEffect(() => { soon([{ by: 'quill', text: 'Nobody pays twice now.' }, { by: 'quill', text: 'Oh.' }]); }, []);
   useEffect(() => {
     // Every line that lands is felt in the street as well.
     const hits = [180, 330, 620, 770].map((ms, i) => setTimeout(() => happen('shake', 0.1 + i * 0.03), ms));
@@ -109,6 +112,7 @@ export const ColdOpen = ({ caller, onLevel, onDrive, onLook }: { caller: Skin; o
 
   useShot({ place: 'studio', shot: beat === 'level' && !got ? 'room' : SHOTS[beat], stop: 'rosa', power: true });
 
+  useEffect(() => { soon([{ by: 'quill', text: 'Oh.' }, { by: caller.client.look, text: 'It happened again! Can you come?' }]); }, [caller]);
   // Quill is very proud, for about two seconds.
   useEffect(() => {
     music('studio');
@@ -141,7 +145,8 @@ export const ColdOpen = ({ caller, onLevel, onDrive, onLook }: { caller: Skin; o
       // The yellow phone on the little table jumps with every ring.
       const ring = () => { sound('ring'); happen('burst', { where: 'client', kind: 'spark' }); };
       ring();
-      const again = setInterval(ring, 2600);
+      // It does not ring into what they say.
+      const again = setInterval(() => { if (!talking()) ring(); }, 2600);
       return () => clearInterval(again);
     }
   }, [beat]);

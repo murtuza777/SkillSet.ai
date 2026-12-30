@@ -6,10 +6,6 @@ import { openDesk, type Desk } from './sound/desk';
 import { LADDER, type Sound } from './sound/effects';
 import { Motor } from './sound/motor';
 import { Takes } from './sound/takes';
-// For babble at the end of this file, and gone together with it.
-import { live } from '@/world/live';
-import { Shot } from './sound/shot';
-import { lengthOf, loudAt, syllables, utter, voiceOf } from './sound/voice';
 
 export type { Sound } from './sound/effects';
 
@@ -148,51 +144,4 @@ export const voiceDoor = (): { ctx: AudioContext; to: AudioNode; duck: (seconds:
     duck.setTargetAtTime(1, at, 0.35);
   };
   return { ctx, to: voices, duck: (seconds) => { up(ctx.currentTime + 0.02 + seconds); duck.setTargetAtTime(0.5, ctx.currentTime, 0.08); }, unduck: () => up(ctx.currentTime + 0.002) };
-};
-
-// From here to the end: the old made-up voice. It can go with its imports as soon as nothing calls it.
-let speaker = 0;
-/**
- * Talks in made-up syllables, with a voice for every person, a word every 88 ms like the words on the screen.
- * The faces in the world follow it even when the sound is off. Returns a way to stop.
- */
-export const babble = (who: string, text: string): (() => void) => {
-  const me = ++speaker;
-  const voice = voiceOf(who);
-  const bits = syllables(text, voice, Math.random);
-  const long = lengthOf(bits);
-  const start = performance.now();
-  let hush = () => {};
-  const here = open();
-  if (here && long) {
-    const { ctx, desk } = here;
-    const out = ctx.createGain(), pan = ctx.createStereoPanner(), room = ctx.createGain();
-    pan.pan.value = voice.side ?? 0;
-    room.gain.value = voice.radio ? 0.03 : 0.1;
-    out.connect(pan).connect(desk.voices);
-    pan.connect(room).connect(desk.room);
-    const shot = new Shot(desk, out, ctx.currentTime + 0.012);
-    utter(shot, voice, bits);
-    shot.done(() => { out.disconnect(); pan.disconnect(); room.disconnect(); });
-    desk.duck.setTargetAtTime(0.62, ctx.currentTime, 0.06);
-    desk.duck.setTargetAtTime(1, ctx.currentTime + long, 0.35);
-    hush = () => {
-      out.gain.setTargetAtTime(0, ctx.currentTime, 0.012);
-      if (me === speaker) { desk.duck.cancelScheduledValues(0); desk.duck.setTargetAtTime(1, ctx.currentTime, 0.35); }
-    };
-  }
-  let over = false;
-  const stop = () => {
-    if (over) return;
-    over = true;
-    clearInterval(timer);
-    hush();
-    if (me === speaker) live.voice = 0;
-  };
-  const timer = setInterval(() => {
-    const seconds = (performance.now() - start) / 1000;
-    if (seconds > long + 0.05) stop();
-    else if (me === speaker) live.voice = loudAt(bits, seconds);
-  }, 30);
-  return stop;
 };

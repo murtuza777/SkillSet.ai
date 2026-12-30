@@ -8,6 +8,7 @@ import { withFix } from '@/game/mission';
 import { activeChecks, lastRound } from '@/game/play';
 
 import { api } from '../api';
+import { quiet } from '../sound/speech';
 import type { SceneProps } from './kit';
 import type { Busy } from './working';
 
@@ -38,6 +39,8 @@ export const useQuill = ({ mission, play, move, live }: SceneProps) => {
       if (answer.live) build = { files: { ...lastRound(play)?.build.files, ...answer.files }, say: answer.say, plain: answer.plain, fix: null, by: 'ai' };
     }
     await show;
+    // Quill may finish its sentence.
+    await quiet(1800);
     build ??= practiceQuill(mission, brief);
     if (brief.fix === undefined && build.by === 'practice' && build.fix === lastRound(play)?.build.fix) build = { ...build, say: UNSURE };
 

@@ -6,6 +6,7 @@ import { happen, type CrewName, type Person } from '@/world/stage';
 
 import { Say } from '../kit/say';
 import { sound } from '../sound';
+import { soon } from '../sound/speech';
 
 export interface Line {
   by: Person | CrewName | 'sana';
@@ -23,12 +24,14 @@ export const useTalk = (first: Line[] = []) => {
   const now = lines[0] as Line | undefined;
   useEffect(() => () => clearTimeout(timer.current), []);
   const say = useCallback((...next: Line[]) => { clearTimeout(timer.current); setLines(next); }, []);
-  const done = () => {
+  useEffect(() => { soon(lines); }, [lines]);
+  /** The voice is finished. The line stays a moment longer, because hands are busy with the machine here. */
+  const said = () => {
     clearTimeout(timer.current);
     if (now?.stay && lines.length === 1) return;
-    timer.current = setTimeout(() => setLines((all) => all.slice(1)), 1100 + (now?.text.length ?? 0) * 34);
+    timer.current = setTimeout(() => setLines((all) => all.slice(1)), lines.length > 1 ? 350 : 1100);
   };
-  return { say, now, talk: <div className="talk" data-more={lines.length > 1 ? '' : undefined}>{now && <Say key={now.by + now.text} by={now.by} text={now.text} name={now.name} onDone={done} />}</div> };
+  return { say, now, talk: <div className="talk" data-more={lines.length > 1 ? '' : undefined}>{now && <Say key={now.by + now.text} by={now.by} text={now.text} name={now.name} onSaid={said} />}</div> };
 };
 
 /** A word that hits the picture, letter by letter, and shakes the camera. */

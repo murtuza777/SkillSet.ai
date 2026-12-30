@@ -24,6 +24,8 @@ import { travel } from './kit/wipe';
 import { LevelQuestion, Shout, useEnter } from './open';
 import { Shelf } from './shelf';
 import { music, sound } from './sound';
+import { soon } from './sound/speech';
+import { soonIn } from './sound/spoken';
 import { Steer } from './steer';
 import { save, type Saved } from './store';
 
@@ -241,6 +243,9 @@ export const Town = ({ saved, fresh, choose = false, own, onPlay, onLevel }: { s
 
   useShot({ place: shelf ? 'studio' : 'town', shot: shelf ? 'shelf' : 'drive', open: toDo(saved, own), stop: at ?? up, power: true });
   useEffect(() => { music('town'); }, []);
+
+  // At a door the first sentences are fetched, so the client talks at once.
+  useEffect(() => { if (skin) soon(soonIn(buildMission(skin, Object.keys(FAMILIES[skin.family].causes)[0]), 'door')); }, [skin]);
 
   const drive = useCallback((to: StopId) => {
     setGoing(to);
