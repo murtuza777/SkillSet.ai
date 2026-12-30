@@ -41,6 +41,7 @@ ${
 
 const number = (rule: 'average' | 'middle' | 'cut') => `// Step 3. Makes one number for each day,
 // out of its four counts.
+// average or middle: both can do that.
 exports.make = ({ average, middle }) => ({
   number(counts) {
 ${

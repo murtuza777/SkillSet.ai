@@ -70,6 +70,7 @@ const phone = (s: Skin, rule: 'own-list' | 'shared' | 'off') => {
     off: "    return 'Please use the website';",
   }[rule];
   return `// What staff type in when somebody calls.
+// list: what is taken. callers: who phoned.
 exports.make = ({ list, callers }) => ({
   book(${spot}, name) {
 ${body}

@@ -83,7 +83,7 @@ const closing = (s: Skin, rule: 'unpaid' | 'later' | 'off') => {
   const { one, many } = names(s);
   const test = rule === 'later' ? `${one}.payLater && !${one}.paid` : `!${one}.paid`;
   return `// Runs at closing time. ${rule === 'off' ? 'Switched off.' : 'Takes the money for anything not paid yet.'}
-// payLater means: they pay at closing time.
+// payLater means: they pay at closing time. The others pay by card.
 exports.make = ({ ${many}, take }) => ({
   run() {
 ${
