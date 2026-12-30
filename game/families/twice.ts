@@ -71,6 +71,7 @@ const payments = (s: Skin, guard: 'none' | 'message' | 'person') => {
   const { one } = names(s);
   const key = guard === 'message' ? 'paid.id' : `paid.${one}.from`;
   return `// The card company sends a message when a card is accepted. Then we take the money.
+// Each message has an id, and the ${one} it is for.
 ${guard === 'none' ? '' : 'const seen = new Set();\n\n'}exports.make = ({ take }) => ({
   message(paid) {
 ${guard === 'none' ? '' : `    if (seen.has(${key})) return;\n    seen.add(${key});\n`}    take(paid.${one});
@@ -82,6 +83,7 @@ const closing = (s: Skin, rule: 'unpaid' | 'later' | 'off') => {
   const { one, many } = names(s);
   const test = rule === 'later' ? `${one}.payLater && !${one}.paid` : `!${one}.paid`;
   return `// Runs at closing time. ${rule === 'off' ? 'Switched off.' : 'Takes the money for anything not paid yet.'}
+// payLater means: they pay at closing time.
 exports.make = ({ ${many}, take }) => ({
   run() {
 ${

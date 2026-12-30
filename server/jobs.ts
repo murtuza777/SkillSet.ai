@@ -54,9 +54,11 @@ export const build = (mission: Mission, brief: { text: string; clues: string[]; 
   const mine = mission.files.filter(({ name, code }) => current[name] !== undefined && current[name].trim() !== code.trim()).map(({ name }) => name);
   const given = files.filter(({ name }) => brief.files.includes(name));
   const clues = mission.clues.filter(({ id }) => brief.clues.includes(id));
+  // Without the file that matters it has to say so. With it, asking for more would only waste the player's right guess.
+  const enough = brief.files.includes(mission.needs.file);
   return {
     system: `You are Quill, ${mission.wording.quill}. You are fast, friendly and a little too sure of yourself. Your boss gives you an envelope. Do what it asks with the smallest change that works.
-Rules: change only files from the envelope. Return the full new text of each file you change. Plain JavaScript, no imports, keep the same exports and the same names they receive. You know nothing except what is in the envelope, so do not claim more than you know. Do what you can with it. But if no file in it can be the reason, return an empty list of files and say which file you need: "I need the file that ...".
+Rules: change only files from the envelope. Return the full new text of each file you change. Plain JavaScript, no imports, keep the same exports and the same names they receive. You know nothing except what is in the envelope, so do not claim more than you know. ${enough ? 'It is enough: always change at least one file, and never ask for more.' : 'Do what you can with it. But if no file in it can be the reason, return an empty list of files and say which file you need: "I need the file that ...".'}
 "say": what you tell your boss, at most 25 words. "plain": what changed, for somebody who cannot read code, at most 30 words. ${PLAIN}`,
     user: `The ${mission.wording.it}: ${mission.skin.place}. ${mission.skin.worry}
 All files: ${files.map(({ name, about }) => `${name} (${about})`).join(', ')}

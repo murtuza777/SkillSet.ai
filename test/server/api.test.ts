@@ -347,6 +347,10 @@ describe('a job that is not about an app', () => {
   const mission = buildMission(SKINS.find(({ id }) => id === 'june')!, 'two-lists');
   it('never tells the AI that a report is an app', () => {
     const job = build(mission, { text: 'Count each sale once.', clues: ['log'], files: ['collect'] }, {});
+    // Who found the right file is not sent back for another one. Who did not, is.
+    expect(job.system).toContain('never ask for more');
+    const other = mission.files.find(({ name }) => name !== mission.needs.file)!.name;
+    expect(build(mission, { text: '', clues: [], files: [other] }, {}).system).toContain('say which file you need');
     for (const text of [job.system, job.user, talk(mission, [], 'Which day feels quiet?').system, understandCheck(mission, 'a wedding').system]) expect(text).not.toMatch(/\bapps?\b|programmer/i);
     expect(job.user).toContain('The report: The Cone');
   });
