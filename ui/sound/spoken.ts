@@ -21,6 +21,19 @@ export const breaths = (text: string, most = 64) => {
   }, []);
 };
 
+/** Two people, two ideas, and nobody has looked. The one who called you has the last word. */
+export const dispute = ({ other }: Pick<Mission, 'other'>) => (!other ? [] : other.ai ? ['It is always so sure.', 'I am not. Please find out.'] : ['Hm. I still say I am right.', 'Please find out.']);
+
+/** What people say when a new version is on its way to them. */
+export const RELEASE: Record<'start' | 'quiet' | 'trouble' | 'everybody' | 'hurt' | 'told', { by: 'scout' | 'ledger'; text: string }> = {
+  start: { by: 'scout', text: 'Who gets it first? I can watch them.' },
+  quiet: { by: 'scout', text: 'Nobody complains. I looked twice.' },
+  trouble: { by: 'scout', text: 'Oh no. People are writing to us.' },
+  everybody: { by: 'scout', text: 'Everybody has it now. I hear nothing bad.' },
+  hurt: { by: 'ledger', text: 'More people, more trouble.' },
+  told: { by: 'scout', text: 'People told us what breaks. I made a list.' },
+};
+
 /** The client's last question. The mission asks the player about them; from their own mouth it becomes "I". */
 export const askWhatNow = ({ decision }: Mission) => [
   'So it looks fixed. But wait...',
@@ -45,13 +58,17 @@ export const soonIn = (mission: Mission, scene: string): Spoken[] => {
   const them = (...texts: string[]) => texts.map((text) => ({ by, text }));
   const quill = (...texts: string[]) => texts.map((text) => ({ by: 'quill', text }));
   switch (scene) {
-    case 'door': return them(...mission.opening.flatMap((text) => breaths(text)));
-    case 'meet': return [...mission.questions.map(({ say }) => ({ by, text: breaths(say)[0] })), ...quill('Works on my machine.'), { by: 'scout', text: 'Go on. Make it go wrong.' }];
+    case 'door': return [
+      ...them(...mission.opening.flatMap((text) => breaths(text))),
+      ...(mission.other ? [...breaths(mission.other.says).map((text) => ({ by: mission.other!.ai ? 'speaker' : mission.other!.look, text })), ...them(...dispute(mission))] : []),
+    ];
+    case 'meet': return [...mission.questions.map(({ say }) => ({ by, text: breaths(say)[0] })), ...quill(mission.wording.sure), { by: 'scout', text: 'Go on. Make it go wrong.' }];
     case 'plan': return quill('Hi! I know nothing. Show me things.', 'Mmm. Facts.', 'Tasty. And which file is it about?');
     case 'brief': return quill(...mission.fixes.filter(({ kind }) => kind === 'tempting' || kind === 'right').map(({ say }) => boastOf(say)), 'Hm. That should not happen.', 'Typing. Mostly with the big hammer.', 'Not testing it. Ledger does that.');
     case 'desk': return [...quill('Oh. You never said. I never asked.', 'Tell me what to build.', 'Is something wrong? All my checks pass.', 'See? It held. Ship it!'), ...them('So what broke?')];
     case 'direct': return quill(...mission.fixes.map(({ say }) => boastOf(say)), 'Building exactly what you said.', 'Not one word more.');
     case 'dark': return them(...askWhatNow(mission).slice(0, 2), 'Why that one?');
+    case 'rollout': return [RELEASE.start, RELEASE.quiet, RELEASE.trouble, ...them(...askWhatNow(mission).slice(0, 2))];
     case 'decide': return them(`My ${mission.skin.who.many} will ask me.`, 'What was it?', 'Write it down. Plain words, please.', 'Wait. Let me read.');
     case 'tell': return them('Thirty days! Come on, open it!', 'You. Thirty days. Open your jar.');
     default: return [];

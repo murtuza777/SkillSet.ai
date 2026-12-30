@@ -8,7 +8,7 @@ import { buildMission, FAMILIES, pickCause } from '@/game/mission';
 import { pickReader } from '@/game/page';
 import type { Level, Skin } from '@/game/types';
 import { SKINS } from '@/game/skins';
-import { setStage, stage } from '@/world/stage';
+import { setStage, stage, type StopId } from '@/world/stage';
 
 import { atDoor, callerFor, warmUp } from './calls';
 import { AdJob } from './ad/ad-job';
@@ -41,7 +41,7 @@ const startJob = (skin: Skin, wanted?: string, stop?: string) => {
       // They have somebody now, so they stop ringing, and a made-up problem never comes twice.
       calls: now.calls.filter(({ id }) => id !== skin.id),
       met: skin.case ? [...now.met.filter((id) => id !== skin.id), skin.id].slice(-200) : now.met,
-      job: { skin, cause, stop, started: Date.now(), play: newPlay(buildMission(skin, cause), now.level ?? 'none', seed(), crypto.randomUUID()) },
+      job: { skin, cause, stop: stop as StopId | undefined, started: Date.now(), play: newPlay(buildMission(skin, cause), now.level ?? 'none', seed(), crypto.randomUUID()) },
     };
   });
   sound('ring');

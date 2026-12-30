@@ -7,6 +7,7 @@ import type { Call } from '@/game/calls';
 import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Level, Skin } from '@/game/types';
+import type { StopId } from '@/world/stage';
 
 import { learnedBefore } from './guide/lessons';
 
@@ -16,7 +17,7 @@ export interface Job {
   play: Play;
   started: number;
   /** The door where the call came from. */
-  stop?: string;
+  stop?: StopId;
 }
 
 /** Everything the game remembers, kept only on the player's own device. */

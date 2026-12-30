@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { checkMission } from '@/game/box';
 import { withFix } from '@/game/mission';
-import { activeChecks, COST, foundBy, lastRound, matchCheck, summary, turned, type PlayCheck } from '@/game/play';
+import { activeChecks, cameBack, COST, foundBy, lastRound, matchCheck, summary, turned, type PlayCheck } from '@/game/play';
 import { diff, shuffle } from '@/game/text';
 import type { CheckResults } from '@/game/types';
 import { cap } from '@/game/words';
@@ -17,6 +17,7 @@ import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { music, sound } from '../sound';
 import { quiet } from '../sound/speech';
+import { RELEASE } from '../sound/spoken';
 import { useNudge, useStuck } from './hints';
 import { bugIn, small, type SceneProps } from './kit';
 import { Clip, Cost } from './papers';
@@ -195,7 +196,7 @@ export const Desk = (props: SceneProps) => {
   const key = `${play.id}/${number}`;
   const mine = play.broke.filter((one) => one.round === number);
   /** Quill has just come running with this. Not when we only walked back in. */
-  const [come] = useState(() => !shown.has(key) && !play.dark && !mine.length);
+  const [come] = useState(() => !shown.has(key) && (!play.dark || Boolean(play.rollout)) && !cameBack(play) && !mine.length);
   useEffect(() => { shown.add(key); }, [key]);
   // A new round is a new visit to this table, so the files stay the same while we are here.
   const [{ was, is: files }] = useState(() => versions(props));
@@ -209,7 +210,7 @@ export const Desk = (props: SceneProps) => {
 
   // The first time the player tries it alone. After that the question is what Quill's work changed, and Ledger knows.
   const [news] = useState(() => come && (number > 0 || Boolean(build.idle)));
-  const [view, setView] = useState<'app' | 'checks' | 'change'>(news ? 'checks' : 'app');
+  const [view, setView] = useState<'app' | 'checks' | 'change'>(news || cameBack(play) ? 'checks' : 'app');
   const [reading, setReading] = useState(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -225,7 +226,7 @@ export const Desk = (props: SceneProps) => {
   const idle = Boolean(build.idle);
   const better = activeChecks(mission, play).some(({ id }) => turned(id, round) === 'better');
   const words = build.say.replace(/^(Fixed|Done)[!.]\s*/, '') || 'It works now. Trust me.';
-  const { say, now, talk } = useTalk(come ? [{ by: 'quill', name: true, text: words }] : []);
+  const { say, now, talk } = useTalk(come ? [{ by: 'quill', name: true, text: words }] : cameBack(play) ? [{ ...RELEASE.told, name: true }] : []);
 
   const app = useApp(mission, files, 'after', (what, how, steps) => {
     if (steps.length) keepTrick(play.id, steps, what);

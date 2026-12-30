@@ -28,7 +28,12 @@ const want = Number(COUNT), limit = Number(DOLLARS), MENDS = Number(REPAIRS);
 const child = spawn(process.execPath, ['--no-warnings', '--permission', '--allow-worker', `--allow-fs-read=${CHILD}`, CHILD], { env: {}, stdio: ['pipe', 'pipe', 'inherit'] });
 const waiting = new Map<number, (results: CheckResults) => void>();
 let asked = 0;
-createInterface({ input: child.stdout }).on('line', (line) => { const { n, results } = JSON.parse(line) as { n: number; results: CheckResults }; waiting.get(n)?.(results); waiting.delete(n); });
+createInterface({ input: child.stdout }).on('line', (line) => {
+  if (!line.startsWith('{"n":')) return;
+  const { n, results } = JSON.parse(line) as { n: number; results: CheckResults };
+  waiting.get(n)?.(results);
+  waiting.delete(n);
+});
 const run: RunBox = (job) => new Promise((go) => { const n = ++asked; waiting.set(n, go); child.stdin.write(`${JSON.stringify({ n, job })}\n`); });
 
 // ---- the money

@@ -29,7 +29,7 @@ const reading = (text: string) => 700 + text.length * 26;
  * `onDone`: all words are there, so buttons may come. `onSaid`: the voice is finished too, or there was
  * time to read, so the next line may come.
  */
-export const Say = ({ by, text, name, voice = true, onDone, onSaid, className = '' }: { by: Person | CrewName | 'sana' | 'bug'; text: string; name?: boolean | string; voice?: boolean; onDone?: () => void; onSaid?: () => void; className?: string }) => {
+export const Say = ({ by, text, name, voice = true, onDone, onSaid, className = '' }: { by: Person | CrewName | 'sana' | 'bug' | 'speaker'; text: string; name?: boolean | string; voice?: boolean; onDone?: () => void; onSaid?: () => void; className?: string }) => {
   const [narrow, setNarrow] = useState(false);
   const broken = useMemo(() => lines(text, narrow ? 28 : 34), [text, narrow]);
   // The count belongs to a sentence, so a new sentence starts at nothing.
@@ -74,7 +74,7 @@ export const Say = ({ by, text, name, voice = true, onDone, onSaid, className = 
       else setShown({ text, count: n });
     };
     const timer = setInterval(next, calm ? 0 : 40);
-    const face = by !== 'sana' && by !== 'you' && by !== 'bug';
+    const face = by !== 'sana' && by !== 'you' && by !== 'bug' && by !== 'speaker';
     if (face) setStage({ talking: by });
     let gone = false;
     void talk?.done.then((heard) => {

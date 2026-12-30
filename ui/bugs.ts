@@ -1,5 +1,6 @@
 import { FAMILIES } from '@/game/mission';
-import type { FamilyId } from '@/game/types';
+import type { FamilyId, Mission } from '@/game/types';
+import { cap } from '@/game/words';
 import { recipeOf, seeded, type Recipe } from '@/world/recipe';
 
 export interface Bug {
@@ -54,3 +55,6 @@ export const bugAt = (id: string): Bug => {
   const { thing, mood } = recipeOf(id);
   return { name: bugName(id), joke: HABIT[thing], line: NATURE[mood] };
 };
+/** Who it was, for people who have just explained it: its name, and what it really did here. */
+export const bugFor = ({ id, cause, skin, tell }: Pick<Mission, 'id' | 'cause' | 'skin' | 'tell'>): Bug =>
+  BUGS[cause] ?? { name: bugName(`case/${id}`), joke: skin.case ? `${cap(skin.case.trap)}.` : '', line: tell.find(({ truth }) => truth === 'true')?.text ?? '' };
