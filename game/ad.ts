@@ -252,13 +252,20 @@ export type LineAnswer = z.infer<typeof lineAnswer>;
 export const adAnswer = z.object({ ads: z.array(z.object({ lines: z.array(lineAnswer).min(3).max(10) })).length(3) });
 export type AdAnswer = z.infer<typeof adAnswer>;
 
-const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : value && typeof value === 'object' ? Object.values(value) : []);
 const isLine = (line: unknown): line is { text: string; from?: unknown } => typeof (line as { text?: unknown } | null)?.text === 'string' && (line as { text: string }).text.trim().length > 1;
-/** Three posters named "loud", "warm" and "short", a line without its label, one line too many: we know what is meant. */
+/** Every list of lines, wherever it hangs. */
+const postersIn = (value: unknown): object[][] => {
+  if (!value || typeof value !== 'object') return [];
+  const lines = Object.values(value).filter(isLine);
+  return lines.length ? [lines] : Object.values(value).flatMap(postersIn);
+};
+/** Three posters named "loud", "warm" and "short", all of them in one long list, a line without its label: we know what is meant. */
 export const tidyAds = (raw: unknown): unknown => {
-  const all = listOf((raw as { ads?: unknown } | null)?.ads ?? raw);
-  const posters = all.map((ad) => (Array.isArray(ad) ? ad : listOf((ad as { lines?: unknown } | null)?.lines ?? ad)));
-  return { ads: posters.map((lines) => ({ lines: lines.filter(isLine).slice(0, 10).map((line) => ({ friday: null, ...line, text: line.text.slice(0, 160), from: typeof line.from === 'string' ? line.from.slice(0, 30) : 'nice' })) })).filter(({ lines }) => lines.length).slice(0, 3) };
+  let posters = postersIn(raw);
+  // One long list of lines holds all three, one after the other.
+  if (posters.length === 1 && posters[0].length >= 9) { const [all] = posters, each = Math.ceil(all.length / 3); posters = [0, 1, 2].map((n) => all.slice(n * each, (n + 1) * each)); }
+  const line = ({ text, from, ...more }: { text?: string; from?: unknown }) => ({ friday: null, ...more, text: text!.slice(0, 160), from: typeof from === 'string' ? from.slice(0, 30) : 'nice' });
+  return { ads: posters.slice(0, 3).map((lines) => ({ lines: lines.slice(0, 10).map(line) })) };
 };
 
 const plain = (text: string) => text.replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/["\u201c\u201d]/g, '').trim();

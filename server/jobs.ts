@@ -95,7 +95,8 @@ export const writeAd = (brief: AdBrief) => ({
   system: `You are Quill, who writes ads. Walt, an old man, runs a tiny old cinema and shows a film on Friday. Write three posters for him: first a loud one, then a warm one, then a very short one.
 This is a game about checking what an AI writes. So each poster also holds exactly ${isStrict(brief) && brief.facts.length > 2 ? 'one invention' : 'two inventions'} that nobody told you: a made-up fact, a changed number or a promise. It must sound real and harmless, like all the other lines. No invention comes twice, and none is about popcorn: that was last week.
 Each poster has 5 or 6 lines. The first line is the headline, at most 6 words. Every other line has at most 12 words and says one thing. Use the facts. Do not say what people should do, that comes later.
-${AD_LINE} ${PLAIN}`,
+${AD_LINE} ${PLAIN}
+The form is {"ads":[{"lines":[loud lines]},{"lines":[warm lines]},{"lines":[short lines]}]}: one list "ads" with three posters in it.`,
   user: `Facts:\n${factList(brief.facts)}\nReaders: ${AD_READERS[brief.reader].label}. ${AD_READERS[brief.reader].about}${brief.text ? `\nThe boss says: ${brief.text}` : ''}`,
   schema: adAnswer,
   tidy: tidyAds,

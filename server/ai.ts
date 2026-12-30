@@ -64,7 +64,9 @@ export const complete = async <T>(env: Env, job: Job<T>) => {
     read: () => {
       if (!text) throw new Error(`Empty answer, stopped because: ${choices?.[0]?.finish_reason}`);
       const raw = readJson(text);
-      return job.schema.parse(job.tidy ? job.tidy(raw) : raw);
+      const { success, data, error } = job.schema.safeParse(job.tidy ? job.tidy(raw) : raw);
+      if (!success) throw new Error(`Wrong form at ${error.issues[0]?.path.join('.')} in ${sketch(raw)}`);
+      return data;
     },
   };
 };
@@ -76,9 +78,16 @@ const readJson = (text: string): unknown => {
   return JSON.parse(text.slice(from, to + 1));
 };
 
+/** The form of an answer without its words: `{ads:[{lines:[6]},{lines:[5]}]}`. */
+const sketch = (value: unknown): string => {
+  if (Array.isArray(value)) return value.length && typeof value[0] === 'object' && value.length < 4 ? `[${value.map(sketch).join()}]` : `[${value.length}]`;
+  if (!value || typeof value !== 'object') return typeof value;
+  return `{${Object.entries(value).slice(0, 6).map(([name, one]) => `${name.replace(/\W/g, '').slice(0, 12)}:${sketch(one)}`).join()}}`;
+};
+
 /** What went wrong, in a few words that say nothing about the text itself. */
 const reason = (error: unknown) => {
-  if (error instanceof z.ZodError) return `wrong form at ${error.issues[0]?.path.join('.').replace(/[^\w.]/g, '') || 'the top'}`;
+  if (String(error).includes('Wrong form')) return String(error).replace(/^Error: /, '').slice(0, 160);
   if (error instanceof SyntaxError) return 'broken JSON';
   return /Azure answered \d+/.exec(String(error))?.[0] ?? (String(error).includes('imeout') ? 'too slow' : 'not usable');
 };

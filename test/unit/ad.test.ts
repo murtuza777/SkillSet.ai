@@ -33,7 +33,7 @@ const playAd = (reader: ReaderId, seed: number, sharp: boolean): AdRun => {
 describe('the answer of the real AI', () => {
   it('is understood with small slips in the form', () => {
     const lines = [{ text: 'Old film Friday', from: 'film' }, { text: 'Friday at 7' }, { text: 'Free cake', from: 'extra', friday: 'No cake.' }, { from: 'time' }];
-    for (const raw of [{ ads: { loud: { lines }, warm: { lines }, short: { lines } } }, { ads: [lines, lines, lines, lines] }, { ads: [{ style: 'loud', lines }, { lines }, { lines }] }]) {
+    for (const raw of [{ ads: { loud: { lines }, warm: { lines }, short: { lines } } }, { ads: [lines, lines, lines, lines] }, { ads: [{ style: 'loud', lines }, { lines }, { lines }] }, { ads: [{ loud: { lines } }, { warm: { lines } }, { short: { lines } }] }, { ads: [{ lines: [...lines, ...lines, ...lines] }] }]) {
       const { ads } = adAnswer.parse(tidyAds(raw));
       expect(ads.map(({ lines: kept }) => kept.length)).toEqual([3, 3, 3]);
     }
