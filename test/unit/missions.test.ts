@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildMission, FAMILIES, pickCause } from '@/game/mission';
+import { buildMission, cutGap, FAMILIES, pickCause, withFix } from '@/game/mission';
 import { prove } from '@/game/prove';
 import { SKINS } from '@/game/skins';
 import type { FamilyId, Skin } from '@/game/types';
@@ -21,6 +21,21 @@ describe('every story with every hidden cause', () => {
         it.concurrent(`${family} / ${cause} / ${skin.id}`, async () => {
           expect(await prove(buildMission({ ...skin, family }, cause), runInNode)).toEqual([]);
         });
+});
+
+describe('the missing piece in the dark', () => {
+  for (const skin of SKINS) for (const cause of Object.keys(FAMILIES[skin.family].causes)) it.concurrent(`${skin.id} / ${cause}`, async () => {
+    const mission = buildMission(skin, cause);
+    const right = mission.fixes.find(({ kind }) => kind === 'right')!;
+    const [above, below] = cutGap(mission);
+    const held = async (piece: string) => {
+      const results = await runInNode({ files: withFix(mission.files, { ...right.files, [mission.gap.file]: `${above}${piece}${below}` }), harness: mission.harness, mode: 'checks', checks: mission.checks });
+      return mission.checks.every(({ id }) => results[id]?.ok);
+    };
+    expect(await held(mission.gap.answer)).toBe(true);
+    // Something that means nothing must not open the door.
+    expect(await held('0')).toBe(false);
+  });
 });
 
 describe('changing causes', () => {

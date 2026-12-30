@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import { checkMission } from '@/game/box';
-import { withFix } from '@/game/mission';
+import { cutGap, withFix } from '@/game/mission';
 import { lastRound } from '@/game/play';
 import { shuffle } from '@/game/text';
 import { happen, setStage, stage, useStage } from '@/world/stage';
@@ -100,7 +100,7 @@ const Code = ({ mission, play, done }: Puzzle) => {
   const [tries, setTries] = useState(0);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
-  const [above, below] = right.files[mission.gap.file].split(mission.gap.answer);
+  const [above, below] = cutGap(mission);
 
   const check = async () => {
     const files = job ? withFix(mission.files, mine) : withFix(mission.files, { ...right.files, [mission.gap.file]: `${above}${gap}${below}` });

@@ -248,7 +248,7 @@ const causes: Family['causes'] = {
       'We take the money a second time',
     ],
     breaksAt: 4,
-    gap: { file: 'payments.js', answer: 'paid.id', hint: 'Every message has a number of its own. The same message sent again has the same number.' },
+    gap: { file: 'payments.js', answer: 'seen.has(paid.id)', hint: 'Every message has a number of its own, and seen remembers the old ones. When is a message not new?' },
     tell: tellCards(
       s,
       'When the card company is slow, it sends us the same message twice. We took the money both times.',

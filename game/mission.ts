@@ -40,3 +40,10 @@ export const pickCause = (skin: Skin, seen: string[], random = Math.random()) =>
 
 export const withFix = (files: CodeFile[], changed: Record<string, string>): CodeFile[] =>
   files.map((file) => (changed[file.name] === undefined ? file : { ...file, code: changed[file.name] }));
+
+/** The right file without its missing piece: what stands before it and after it. A piece that is there twice is missing where it came last. */
+export const cutGap = ({ fixes, gap }: Pick<Mission, 'fixes' | 'gap'>): [above: string, below: string] => {
+  const code = fixes.find(({ kind }) => kind === 'right')!.files[gap.file];
+  const at = code.lastIndexOf(gap.answer);
+  return [code.slice(0, at), code.slice(at + gap.answer.length)];
+};
