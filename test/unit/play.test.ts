@@ -95,7 +95,7 @@ describe('the rules', () => {
   });
 
   it('tells you when the right file was missing', () => {
-    expect(practiceQuill(mission, { text: '', clues: ['log'], files: ['app.js'] }).say).toContain('server.js');
+    expect(practiceQuill(mission, { text: '', clues: ['log'], files: ['app.js'] }).say).toContain('send.js');
   });
   it('knows when Quill changed nothing, also when it hands back the same file', () => {
     const mission = buildMission(SKINS[0], 'lost-answer');
