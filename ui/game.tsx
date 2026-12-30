@@ -3,10 +3,12 @@
 import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { runChecks } from '@/game/box';
 import { OWN_DOORS } from '@/game/fields';
 import { newPlay } from '@/game/play';
 import { buildMission, FAMILIES, pickCause } from '@/game/mission';
 import { pickReader } from '@/game/page';
+import { proveCase } from '@/game/prove-case';
 import type { FieldId, Level, Skin } from '@/game/types';
 import { SKINS } from '@/game/skins';
 import { setStage, stage, type StopId } from '@/world/stage';
@@ -115,8 +117,10 @@ const Screens = () => {
     query.delete('bug');
     history.replaceState(null, '', query.size ? `/?${query}` : '/');
     const own = SKINS.find((skin) => skin.id === id);
-    void (own ? Promise.resolve(own) : api.find(id)).then((skin) => {
+    void (own ? Promise.resolve(own) : api.find(id)).then(async (skin) => {
       if (!skin) return;
+      // Anybody can send a link. An invented problem has to hold in this browser first.
+      if (!own && skin.case && (await proveCase(skin, runChecks).catch(() => ['broken'])).length) return;
       if (!own) save((now) => ({ made: [skin, ...now.made.filter((one) => one.id !== skin.id)].slice(0, 12) }));
       const cause = Object.keys(FAMILIES[skin.family].causes)[bug - 1];
       if (savedNow().level) play(skin, cause);

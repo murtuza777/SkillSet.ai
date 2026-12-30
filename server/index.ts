@@ -15,7 +15,7 @@ import { ask, isOn, type Job } from './ai';
 import { draftJob, mendDraft, mendStory, readStory, storyJob } from './case-job';
 import type { Env } from './env';
 import { build, changePage, listen, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
-import { allow } from './money';
+import { allow, spentToday } from './money';
 
 const app = new Hono<{ Bindings: Env }>();
 type Ctx = Context<{ Bindings: Env }>;
@@ -25,10 +25,27 @@ const words = (max: number) => z.string().trim().min(1).max(max);
 const which = z.object({ mission: id, cause: id });
 const names = z.array(z.string().max(30)).max(10);
 
+const MOST_BYTES = 24_000;
+/** The text somebody sent, or null when it is too long. It counts what really arrives, because a header can be missing. */
+const sent = async (request: Request) => {
+  if (Number(request.headers.get('content-length') ?? 0) > MOST_BYTES) return null;
+  const letters = new TextDecoder();
+  const reader = (request.body as ReadableStream<Uint8Array> | null)?.getReader();
+  let text = '', size = 0;
+  for (let part = await reader?.read(); part?.value; part = await reader?.read()) {
+    size += part.value.byteLength;
+    if (size > MOST_BYTES) { await reader?.cancel(); return null; }
+    text += letters.decode(part.value, { stream: true });
+  }
+  return text + letters.decode();
+};
+const jsonIn = (text: string): unknown => { try { return JSON.parse(text); } catch { return null; } };
+
 /** Reads and checks a small JSON body, or answers 400. */
 const read = async <T>(c: Ctx, schema: z.ZodType<T>): Promise<T | Response> => {
-  if (Number(c.req.header('content-length') ?? 0) > 24_000) return c.json({ error: 'That is too much text' }, 413);
-  const parsed = schema.safeParse(await c.req.json().catch(() => null));
+  const text = await sent(c.req.raw).catch(() => '');
+  if (text === null) return c.json({ error: 'That is too much text' }, 413);
+  const parsed = schema.safeParse(jsonIn(text));
   return parsed.success ? parsed.data : c.json({ error: 'I did not understand that request' }, 400);
 };
 
@@ -46,17 +63,18 @@ const findMission = async (c: Ctx, body: { mission: string; cause: string }) => 
 const missing = (c: Ctx) => c.json({ error: 'There is no such mission' }, 404);
 
 /** Asks the AI, and writes into the answer's header how long it took. */
-const asked = async <T>(c: Ctx, job: Job<T>) => {
-  const { note, ...result } = await ask(c.env, c.req.raw, job);
+const asked = async <T>(c: Ctx, job: Job<T>, inventing = false) => {
+  const answer = ask(c.env, c.req.raw, job, inventing);
+  // When somebody closes the page in the middle, the money that was set aside still has to come back.
+  try { c.executionCtx.waitUntil(answer); } catch { /* There is none in the tests. */ }
+  const { note, ...result } = await answer;
   if (note) c.header('server-timing', note);
   return result;
 };
 
 app.get('/api/status', async (c) => {
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
-  const row = await c.env.DB.prepare('SELECT micros FROM spend WHERE day = ?').bind(new Date().toISOString().slice(0, 10)).first<{ micros: number }>();
-  const full = (row?.micros ?? 0) >= Number(c.env.AI_DOLLARS_PER_DAY) * 1e6 * 0.98;
-  return c.json(full ? { live: false, why: 'budget' } : { live: true });
+  return c.json((await spentToday(c.env)) >= 0.98 ? { live: false, why: 'budget' } : { live: true });
 });
 
 app.post('/api/talk', async (c) => {
@@ -152,7 +170,8 @@ app.post('/api/calls', async (c) => {
 /*
  * The AI invents a problem right now, in two halves. The server can't run code that an AI wrote, the locked box in the
  * browser can. So the browser tries the machine, says what came out, and then the story is written around that.
- * What a browser says is only a claim, so a problem made like this is played by nobody but this player.
+ * What a browser says is only a claim, so a problem made like this never gets into the pool that calls come from.
+ * Somebody who opens it with a link has it proven again in their own browser first.
  */
 interface Half { order: Order; draft: Draft; wish: string }
 
@@ -161,13 +180,13 @@ const inForm = async <T>(c: Ctx, raw: Record<string, unknown>, rules: z.ZodType,
   delete raw.plan;
   const { value, problems } = read(raw);
   if (value && !problems.length) return value;
-  const better = await asked(c, mend(raw, problems));
+  const better = await asked(c, mend(raw, problems), true);
   return (better.live ? read(mendWith(rules, raw, better.value)).value : null) ?? value;
 };
 const readDraft = (raw: unknown) => readForm(draftRules, raw);
 
 const invent = async (c: Ctx, order: Order, wish = '') => {
-  const result = await asked(c, draftJob(order, wish));
+  const result = await asked(c, draftJob(order, wish), true);
   if (!result.live) return c.json(result);
   const draft = await inForm(c, result.value, draftRules, readDraft, (raw, problems) => mendDraft(raw, order, problems));
   if (!draft) return c.json({ live: false, why: 'error' });
@@ -180,6 +199,8 @@ app.post('/api/cases', async (c) => {
   const body = await read(c, kind.extend({ had }));
   if (body instanceof Response) return body;
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
+  // Nobody asked for this one, so it may only use the first half of the day's money. The other half is for players.
+  if ((await spentToday(c.env)) > 0.5) return c.json({ live: false, why: 'budget' });
   if (!(await allow(c.env, c.req.raw, 'fresh', Number(c.env.FRESH_PER_VISITOR)))) return c.json({ live: false, why: 'limit' });
   const seen = await c.env.DB.prepare('SELECT trap FROM cases WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(body.had)).all<{ trap: string }>();
   return invent(c, draw(body.field, body.size, seen.results.map(({ trap }) => trap)));
@@ -202,6 +223,9 @@ const halfDone = async (c: Ctx) => {
 /** One visitor can't keep the AI busy with repairs. */
 const mayMend = (c: Ctx) => allow(c.env, c.req.raw, 'mend', 4 * (Number(c.env.FRESH_PER_VISITOR) + Number(c.env.MISSIONS_PER_VISITOR)));
 
+/** Long lists cost money, and the first lines say the most. */
+const short = (problems: string[], room = 7000) => problems.map((one) => { const text = one.slice(0, Math.max(0, room)); room -= text.length; return text; }).filter(Boolean);
+
 /** The browser tried the machine and something is missing. */
 app.post('/api/cases/:id/mend', async (c) => {
   const body = await read(c, z.object({ problems: z.array(words(3600)).min(1).max(9) }));
@@ -209,11 +233,11 @@ app.post('/api/cases/:id/mend', async (c) => {
   const now = await halfDone(c);
   if (!now) return missing(c);
   if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
-  const result = await asked(c, mendDraft(now.draft, now.order, body.problems));
+  const result = await asked(c, mendDraft(now.draft, now.order, short(body.problems)), true);
   if (!result.live) return c.json(result);
   const draft = await inForm(c, mendWith<object>(draftRules, now.draft, result.value) as Record<string, unknown>, draftRules, readDraft, (raw, problems) => mendDraft(raw, now.order, problems));
   if (!draft) return c.json({ live: false, why: 'error' });
-  await c.env.DB.prepare('UPDATE cases SET skin = ? WHERE id = ?').bind(JSON.stringify({ order: now.order, draft, wish: now.wish } satisfies Half), now.id).run();
+  await c.env.DB.prepare('UPDATE cases SET skin = ? WHERE id = ? AND proven = 0').bind(JSON.stringify({ order: now.order, draft, wish: now.wish } satisfies Half), now.id).run();
   return c.json({ live: true, draft });
 });
 
@@ -228,12 +252,12 @@ app.post('/api/cases/:id/story', async (c) => {
   const draft = body.lazy ? withLazy(now.draft, body.lazy) : now.draft;
   if (!draft || body.pick.length !== body.said.length || body.pick.some((i) => !draft.tries[i]) || !draft.quick[body.quick] || !rightOf(draft).includes(body.gap)) return c.json({ error: 'I did not understand that request' }, 400);
   if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
-  const result = await asked(c, storyJob(order, draft, body, wish));
+  const result = await asked(c, storyJob(order, draft, body, wish), true);
   if (!result.live) return c.json(result);
   const story = await inForm(c, result.value, storyRules, (raw) => readStory(raw, body, order), (raw, problems) => mendStory(raw, order, draft, body, problems));
   if (!story) return c.json({ live: false, why: 'error' });
   const skin = toCase(now.id, order, draft, body, story);
-  await c.env.DB.prepare('UPDATE cases SET proven = 1, skin = ? WHERE id = ?').bind(JSON.stringify(skin), now.id).run();
+  await c.env.DB.prepare('UPDATE cases SET proven = 1, skin = ? WHERE id = ? AND proven = 0').bind(JSON.stringify(skin), now.id).run();
   return c.json({ live: true, skin });
 });
 
@@ -253,7 +277,7 @@ const play = z.object({
   worked: z.boolean().nullable(),
   shared: z.boolean(),
   seconds: z.number().int().min(0).max(86_400),
-  skills: z.record(z.string().max(12), z.number().int().min(0).max(3)).nullable(),
+  skills: z.record(z.string().max(12), z.number().int().min(0).max(3)).refine((skills) => Object.keys(skills).length <= 8).nullable(),
 });
 
 app.post('/api/plays', async (c) => {

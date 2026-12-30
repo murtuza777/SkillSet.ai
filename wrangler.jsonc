@@ -36,5 +36,6 @@
       "migrations_dir": "d1/migrations"
     }
   ],
-  "observability": { "enabled": true }
+  // Errors are kept, but no list of requests, because those would hold the addresses of visitors.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

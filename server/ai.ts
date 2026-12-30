@@ -117,18 +117,24 @@ export const isOn = (env: Env) => Boolean(env.AI_ENDPOINT && env.AI_MODEL && env
 /** `note` goes into the server-timing header, so the browser's own tools show how fast and how long an answer was. */
 export type Result<T> = ({ live: true; value: T } | { live: false; why: Quiet }) & { note?: string };
 
+/** A token is never shorter than one byte. Our own English text has at least two letters to a token. */
+const bytes = (text: string) => new TextEncoder().encode(text).length;
+const mostTokens = (job: Job<unknown>) => bytes(shape(job)) / 2 + bytes(job.user);
+
 export const promptLength = (job: Job<unknown>) => shape(job).length + job.user.length;
 
 /**
  * The only door to an AI model. It counts the visitor, sets the money aside,
  * asks, checks the shape of the answer, and never throws: the game always has a plan B.
+ * Inventing problems has a count of its own, so that it never uses up the questions of the player.
  */
-export const ask = async <T>(env: Env, request: Request, job: Job<T>): Promise<Result<T>> => {
+export const ask = async <T>(env: Env, request: Request, job: Job<T>, inventing = false): Promise<Result<T>> => {
   if (!isOn(env)) return { live: false, why: 'off' };
-  if (!(await allow(env, request, 'ai', Number(env.AI_CALLS_PER_VISITOR)))) return { live: false, why: 'limit' };
+  const most = inventing ? 10 * (Number(env.FRESH_PER_VISITOR) + Number(env.MISSIONS_PER_VISITOR)) : Number(env.AI_CALLS_PER_VISITOR);
+  if (!(await allow(env, request, inventing ? 'make' : 'ai', most))) return { live: false, why: 'limit' };
 
-  // English has about four letters to a token, other languages fewer. Setting aside too much is fine: the rest is given back.
-  const worst = priceOf(env, promptLength(job) / 2, roomFor(job, env.AI_OPTIONS));
+  // Setting aside too much is fine: the rest is given back. A quick question may be asked twice, see `complete`.
+  const worst = priceOf(env, mostTokens(job), roomFor(job, env.AI_OPTIONS)) * (job.slow ? 1 : 2);
   const day = await reserve(env, worst);
   if (!day) return { live: false, why: 'budget' };
 

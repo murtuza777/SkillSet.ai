@@ -10,6 +10,7 @@ import { SKINS } from '../../game/skins';
 import { chatUrl } from '../../server/ai';
 import app from '../../server/index';
 import { build, talk, understandCheck } from '../../server/jobs';
+import { homeOf } from '../../server/money';
 import type { Env } from '../../server/env';
 
 const base = { ...(testEnv as unknown as Env), AI_FETCH: fakeAzure, AI_ENDPOINT: 'https://studio.openai.azure.com/', AI_MODEL: 'small-model', AI_API_KEY: 'key', AI_DOLLARS_PER_DAY: '5' };
@@ -208,6 +209,9 @@ describe('problems that the AI invents', () => {
     const fresh = [];
     for (let i = 0; i < 3; i++) fresh.push((await call('/api/cases', shop, { FRESH_PER_VISITOR: '2' }, '10.9.9.8')).data);
     expect(fresh.map(({ why }) => why)).toEqual([undefined, undefined, 'limit']);
+    // More than half of the day's money is gone. The rest is for players, so nothing is invented that nobody asked for.
+    const half = { AI_DOLLARS_PER_DAY: String((await spent()).micros / 0.6e6) };
+    expect((await call('/api/cases', shop, half)).data).toEqual({ live: false, why: 'budget' });
     expect((await call('/api/cases', shop, { AI_API_KEY: '' })).data).toEqual({ live: false, why: 'off' });
   });
 });
@@ -229,6 +233,26 @@ describe('money', () => {
     expect((await spent()).micros).toBeLessThanOrEqual(already + 9000);
     expect(run.mock.calls.length).toBeGreaterThan(0);
     expect(run.mock.calls.length).toBeLessThan(40);
+  });
+
+  it('sets enough aside for letters that cost more than one token', async () => {
+    const taken: number[] = [];
+    const look = async () => { taken.push((await spent()).micros); return azureReply('{"check":"none"}', { prompt_tokens: 10, completion_tokens: 1 }); };
+    const prices = { AI_FETCH: look, AI_PRICE_IN: '1', AI_PRICE_OUT: '0' };
+    const reserved = async (text: string) => { const before = (await spent()).micros; await call('/api/check', { ...rosa, text }, prices); return taken.at(-1)! - before; };
+    const plain = await reserved('a'.repeat(100)), rare = await reserved('\u{1D573}'.repeat(100));
+    // Four bytes each, and a quick question may be asked twice.
+    expect(rare - plain).toBe(2 * 3 * 100);
+  });
+
+  it('sees one home behind many addresses', async () => {
+    expect(homeOf('203.0.113.7')).toBe('203.0.113.7');
+    for (const one of ['2001:db8:0:1::5', '2001:DB8::1:0:0:0:9', '2001:0db8:0000:0001:aaaa:bbbb:cccc:dddd']) expect(homeOf(one), one).toBe('2001:db8:0:1');
+    expect(homeOf('2001:db8:0:2::5')).toBe('2001:db8:0:2');
+    expect(homeOf('::1')).toBe('0:0:0:0');
+    const answers = [];
+    for (const last of ['1', '2', 'beef:4']) answers.push((await call('/api/check', { ...rosa, text: 'hello' }, { AI_CALLS_PER_VISITOR: '2' }, `2001:db8:77:1::${last}`)).data.live);
+    expect(answers).toEqual([true, true, false]);
   });
 
   it('limits one visitor, and works without any AI', async () => {
@@ -307,6 +331,12 @@ describe('results', () => {
     expect((await call('/api/talk', { mission: 'nope', cause: 'x', text: 'hi', before: [] })).status).toBe(404);
     expect((await call('/api/talk', { mission: 'rosa', cause: 'constructor', text: 'hi', before: [] })).status).toBe(404);
     expect((await call('/api/plays', { ...play, id: 'x' })).status).toBe(400);
+    expect((await call('/api/plays', { ...play, skills: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`s${i}`, 1])) })).status).toBe(400);
+    // Too long, and no header says so: it arrives in pieces.
+    const pieces = new ReadableStream<Uint8Array>({ pull: (to) => { to.enqueue(new TextEncoder().encode('x'.repeat(9000))); } });
+    const long = new Request('http://game.test/api/plays', { method: 'POST', headers: { 'content-type': 'application/json' }, body: pieces, duplex: 'half' } as RequestInit);
+    expect(long.headers.get('content-length')).toBeNull();
+    expect((await app.fetch(long, base)).status).toBe(413);
     expect((await call('/api/nothing')).status).toBe(404);
   });
 

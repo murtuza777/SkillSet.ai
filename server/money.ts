@@ -20,9 +20,27 @@ export const reserve = async (env: Env, micros: number) => {
 export const settle = (env: Env, day: string, reserved: number, real: number) =>
   env.DB.prepare('UPDATE spend SET micros = MAX(0, micros + ?) WHERE day = ?').bind(real - reserved, day).run();
 
-const whoIs = async (request: Request, day: string) => {
-  const text = `${day}|${request.headers.get('cf-connecting-ip') ?? 'local'}`;
-  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+/** How much of today's money is gone or set aside, from 0 to 1. */
+export const spentToday = async (env: Env) => {
+  const row = await env.DB.prepare('SELECT micros FROM spend WHERE day = ?').bind(today()).first<{ micros: number }>();
+  return (row?.micros ?? 0) / (Number(env.AI_DOLLARS_PER_DAY) * 1e6);
+};
+
+/** One home has more new-style (IPv6) addresses than anybody can count. The first four groups of them belong together. */
+export const homeOf = (address: string) => {
+  if (!address.includes(':')) return address;
+  const [front, back] = address.toLowerCase().split('::');
+  const groups = front ? front.split(':') : [];
+  const rest = back === undefined ? [] : back.split(':').filter(Boolean);
+  const all = back === undefined ? groups : [...groups, ...Array<string>(Math.max(0, 8 - groups.length - rest.length)).fill('0'), ...rest];
+  return all.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, '')).join(':');
+};
+
+/** Without the secret key somebody could try all addresses and find the one behind a code. */
+const whoIs = async (env: Env, request: Request, day: string) => {
+  const letters = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', letters.encode(`visitor|${env.AI_API_KEY || 'local'}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, letters.encode(`${day}|${homeOf(request.headers.get('cf-connecting-ip') ?? 'local')}`)));
   return [...bytes.slice(0, 12)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
@@ -31,7 +49,7 @@ export const allow = async (env: Env, request: Request, kind: string, limit: num
   const day = today();
   const row = await env.DB.prepare(
     'INSERT INTO visits (day, who, kind, times) VALUES (?, ?, ?, 1) ON CONFLICT (day, who, kind) DO UPDATE SET times = times + 1 RETURNING times',
-  ).bind(day, await whoIs(request, day), kind).first<{ times: number }>();
+  ).bind(day, await whoIs(env, request, day), kind).first<{ times: number }>();
   if (row?.times === 1) await env.DB.prepare('DELETE FROM visits WHERE day < ?').bind(day).run();
   return (row?.times ?? 0) <= limit;
 };
