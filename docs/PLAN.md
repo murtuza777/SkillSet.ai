@@ -1,29 +1,35 @@
 # SkillSet: what we built, how it works, and how we launch
 
-**Status: live at https://skillset-ai-web.mdmurtuzaali777.workers.dev with the practice crew.** The next step is to connect one AI model on Microsoft Azure. Every push to `main` goes live. The idea and the reasons behind it are in [IDEA.md](IDEA.md). How to run it is in the [README](../README.md).
+**Status: live at https://skillset-ai-web.mdmurtuzaali777.workers.dev with a real AI model (DeepSeek V4.1 Flash on Microsoft Azure).** Every push to `main` goes live. The idea and the reasons behind it are in [IDEA.md](IDEA.md). How to run it is in the [README](../README.md).
 
 ## The game
 
-**You run a small software studio at night with a crew of three AI agents. They do the work. You brief them, check them, make the calls, and answer to the client.**
+**You run a small studio at night with a crew of three AI agents. They do the work. You brief them, check them, make the calls, and answer to the client.**
 
 - Free, opens from a link, no sign-up, works on phones.
 - One question at the start, "How much code do you read?", changes what you see and do. Nobody needs to know code.
 
 ### The jobs in town
 
-| Job | What the client says | What can really be behind it |
-|---|---|---|
-| **Rosa's Diner** | "Some people paid twice for one burger" | A lost answer, a repeated message from the card company, or the closing job |
-| **Low Tide** | "Two couples, one table" | Nobody checks, the time during payment, or bookings by phone |
-| **Paws & Claws Clinic** | "The reminder has the wrong day" | Evening visits, moved visits, or late bookings |
-| **The Harbour Post** (taste) | "Readers leave after four seconds" | Three very different kinds of readers |
-| **Make your own job** | You name an app or a place, and the AI invents the client | One of the nine causes above |
+| Job | Field | What the client says | What can really be behind it |
+|---|---|---|---|
+| **Rosa's Diner** | Apps | "Some people paid twice for one burger" | A lost answer, a repeated message from the card company, or the closing job |
+| **Low Tide** | Apps | "Two couples, one table" | Nobody checks, the time during payment, or bookings by phone |
+| **Paws & Claws Clinic** | Apps | "The reminder has the wrong day" | Evening visits, moved visits, or late bookings |
+| **The Cone** | Numbers | "Your report says close on Mondays" | Days when the till was off, card sales counted twice, or one giant wedding order |
+| **The Lantern** | Words | "Fill my cinema on Friday" | An ad that promises what the cinema does not have, or speaks to nobody |
+| **The Harbour Post** | Design | "Readers leave after four seconds" | Three very different kinds of readers |
+| **Make your own job** | Apps | You name an app or a place, and the AI invents the client | One of the nine causes in the app jobs |
+
+**Why Numbers and Words came next:** business reports and marketing texts are what people in offices already ask AI for, and both go wrong in ways that sound right. Nobody needs to know the subject to notice, so the game stays open to everyone.
 
 **The hidden cause changes each time.** The client calls with the same words, but the fix that worked last time does not work now.
 
 ### The first minute
 
 No menu and no explanation. Quill shouts "FIXED!", you order a burger, you cut the wifi, and the till charges twice. The bug climbs out and you drop a jar over it. Only then comes the one question: "How much code do you read?"
+
+**The guide:** in the first job, Sana and Scout say one short sentence at each new step and a yellow ring shows where to look. "Help me choose" in the town asks what you like and points at a job. "What do I do?" is always at the top. All of it can be skipped.
 
 ### One night, step by step
 
@@ -34,12 +40,12 @@ No menu and no explanation. Quill shouts "FIXED!", you order a burger, you cut t
 5. **Check the work.** Quill says "Fixed!". You use the client's real app on a phone, with levers to drop the wifi or slow down the card company. Ledger runs any check you can describe.
 6. **Send it back.** Tell Quill what to build instead. Some answers sound smart and break something else.
 7. **Power cut.** The crew is asleep. You do one step alone, by torchlight.
-8. **You find out who it was.** Each of the nine causes is a bug with a name and a face.
+8. **You find out who it was.** Each of the twelve causes is a bug with a name and a face.
 9. **Decide.** What about the people it already happened to? You choose and say why.
 10. **Tell the client** in words they understand. Your letter flies over as a paper plane.
 11. **One month later.** You open the jar in front of everybody. It is still in there, or it is not. Then you see what you did for each skill, and how an experienced engineer sees it.
 
-The bugs you keep stand on a shelf in your studio. There are nine.
+The bugs you keep stand on a shelf in your studio. There are twelve.
 
 ### Three levels
 
@@ -115,7 +121,7 @@ flowchart LR
 | A game room on the server for each player | The rules run in the browser | No server cost while playing, and it survives a refresh |
 | Quill works in up to 8 AI steps | One AI question for each brief | About 50 times cheaper. Ledger's checks cost nothing, because they are plain code |
 | $5 a month for hosting | Built for the free plan | Only the small API uses the server |
-| Two fixed missions | Three jobs with three changing causes each, the front page, and AI-made jobs | You asked for changing causes and AI-made missions from the start |
+| Two fixed missions | Four jobs with three changing causes each, the ad, the front page, and AI-made jobs | You asked for changing causes and AI-made missions from the start |
 | Voting results after 30 players | Not built | Nothing to show before there are players |
 
 **An honest limit:** the AI invents the client, the place and the story, and picks the type of problem. It does not invent a new type of bug. To grow, we add families. That is about one file for each new type of problem.
@@ -126,10 +132,10 @@ flowchart LR
 |---|---|
 | Hosting | $0 on Cloudflare's free plan, unless it gets very popular |
 | A play that uses ready-made choices, after the first brief | Well under a tenth of a cent |
-| A play where everything is in the player's own words | About a tenth of a cent |
-| Inventing one new job | About three hundredths of a cent |
+| A play where everything is in the player's own words | About a fifth of a cent, so $1 is about 450 plays |
+| Inventing one new job | Less than a tenth of a cent |
 
-These are estimates from our real prompts at $0.15 in and $0.50 out for a million tokens. They change with the model you use on Azure. `npm run try-model` works them out for any price, and measures them with the real model.
+These are estimates from our real prompts at $0.30 in and $1.20 out for a million tokens. That is the price two public price lists give for our model. Microsoft's own bill has the last word. If it differs, change `AI_PRICE_IN` and `AI_PRICE_OUT`, because the daily limit is counted with them. `npm run try-model` works them out for any price, and measures them with the real model.
 
 **There is no surprise bill.** The money for each question is set aside before it is asked. When the day's limit is reached, the practice crew takes over. There is also a limit for each visitor.
 
@@ -170,7 +176,7 @@ We need about 100 starts before reading anything into them.
 
 ## Not in this version
 
-Accounts, payments, certificates, leaderboards, voice, playing with friends, fields other than software.
+Accounts, payments, certificates, leaderboards, voice, playing with friends, more fields.
 
 ## Risks
 

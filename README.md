@@ -2,7 +2,7 @@
 
 **The AI does the work. You make the calls.**
 
-A free 3D browser game about the skills that still matter when AI can do the work: finding the real problem, briefing an AI well, catching its mistakes, deciding, and explaining it to people. You drive through a town at night, visit people whose apps misbehave, and run a small software studio with three AI agents. They are fast, friendly and sometimes wrong. When you prove it, the bug climbs out of the machine and you put it in a jar. No code needed, no sign-up.
+A free 3D browser game about the skills that still matter when AI can do the work: finding the real problem, briefing an AI well, catching its mistakes, deciding, and explaining it to people. You drive through a town at night, visit people whose apps, reports and ads misbehave, and run a small studio with three AI agents. They are fast, friendly and sometimes wrong. When you prove it, the bug climbs out of the machine and you put it in a jar. No code needed, no sign-up.
 
 ![The studio at night](docs/screens/start.webp)
 
@@ -15,6 +15,15 @@ A free 3D browser game about the skills that still matter when AI can do the wor
 | ![One step without AI](docs/screens/dark.webp) | ![The bug has a name](docs/screens/caught.webp) | ![The shelf](docs/screens/shelf.webp) |
 
 **Play it:** https://skillset-ai-web.mdmurtuzaali777.workers.dev
+
+| Field | Job | What you learn to catch |
+|---|---|---|
+| **Apps** | Rosa, Theo and Mina | Code that says "fixed" and is not |
+| **Numbers** | June's ice cream kiosk | A confident report built on a wrong count |
+| **Words** | Walt's cinema, The Lantern | A lovely ad that promises things nobody can keep |
+| **Design** | The Harbour Post | A page that looks good and fails its readers |
+
+New here? Sana and Scout show you what to do in your first job, and "What do I do?" (or "Help" on a phone) is always at the top.
 
 - **What it is and why:** [docs/IDEA.md](docs/IDEA.md)
 - **How the game works, costs, tests, launch:** [docs/PLAN.md](docs/PLAN.md)
@@ -63,10 +72,10 @@ These are optional, and also in `wrangler.jsonc`:
 | `AI_DOLLARS_PER_DAY` | The most it may spend in a day (UTC). After that, the practice crew plays |
 | `AI_CALLS_PER_VISITOR`, `MISSIONS_PER_VISITOR` | Limits for one visitor in a day |
 
-**How good is a model at this game?** This lets it solve all nine puzzles and invent three jobs. Our own checks decide if its code works, and it prints the real cost. Put the key in your shell first, as `AI_API_KEY`:
+**How good is a model at this game?** This lets it solve all twelve puzzles and invent three jobs. Our own checks decide if its code works, and it prints the real cost. Put the key in your shell first, as `AI_API_KEY`:
 
 ```bash
-AI_ENDPOINT=https://my-name.openai.azure.com AI_MODEL=my-deployment AI_PRICE_IN=0.15 AI_PRICE_OUT=0.50 npm run try-model
+AI_ENDPOINT=https://my-name.openai.azure.com AI_MODEL=my-deployment AI_PRICE_IN=0.30 AI_PRICE_OUT=1.20 npm run try-model
 ```
 
 Without a key, `npm run try-model` works out what a play costs at any price.
@@ -107,6 +116,9 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuza
 | `game/` | The rules, puzzles, scoring and the locked box. No React, no network |
 | `game/families/` | One file for each type of problem: the client's app, causes, fixes and checks |
 | `game/skins.ts` | The people and places of our own jobs |
+| `game/fields.ts` | The four fields, and which jobs belong to them |
+| `game/ad*.ts`, `ui/ad/` | Walt's job: the ad, its readers and the score |
+| `ui/guide/` | The guide for new players |
 | `world/` | The live 3D world: town, van, studio, crew, the machine, the bugs, the camera. Plain [three.js](https://threejs.org), no React inside |
 | `ui/`, `app/` | Everything made of words: talk, choices, papers, sound, styles |
 | `server/` | The API: Azure model, prompts, limits, results |
