@@ -177,7 +177,8 @@ export interface Skin {
   case?: CaseBody;
 }
 
-export type Value = string | number | boolean | null | (string | number | Record<string, string | number | boolean | null>)[];
+type Cell = string | number | boolean | null;
+export type Value = Cell | (Cell | Cell[] | Record<string, Cell>)[];
 
 export interface CaseFix {
   label: string;

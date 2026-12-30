@@ -3,20 +3,24 @@
 import { useEffect, useState } from 'react';
 
 import type { Ad, AdBrief, AdLine, FactId, Style } from '@/game/ad';
+import type { Draft, Facts, Order } from '@/game/case-rules';
 import type { PageSpec } from '@/game/page';
-import type { Skin } from '@/game/types';
+import type { FieldId, Size, Skin } from '@/game/types';
 
 export type Quiet = 'off' | 'budget' | 'limit' | 'error';
 export type Answer<T> = ({ live: true } & T) | { live: false; why: Quiet };
 
-const post = async <T>(path: string, body: unknown): Promise<Answer<T>> => {
+const post = async <T>(path: string, body: unknown, seconds = 40): Promise<Answer<T>> => {
   try {
-    const response = await fetch(`/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(40_000) });
+    const response = await fetch(`/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(seconds * 1000) });
     return response.ok ? ((await response.json()) as Answer<T>) : { live: false, why: 'error' };
   } catch {
     return { live: false, why: 'error' };
   }
 };
+
+/** A machine without a story yet. */
+export interface Invented { id: string; order: Order; draft: Draft }
 
 interface Which {
   mission: string;
@@ -31,7 +35,14 @@ export const api = {
   page: (body: { page: PageSpec; reader: string; note: string }) => post<{ page: PageSpec; say: string }>('page', body),
   ad: (body: AdBrief) => post<{ ads: Ad[] }>('ad', body),
   adLine: (body: { line: string; note: string; facts: FactId[]; style: Style }) => post<{ line: Omit<AdLine, 'id'> }>('ad/line', body),
-  make: (wish: string) => post<{ skin?: Skin; refused?: boolean }>('missions', { wish }),
+  /** Somebody calls with a problem that was proven before. Null when there is none this player has not had. */
+  call: async (field: FieldId, size: Size, had: string[]) => ((await post('calls', { field, size, had: had.slice(-200) }, 12)) as { skin?: Skin | null }).skin ?? null,
+  /** The AI invents one right now: first the machine, then, when this browser has tried it, the story. */
+  invent: (field: FieldId, size: Size, had: string[]) => post<Invented>('cases', { field, size, had: had.slice(-200) }, 120),
+  /** The same, for a place the player names. */
+  make: (wish: string, field: FieldId, size: Size) => post<Invented>('missions', { wish, field, size }, 120),
+  mend: (id: string, problems: string[]) => post<{ draft: Draft }>(`cases/${id}/mend`, { problems }, 120),
+  story: (id: string, facts: Facts) => post<{ skin: Skin }>(`cases/${id}/story`, facts, 150),
   find: async (id: string): Promise<Skin | null> => {
     try {
       const response = await fetch(`/api/missions/${encodeURIComponent(id)}`);

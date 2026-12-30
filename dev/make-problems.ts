@@ -4,14 +4,14 @@ import { createInterface } from 'node:readline';
 import { gzipSync } from 'node:zlib';
 
 import { CAUSE } from '../game/case';
-import { readAnswer, toCase, type Order } from '../game/case-rules';
+import { draftRules, readForm, toCase, type Draft, type Facts, type Order, type Story } from '../game/case-rules';
 import { buildMission, withFix } from '../game/mission';
-import { settle } from '../game/prove-case';
+import { arrange, proveCase } from '../game/prove-case';
 import type { RunBox } from '../game/prove';
 import { draw } from '../game/traps';
 import type { CheckResults, FieldId, Size, Skin } from '../game/types';
 import { complete, type Job } from '../server/ai';
-import { answerOf, caseJob, mendCase, readerJob } from '../server/case-job';
+import { draftJob, mendDraft, mendStory, readerJob, readStory, storyJob } from '../server/case-job';
 import type { Env } from '../server/env';
 import { build } from '../server/jobs';
 
@@ -75,41 +75,48 @@ const solve = async (skin: Skin, clues: string[], files: string[], times: number
 const one = async (order: Order): Promise<void> => {
   const name = `${order.field}/${order.size}`;
   const log = (text: string) => console.log(`${name} | ${order.trap.slice(0, 46)} | ${text}`);
-  let raw: Record<string, unknown>;
-  try { raw = await ask(caseJob(order)); } catch (error) { if (error instanceof NoMoney) throw error; note('no answer'); return log(`no answer: ${String(error).slice(0, 260)}`); }
   const id = `c-${crypto.randomUUID().slice(0, 13)}`;
-  let skin!: Skin, mends = 0;
-  /** Reads, runs and repairs until everything holds. */
-  const hold = async (problems: string[] = []) => {
-    for (;;) {
-      if (problems.length) {
-        log(`does not hold (${mends}): ${problems.join(' // ').slice(0, 700)}`);
-        if (mends++ >= MENDS) return false;
-        raw = { ...raw, ...(await ask(mendCase(raw, order, problems))) };
-      }
-      delete raw.plan;
-      const read = readAnswer(raw);
-      problems = read.problems;
-      if (!read.answer) continue;
-      const settled = await settle(toCase(id, order, read.answer), run);
-      problems = settled.problems;
-      skin = settled.skin;
-      if (!problems.length) return true;
-    }
-  };
+  let mends = 0, step = 'the machine';
   try {
-    if (!(await hold())) return note('never held');
-    const read = await ask(readerJob(skin));
-    if (!read.good && read.problems.length) {
-      log(`the reader: ${read.problems.join(' // ').slice(0, 600)}`);
-      raw = answerOf(skin);
-      if (!(await hold([...read.problems.map((text) => `A reader says: ${text}`), 'Everything else has to stay true.']))) return note('broke while mending');
-      const again = await ask(readerJob(skin));
-      if (!again.good && again.problems.length > 1) { note('bad words'); return log(`the reader again: ${again.problems.join(' // ').slice(0, 600)}`); }
+    // First half: a machine that holds.
+    let raw = await ask(draftJob(order)), draft: Draft | null = null, found: Facts | null = null;
+    for (;;) {
+      delete raw.plan;
+      const read = readForm(draftRules, raw);
+      let { problems } = read;
+      draft = read.value;
+      if (draft) ({ facts: found, problems } = await arrange(order, draft, run));
+      if (draft && found) break;
+      log(`machine (${mends}): ${problems.join(' // ').slice(0, 900)}`);
+      if (mends++ >= MENDS) return note('machine never held');
+      raw = { ...raw, ...(await ask(mendDraft(raw, order, problems))) };
     }
+    // Second half: the story around it, read by somebody strict.
+    step = 'the story';
+    let words = await ask(storyJob(order, draft, found)), story: Story | null = null, read = 0;
+    for (let round = 0; ; round++) {
+      const { value, problems } = readStory(words, found, order);
+      story = value;
+      if (story) {
+        const { good, problems: more } = await ask(readerJob(order, draft, found, story));
+        read = good ? 0 : more.length;
+        if (!read) break;
+        log(`reader (${round}): ${more.join(' // ').slice(0, 700)}`);
+        problems.push(...more);
+      } else log(`story (${round}): ${problems.join(' // ').slice(0, 500)}`);
+      if (round >= 2) break;
+      words = { ...words, ...(await ask(mendStory(words, order, draft, found, problems))) };
+    }
+    if (!story) return note('story in a wrong form');
+    if (read > 1) return note('bad words');
+    const skin = toCase(id, order, draft, found, story);
+    const left = await proveCase(skin, run);
+    if (left.length) { note('did not hold at the end'); return log(`at the end: ${left.join(' // ').slice(0, 400)}`); }
+    // Third: Quill has to solve it with a good brief.
+    step = 'Quill';
     const { broken } = skin.case!;
     const good = await solve(skin, ['story', 'log'], [broken], 3);
-    if (good.good < 2) { note('Quill can not solve it'); return log(`Quill solves only ${good.good} of 3: ${good.why.join(' // ').slice(0, 300)}`); }
+    if (good.good < 2) { note('Quill can not solve it'); return log(`Quill solves only ${good.good} of 3: ${good.why.join(' // ').slice(0, 400)} | the clue: ${skin.case!.clue}`); }
     const blind = await solve(skin, ['guess'], [skin.case!.steps.find(({ name }) => name !== broken)!.name], 1);
     made.push({ skin, order, solved: `${good.good}/3`, blind: `${blind.good}/1`, mends });
     note('good');
@@ -117,8 +124,8 @@ const one = async (order: Order): Promise<void> => {
     log(`GOOD after ${mends} mends, Quill ${good.good}/3, blind ${blind.good}/1: ${skin.title} (${skin.place})`);
   } catch (error) {
     if (error instanceof NoMoney) throw error;
-    note('error');
-    log(`error: ${String(error).slice(0, 260)}`);
+    note(`error in ${step}`);
+    log(`error in ${step}: ${String(error).slice(0, 260)}`);
   }
 };
 

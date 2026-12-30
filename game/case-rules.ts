@@ -18,7 +18,7 @@ const fit = (text: string, max: number) => {
 };
 const word = z.string().trim().toLowerCase().regex(/^[a-z][a-z -]{1,21}$/);
 const cell = z.union([z.string().max(60), z.number(), z.boolean(), z.null()]);
-const value = z.union([cell, z.array(z.union([z.string().max(60), z.number(), z.record(z.string().max(20), cell)])).max(12)]);
+const value = z.union([cell, z.array(z.union([cell, z.array(cell).max(4), z.record(z.string().max(20), cell)])).max(12)]);
 
 /** The steps count, compare and pick. Whatever reaches for more than that is not a step. */
 const OUTSIDE = /\b(import|require|process|globalThis|window|document|self|fetch|XMLHttpRequest|WebSocket|Worker|eval|Function|constructor|__proto__|prototype|setTimeout|setInterval|postMessage|Promise|async|await|while|Math\.random|Date\.now|localStorage)\b|new Date\(\)/;
@@ -28,9 +28,36 @@ const code = z.string().trim().min(20).max(1100)
   .refine((text) => text.split('\n').every((one) => one.length <= 130), 'a line of code is too long');
 const fileName = z.string().trim().toLowerCase().transform((text) => text.replace(/\.js$/, '')).pipe(z.string().regex(/^[a-z][a-z-]{1,13}$/));
 
-const fix = z.object({ label: line(80), say: line(230), plain: line(190), file: fileName, code });
+const names = (value: unknown) => (value && typeof value === 'object' ? Object.keys(value).sort().join() : '');
+const change = { file: fileName, does: line(170), code };
 
-export const caseAnswer = z.object({
+/** The first half: only the machine. It is small, so a wrong one costs little, and code can say exactly what is wrong. */
+export const draftRules = z.object({
+  rule: line(260),
+  mistake: line(260),
+  inputs: z.array(z.object({ key: z.string().regex(/^[a-z][A-Za-z]{0,17}$/), label: line(28) })).min(1).max(5),
+  steps: z.array(z.object({ name: fileName, about: line(60), code })).min(3).max(5),
+  broken: fileName,
+  right: z.object({ code }),
+  quick: z.object(change),
+  over: z.object(change),
+  tries: z.array(z.object({ label: line(52), input: z.record(z.string(), value) })).min(6).max(16),
+}).superRefine((draft, ctx) => {
+  const no = (path: PropertyKey[], message: string) => ctx.addIssue({ code: 'custom', path, message });
+  const all = draft.steps.map(({ name }) => name), keys = draft.inputs.map(({ key }) => key).sort().join();
+  if (new Set(all).size !== all.length) no(['steps'], 'two steps have the same name');
+  if (!all.includes(draft.broken)) no(['broken'], 'has to be the name of one of the steps');
+  for (const kind of ['quick', 'over'] as const) if (!all.includes(draft[kind].file)) no([kind, 'file'], 'has to be the name of one of the steps');
+  draft.tries.forEach(({ input }, i) => { if (names(input) !== keys) no(['tries', i, 'input'], `has to have exactly these keys: ${keys}`); });
+  if (draft.steps.find(({ name }) => name === draft.broken)?.code.trim() === draft.right.code.trim()) no(['right', 'code'], 'is the same as the wrong step');
+});
+export type Draft = z.infer<typeof draftRules>;
+
+const words = z.object({ label: line(80), say: line(230), plain: line(190) });
+const rows = z.array(z.array(z.union([z.string(), z.number()]).transform(String).pipe(line(34))).min(2).max(4)).transform((all) => all.slice(0, 5));
+
+/** The second half: everything people say, written around what the machine really does. */
+export const storyRules = z.object({
   title: line(46),
   hook: line(80),
   company: line(30),
@@ -42,35 +69,36 @@ export const caseAnswer = z.object({
   button: line(16),
   thing: z.object({ one: word, many: word }),
   who: z.object({ one: word, many: word }),
-  inputs: z.array(z.object({ key: z.string().regex(/^[a-z][A-Za-z]{0,17}$/), label: line(28) })).min(1).max(5),
-  steps: z.array(z.object({ name: fileName, about: line(60), code })).min(3).max(5),
-  broken: fileName,
-  right: fix,
-  quick: fix,
-  over: fix,
-  tries: z.array(z.object({ label: line(52), input: z.record(z.string(), value), want: line(64), ifFails: line(170), share: z.number().min(0).max(100) })).min(6).max(14),
+  right: words,
+  quick: words,
+  over: words,
+  tries: z.array(z.object({ ifFails: line(170), share: z.number().min(0).max(100) })).min(6).max(9),
   guess: line(120),
   story: line(170),
   clue: line(200),
   questions: z.array(z.object({ label: line(56), say: line(210), words: z.array(z.string().trim().toLowerCase().min(2).max(20)).min(1).max(8) })).min(4).max(5),
-  scout: z.array(z.object({ label: line(48), report: line(250), rows: z.array(z.array(line(34)).min(2).max(4)).max(4).nullish().transform((rows) => rows?.length ? rows : undefined) })).min(3).max(3),
+  scout: z.array(z.object({ label: line(48), report: line(250), rows: rows.nullish().transform((all) => all?.length ? all : undefined) })).min(3).max(3),
   chain: z.array(line(100)).length(5),
   breaksAt: z.number().int().min(0).max(4),
-  gap: z.object({ answer: z.string().trim().min(3).max(80), hint: line(170) }),
+  gapHint: line(170),
   tell: z.object({ cause: line(210), fix: line(170), jargon: line(130), blame: line(110) }),
   decision: z.object({ situation: line(210), choices: z.array(z.object({ label: line(80), later: line(210) })).length(3) }),
   otherSays: line(150).nullish(),
   senior: line(430),
   allGood: line(190),
 });
-export type CaseAnswer = z.infer<typeof caseAnswer>;
+export type Story = z.infer<typeof storyRules>;
+
+/** What the machine found out about a draft: which situations to use, what every version says there, and which piece can go missing. */
+export type Said = Record<'right' | 'broken' | 'quick' | 'over', string | null>;
+export interface Facts { pick: number[]; said: Said[]; gap: string }
 
 /** Reads an answer. What is wrong with its form is said in words that an AI can work with. */
-export const readAnswer = (raw: unknown): { answer: CaseAnswer | null; problems: string[] } => {
-  const { success, data, error } = caseAnswer.safeParse(raw);
-  if (success) return { answer: data, problems: [] };
+export const readForm = <T>(rules: z.ZodType<T>, raw: unknown): { value: T | null; problems: string[] } => {
+  const { success, data, error } = rules.safeParse(raw);
+  if (success) return { value: data, problems: [] };
   return {
-    answer: null,
+    value: null,
     problems: error.issues.slice(0, 8).map(({ path, message, ...more }) => {
       const now = path.reduce<unknown>((value, key) => (value as Record<PropertyKey, unknown> | undefined)?.[key], raw);
       const most = 'maximum' in more && typeof now === 'string' ? ` It has ${now.length} letters, at most ${String(more.maximum)} fit. Say it shorter.` : '';
@@ -91,24 +119,21 @@ export interface Order {
   letter: string;
 }
 
-/** The order that a finished case came from. The letter is not kept, its company has a name by now. */
-export const orderOf = ({ client: { name, look }, place, case: c }: Skin): Order => {
-  const { field, size, trap, people, other } = c!;
-  return { field, size, trap, place, people, letter: place[0], client: { name, look }, ...(other ? { other: { name: other.name, job: other.job, look: other.look, ai: other.ai } } : {}) };
-};
-
-/** Puts the order and the answer together. */
-export const toCase = (id: string, order: Order, answer: CaseAnswer): Skin => {
+/** Puts the two halves together. */
+export const toCase = (id: string, order: Order, draft: Draft, { pick, said, gap }: Facts, story: Story): Skin => {
   // In an app the steps are files. In a campaign or a report they are just steps.
   const file = (name: string) => (order.field === 'code' ? `${name}.js` : name);
-  const change = (one: CaseAnswer['right']) => ({ ...one, file: file(one.file) });
-  const { title, hook, company, clientJob, hello, worry, thing, who, button, otherSays, ...rest } = answer;
+  const { title, hook, company, clientJob, hello, worry, thing, who, button, otherSays, right, quick, over, tries, gapHint, ...rest } = story;
   const { client, other, field, size, trap, people } = order;
   const body: CaseBody = {
-    ...rest, field, size, trap, people,
-    steps: rest.steps.map((step) => ({ ...step, name: file(step.name) })),
-    broken: file(rest.broken),
-    right: change(rest.right), quick: change(rest.quick), over: change(rest.over),
+    ...rest, field, size, trap, people, inputs: draft.inputs,
+    steps: draft.steps.map((step) => ({ ...step, name: file(step.name) })),
+    broken: file(draft.broken),
+    right: { ...right, file: file(draft.broken), code: draft.right.code },
+    quick: { ...quick, file: file(draft.quick.file), code: draft.quick.code },
+    over: { ...over, file: file(draft.over.file), code: draft.over.code },
+    tries: pick.map((i, n) => ({ ...draft.tries[i], want: said[n]?.right ?? '', ...(tries[n] ?? { ifFails: '', share: 0 }) })),
+    gap: { answer: gap, hint: gapHint },
     ...(other && otherSays ? { other: { ...other, says: otherSays } } : {}),
   };
   return {
@@ -116,6 +141,14 @@ export const toCase = (id: string, order: Order, answer: CaseAnswer): Skin => {
     item: thing.one, price: 1, spots: ['', ''], spot: '', case: body,
   };
 };
+
+const blank = { label: '', say: '', plain: '' };
+/** A draft that can run, long before anybody has written a word for it. */
+export const bones = (order: Order, draft: Draft): Skin => toCase('draft', order, draft, { pick: draft.tries.map((_, i) => i), said: [], gap: 'exports' }, {
+  title: '', hook: '', company: '', clientJob: '', hello: '', worry: '', ask: '', it: 'app', button: 'Go', thing: { one: 'thing', many: 'things' }, who: { one: 'person', many: 'people' },
+  right: blank, quick: blank, over: blank, tries: [], guess: '', story: '', clue: '', questions: [], scout: [], chain: ['', '', '', '', ''], breaksAt: 0, gapHint: '',
+  tell: { cause: '', fix: '', jargon: '', blame: '' }, decision: { situation: '', choices: [] }, senior: '', allGood: '',
+});
 
 /** Everything that can be said about a case without running it. */
 export const readCase = (skin: Skin): string[] => {

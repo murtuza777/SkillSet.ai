@@ -2,7 +2,7 @@ import { CASES } from '../game/cases';
 import { practiceQuill } from '../game/crew';
 import { buildMission, FAMILIES } from '../game/mission';
 import { SKINS } from '../game/skins';
-import { answerOf } from '../server/case-job';
+import { draftOf, storyOf } from '../server/case-job';
 
 /**
  * Stands in for a real AI while building and testing: same door, no cost, no network.
@@ -20,7 +20,9 @@ const invented = (user: string) => {
   const list = fits.length ? fits : CASES.slice(0, 1);
   const letter = /starts with (\w)/.exec(user)?.[1] ?? 'W';
   const place = [...(/this kind of place, .*: "(.+)"/.exec(user)?.[1] ?? '')].slice(0, 20).join('') || `${letter}${['apple', 'ellow', 'indy', 'onder'][++calls % 4]} & Co ${calls}`;
-  return { ...answerOf(list[calls % list.length]), company: place, ...(user.includes('There is no "otherSays"') ? {} : { otherSays: 'I am sure it is the weather.' }) };
+  // The story has to fit the machine it is asked for.
+  const skin = CASES.find(({ case: c }) => user.includes(c!.right.code)) ?? list[calls % list.length];
+  return { draft: draftOf(skin), story: { ...storyOf(skin), company: place, ...(user.includes('There is no "otherSays"') ? {} : { otherSays: 'I am sure it is the weather.' }) } };
 };
 
 const answer = (system: string, user: string): unknown => {
@@ -40,8 +42,8 @@ const answer = (system: string, user: string): unknown => {
   }
   if (system.startsWith('Somebody describes a test')) return { check: /^([a-z-]+): /m.exec(system.split('\n').slice(2).join('\n'))?.[1] ?? 'none' };
   if (system.startsWith('You play')) return user.length > 40 ? { reply: 'Now I understand. Thank you, really.', clear: true } : { reply: 'Sorry, what was it exactly?', clear: false };
-  if (system.includes('a machine tried it')) return { hook: 'Now it holds' };
-  if (system.startsWith('You write jobs')) return invented(user);
+  if (system.startsWith('You build small broken machines')) return system.includes('it was tried') ? { rule: 'Now it holds.' } : invented(user).draft;
+  if (system.startsWith('You write jobs')) return system.includes('somebody read it') ? { hook: 'Now it reads well' } : invented(user).story;
   if (system.startsWith('You read jobs')) return { good: true, problems: [] };
   if (system.startsWith('You are Quill, who builds the front page')) return { page: { ...(JSON.parse(/The page now: (.+)/.exec(user)![1]) as object), mood: 'calm', headline: 'Your ferry, first thing' }, say: 'I followed your note.' };
   if (system.startsWith('You are Quill, who writes ads. Walt')) return fakeAds(user);

@@ -1,12 +1,10 @@
 import { CAUSE, GIVEN, LEVERS, truthOf, tryId } from './case';
-import { holeOf, readCase } from './case-rules';
+import { bones, holeOf, readCase, type Draft, type Facts, type Order, type Said } from './case-rules';
 import { buildMission, withFix } from './mission';
 import { prove, type RunBox } from './prove';
 import type { Mission, Skin } from './types';
 
-type Version = 'right' | 'broken' | 'quick' | 'over';
-/** What one version of the steps says in one situation. Null when it breaks down. */
-type Said = Record<Version, string | null>;
+type Version = keyof Said;
 
 /** Lets the four versions run in every situation and writes down what each one says. */
 const tryAll = async (skin: Skin, run: RunBox): Promise<Said[]> => {
@@ -25,45 +23,43 @@ const tryAll = async (skin: Skin, run: RunBox): Promise<Said[]> => {
 const quote = (text: string | null) => (text === null ? 'it breaks down' : JSON.stringify(text));
 
 /** The table an AI needs to repair its own work: not what it thinks happens, but what happens. */
-const report = (skin: Skin, said: Said[]) =>
-  `What really comes out:\n${skin.case!.tries.map(({ label, want }, i) => {
-    const { right, broken, quick, over } = said[i];
-    const other = (name: string, text: string | null) => `${name} ${text === right ? 'the same' : quote(text)}`;
-    return `${i + 1}. "${label}": right ${quote(right)}${want === right ? '' : ` (you expected ${quote(want)})`}, ${other('broken', broken)}, ${other('quick', quick)}, ${other('over', over)}`;
-  }).join('\n')}`;
+export const table = (tries: { label: string; input: object }[], said: Said[]) => tries.map(({ label, input }, i) => {
+  const { right, broken, quick, over } = said[i];
+  const other = (name: string, text: string | null) => `${name} ${text === right ? 'the same' : quote(text)}`;
+  return `${i + 1}. "${label}" ${JSON.stringify(input)}: right ${quote(right)}, ${other('broken', broken)}, ${other('quick', quick)}, ${other('over', over)}`;
+}).join('\n');
 
-export interface Settled {
-  skin: Skin;
-  /** Which of the situations are used, in this order. */
-  pick: number[];
-  problems: string[];
-}
+/** Pieces of a line of code that could go missing: a call, a comparison, a sum, a word, a number. */
+const PIECES = /[\w.]+\([^()]*\)|[\w.]+(?:\[\w+\])? (?:[<>]=?|[!=]==?|%|\*|\/|\+|-) [\w.'"]+|![\w.]+|'[^']+'|\b\d+(?:\.\d+)?\b/g;
+
+/** Finds the piece of the right step that makes the difference. Without it something has to go wrong. */
+const findGap = async (skin: Skin, run: RunBox): Promise<string | null> => {
+  const c = skin.case!, before = c.steps.find(({ name }) => name === c.broken)!.code;
+  const lines = c.right.code.split('\n').filter((line) => !line.trim().startsWith('//') && !before.includes(line.trim()));
+  const pieces = [...new Set(lines.flatMap((line) => line.match(PIECES) ?? []))].filter((piece) => piece.length >= 3 && piece.length <= 60 && !before.includes(piece));
+  // A longer piece says more. Too many tries would take too long on a phone.
+  for (const answer of pieces.toSorted((a, b) => b.length - a.length).slice(0, 6)) {
+    const mission = buildMission({ ...skin, case: { ...c, gap: { answer, hint: '' } } }, CAUSE);
+    const hole = await run({ files: withFix(mission.files, { [mission.gap.file]: holeOf(mission) }), harness: mission.harness, mode: 'checks', checks: mission.checks });
+    if (Object.values(hole).some(({ ok }) => !ok)) return answer;
+  }
+  return null;
+};
 
 /**
  * An AI is bad at working out in its head which version goes wrong where. So it hands in more situations than we need,
  * all four versions run in all of them, and the ones that show the right thing get the right places:
- * first what the client saw, then a normal day, then the one that catches the quick fix, then the one that catches too much.
+ * first what the client will see, then a normal day, then the one that catches the quick fix, then the one that catches too much.
  */
-export const settle = async (raw: Skin, run: RunBox): Promise<Settled> => {
-  const c = raw.case!;
-  const all = c.tries.map((_, i) => i);
-  const bad = (problems: string[], skin = raw) => ({ skin, pick: all, problems });
-  const names = c.steps.map(({ name }) => name);
-  if (![c.broken, c.quick.file, c.over.file].every((name) => names.includes(name)) || c.right.file !== c.broken) return bad(readCase(raw));
-
-  const said = await tryAll(raw, run);
-  const differs = (i: number, version: Version) => said[i][version] !== said[i].right;
-  const same = all.filter((i) => said[i].right === c.tries[i].want).length;
-  const problems: string[] = [];
-  if (all.some((i) => said[i].right === null || !said[i].right!.trim() || said[i].right!.length > 64)) problems.push('The right steps break down, say nothing or say too much in one of the situations');
-  // One slip in the head is normal, and the code knows better. Many mean that the code does something else than the story.
-  if (same < all.length * 0.6 || said[0].right !== c.tries[0].want) problems.push('The right steps do not say what you expected. Find out which is true to the story, and change the other one');
-  if (!differs(0, 'broken')) problems.push('Situation 1 is what the client saw, but the broken steps get it right');
-  if (differs(0, 'quick')) problems.push('Situation 1 is what the client saw. The quick fix has to get exactly this one right');
-
-  // Only situations that are really different from each other.
-  const pool = all.filter((i) => i > 0 && all.findIndex((j) => JSON.stringify(c.tries[j].input) === JSON.stringify(c.tries[i].input) || c.tries[j].label.toLowerCase() === c.tries[i].label.toLowerCase()) === i);
-  const taken = new Set([0]);
+export const arrange = async (order: Order, draft: Draft, run: RunBox): Promise<{ facts: Facts | null; problems: string[] }> => {
+  const skin = bones(order, draft);
+  const said = await tryAll(skin, run);
+  const { tries } = draft;
+  const fine = (text: string | null) => text !== null && text.trim() !== '' && text.length <= 64 && !/undefined|NaN|\[object|\bnull\b/.test(text);
+  const off = (i: number, version: Version) => said[i][version] !== said[i].right;
+  const all = tries.map((_, i) => i).filter((i) => fine(said[i].right));
+  const pool = all.filter((i) => all.find((j) => JSON.stringify(tries[j].input) === JSON.stringify(tries[i].input) || tries[j].label.toLowerCase() === tries[i].label.toLowerCase()) === i);
+  const taken = new Set<number>();
   const take = (...tests: ((i: number) => boolean)[]) => {
     for (const test of tests) {
       const found = pool.find((i) => !taken.has(i) && test(i));
@@ -71,20 +67,26 @@ export const settle = async (raw: Skin, run: RunBox): Promise<Settled> => {
     }
     return null;
   };
-  const normal = take((i) => !differs(i, 'broken') && !differs(i, 'quick') && !differs(i, 'over'), (i) => !differs(i, 'broken') && !differs(i, 'quick'));
-  const quick = take((i) => differs(i, 'broken') && differs(i, 'quick') && !differs(i, 'over'), (i) => differs(i, 'broken') && differs(i, 'quick'), (i) => differs(i, 'quick'));
-  const over = take((i) => differs(i, 'over') && !differs(i, 'broken'), (i) => differs(i, 'over'));
-  if (normal === null) problems.push('There is no normal day: a situation in which the broken steps and the quick fix are both right');
-  if (quick === null) problems.push('The quick fix is right everywhere. It needs the same cause in another shape, a situation that it does not cure');
-  if (over === null && !(quick !== null && differs(quick, 'over'))) problems.push('The fix that cures too much ("over") is right everywhere. It needs a situation that it breaks');
-  if (problems.length) return bad([...problems, report(raw, said)]);
-
+  const shown = (i: number) => fine(said[i].broken);
+  const seen = take((i) => off(i, 'broken') && !off(i, 'quick') && !off(i, 'over') && shown(i), (i) => off(i, 'broken') && !off(i, 'quick') && shown(i), (i) => off(i, 'broken') && !off(i, 'quick'));
+  const normal = take((i) => !off(i, 'broken') && !off(i, 'quick') && !off(i, 'over'), (i) => !off(i, 'broken') && !off(i, 'quick'));
+  const quick = take((i) => off(i, 'broken') && off(i, 'quick') && !off(i, 'over'), (i) => off(i, 'broken') && off(i, 'quick'), (i) => off(i, 'quick'));
+  const over = take((i) => off(i, 'over') && !off(i, 'broken'), (i) => off(i, 'over'));
+  const problems: string[] = [];
+  if (pool.length < 6) problems.push(`Only ${pool.length} situations are different from each other and get a sentence of at most 45 letters from the right steps`);
+  if (all.every((i) => !off(i, 'broken'))) problems.push('The broken steps are right in every situation, so nothing goes wrong. Change the wrong step, or add situations in which it matters');
+  else if (seen === null) problems.push('There is no situation that the broken steps get wrong and "quick" gets right. The quick fix has to cure at least one simple case');
+  if (normal === null) problems.push('There is no normal day: a situation in which the broken steps and "quick" are both right');
+  if (quick === null) problems.push('"quick" is right everywhere, so it is no trap. Make it cure only the simple case, and add a situation with the same cause that it does not cure');
+  if (over === null && !(quick !== null && off(quick, 'over'))) problems.push('"over" is right everywhere. Add a situation that it breaks');
   const rest = pool.filter((i) => !taken.has(i));
-  const telling = [...rest.filter((i) => differs(i, 'broken') || differs(i, 'quick') || differs(i, 'over')), ...rest.filter((i) => !differs(i, 'broken') && !differs(i, 'quick') && !differs(i, 'over'))];
-  const pick = [0, normal!, quick!, ...(over === null ? [] : [over]), ...telling].slice(0, 7);
-  const skin: Skin = { ...raw, case: { ...c, tries: pick.map((i) => ({ ...c.tries[i], want: said[i].right! })) } };
-  const still = await proveCase(skin, run);
-  return { skin, pick, problems: still.length ? [...still, report(raw, said)] : [] };
+  const telling = (i: number) => off(i, 'broken') || off(i, 'quick') || off(i, 'over');
+  const pick = [seen, normal, quick, over, ...rest.filter(telling), ...rest.filter((i) => !telling(i))].filter((i) => i !== null).slice(0, 7);
+  if (!problems.length && new Set(pick.map((i) => said[i].right)).size < 3) problems.push('The right steps say nearly the same in all situations. The sentence has to change with the input');
+  const gap = problems.length ? null : await findGap({ ...skin, case: { ...skin.case!, tries: pick.map((i) => ({ ...skin.case!.tries[i], want: said[i].right! })) } }, run);
+  if (!problems.length && gap === null) problems.push('In the right step there is no short piece on one line (a comparison, a call, a number) that the wrong step does not have and that makes the difference. Write the right step so that there is one');
+  if (problems.length || gap === null) return { facts: null, problems: [...problems, `What really comes out:\n${table(tries, said)}`] };
+  return { facts: { pick, said: pick.map((i) => said[i]), gap }, problems: [] };
 };
 
 /**

@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { FIRST } from '@/game/cases/first';
 import { CAUSE } from '@/game/case';
-import { proveCase, settle } from '@/game/prove-case';
+import { draftRules, readForm, storyRules, toCase, type Order } from '@/game/case-rules';
+import { arrange, proveCase } from '@/game/prove-case';
 import { buildMission } from '@/game/mission';
 import type { Skin } from '@/game/types';
+import { draftOf, storyOf } from '@/server/case-job';
 
 import { runInNode } from '../node-box';
 
+const ORDER: Order = { field: 'code', size: 'shop', trap: 'x', place: 'y', client: { name: 'Omar', look: 'omar' }, people: 60, letter: 'D' };
 const change = (skin: Skin, more: Partial<NonNullable<Skin['case']>>): Skin => ({ ...skin, case: { ...skin.case!, ...more } });
 
 describe('a whole problem as data', () => {
@@ -38,19 +41,31 @@ describe('a whole problem as data', () => {
     expect((await proveCase(change(FIRST, { steps: fine, gap: { ...FIRST.case!.gap, answer: 'Math.min(codes, 1)' } }), runInNode)).join()).toContain('already in the broken step');
   });
 
-  it('puts jumbled situations into the right places, and corrects a slip in the head', async () => {
-    const { tries } = FIRST.case!;
-    const jumbled = [tries[0], ...tries.slice(1).toReversed()].map((one, i) => (i === 2 ? { ...one, want: 'You pay $99' } : one));
-    const { skin, pick, problems } = await settle(change(FIRST, { tries: jumbled }), runInNode);
+  it('puts jumbled situations into the right places and finds the missing piece', async () => {
+    const draft = draftOf(FIRST);
+    const { facts, problems } = await arrange(ORDER, { ...draft, tries: draft.tries.toReversed() }, runInNode);
     expect(problems).toEqual([]);
-    expect(pick[0]).toBe(0);
-    expect(new Set(pick).size).toBe(pick.length);
-    expect(skin.case!.tries.every(({ label, want }) => tries.some((one) => one.label === label && one.want === want))).toBe(true);
+    const skin = toCase('again', ORDER, { ...draft, tries: draft.tries.toReversed() }, facts!, storyOf(FIRST));
+    expect(skin.case!.tries.every(({ label, want }) => FIRST.case!.tries.some((one) => one.label === label && one.want === want))).toBe(true);
+    expect(skin.case!.gap.answer).toBe('Math.min(codes, 1)');
+    expect(await proveCase(skin, runInNode)).toEqual([]);
   });
 
-  it('says what really comes out when a situation is missing', async () => {
-    const { problems } = await settle(change(FIRST, { quick: { ...FIRST.case!.right, label: 'Quick' } }), runInNode);
-    expect(problems[0]).toContain('The quick fix is right everywhere');
-    expect(problems.at(-1)).toContain('What really comes out:\n1. "');
+  it('says what really comes out when something is missing', async () => {
+    const draft = draftOf(FIRST);
+    const { facts, problems } = await arrange(ORDER, { ...draft, quick: { ...draft.quick, code: draft.right.code } }, runInNode);
+    expect(facts).toBeNull();
+    expect(problems[0]).toContain('"quick" is right everywhere');
+    expect(problems.at(-1)).toContain('What really comes out:\n1. "The code RAIN, three times" {"price":10,"codes":3}: right "You pay $6", broken "We pay you $2"');
+  });
+
+  it('reads the form of a machine, and says what is wrong with it', () => {
+    const draft = draftOf(FIRST);
+    expect(readForm(draftRules, draft).problems).toEqual([]);
+    expect(readForm(draftRules, { ...draft, broken: 'nothing' }).problems[0]).toContain('has to be the name of one of the steps');
+    expect(readForm(draftRules, { ...draft, right: { code: 'exports.run = () => fetch("/")' } }).problems[0]).toContain('may only use its input');
+    const { value } = readForm(storyRules, { ...storyOf(FIRST), worry: `${'One short sentence. '.repeat(9)}${'And one more that is too much. '.repeat(4)}` });
+    expect(value!.worry.length).toBeLessThanOrEqual(250);
+    expect(value!.worry.endsWith('.')).toBe(true);
   });
 });

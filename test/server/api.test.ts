@@ -2,9 +2,10 @@ import { env as testEnv } from 'cloudflare:test';
 import { describe, expect, it, vi } from 'vitest';
 
 import { azureReply, fakeAzure } from '../../dev/fake-ai';
+import type { Draft, Facts } from '../../game/case-rules';
+import { CASES } from '../../game/cases';
 import { buildMission } from '../../game/mission';
 import { SKINS } from '../../game/skins';
-import type { Skin } from '../../game/types';
 import { chatUrl } from '../../server/ai';
 import app from '../../server/index';
 import { build, makeMission, talk, understandCheck } from '../../server/jobs';
@@ -90,81 +91,70 @@ describe('ads for Walt', () => {
 
 describe('problems that the AI invents', () => {
   const shop = { field: 'code', size: 'shop' };
-  /** What a browser sends when everything held. */
-  const held = ({ case: c }: Skin) => ({ pick: c!.tries.map((_, i) => i), wants: c!.tries.map(({ want }) => want) });
-  const waiting = async (id: string) => base.DB.prepare('SELECT proven, own FROM cases WHERE id = ?').bind(id).first<{ proven: number; own: number }>();
+  /** What a browser finds out when it tries the machine. Here all situations of the example hold in their order. */
+  const found = (draft: Draft, change: Partial<Facts> = {}) => ({ pick: draft.tries.map((_, i) => i), said: draft.tries.map(() => ({ right: 'You pay $6', broken: 'You pay $2', quick: 'You pay $6', over: null })), gap: 'Math.min(codes, 1)', ...change });
+  /** The pretend AI, with one answer changed. */
+  const but = (when: string, change: (answer: Record<string, unknown>, asked: number) => object): typeof fetch => {
+    let asked = 0;
+    return async (url, init) => {
+      const { choices } = (await (await fakeAzure(url, init)).json()) as { choices: { message: { content: string } }[] };
+      const { content } = choices[0].message, answer = JSON.parse(content.slice(content.indexOf('{'), content.lastIndexOf('}') + 1)) as Record<string, unknown>;
+      return azureReply(JSON.stringify(String(init?.body).includes(when) ? change(answer, ++asked) : answer));
+    };
+  };
 
-  it('makes a new one, and shares it once a browser has proven it and a reader likes it', async () => {
+  it('builds a machine, and writes the story when the browser says what came out', async () => {
     const { data } = await call('/api/cases', shop);
-    expect(data).toMatchObject({ live: true, skin: { family: 'case', case: { field: 'code', size: 'shop' } } });
-    const { id } = data.skin;
-    // Nobody else gets it before it is proven.
+    expect(data).toMatchObject({ live: true, order: shop, draft: { broken: 'discount' } });
+    // Nobody can play half a job.
+    expect((await call(`/api/missions/${data.id}`)).status).toBe(404);
+    const { skin } = (await call(`/api/cases/${data.id}/story`, found(data.draft))).data;
+    expect(skin).toMatchObject({ id: data.id, family: 'case', case: { field: 'code', size: 'shop', broken: 'discount.js', gap: { answer: 'Math.min(codes, 1)' } } });
+    expect(skin.case.tries[0].want).toBe('You pay $6');
+    // A friend's link and the crew know it now. Nobody else gets it by chance, and nobody can change it.
+    expect((await call(`/api/missions/${data.id}`)).data.skin.title).toBe(skin.title);
+    expect((await call('/api/talk', { mission: data.id, cause: 'it', text: 'when does it happen', before: [] })).data.live).toBe(true);
     expect((await call('/api/calls', shop)).data.skin).toBeNull();
-    expect((await call(`/api/cases/${id}/proven`, { pick: [0], wants: ['x'] })).status).toBe(400);
-    await call(`/api/cases/${id}/proven`, held(data.skin));
-    expect((await call('/api/calls', shop)).data.skin.id).toBe(id);
-    // Who has had it gets another one, or none.
-    expect((await call('/api/calls', { ...shop, had: [id] })).data.skin).toBeNull();
-    expect((await call('/api/calls', { field: 'business', size: 'shop' })).data.skin).toBeNull();
-    // A friend's link and the crew know it too.
-    expect((await call(`/api/missions/${id}`)).data.skin.title).toBe(data.skin.title);
-    expect((await call('/api/talk', { mission: id, cause: 'it', text: 'when does it happen', before: [] })).data.live).toBe(true);
-    // Nobody can change it any more.
-    expect((await call(`/api/cases/${id}/mend`, { problems: ['make it rude'] })).status).toBe(404);
+    expect((await call(`/api/cases/${data.id}/mend`, { problems: ['make it rude'] })).status).toBe(404);
+    expect((await call(`/api/cases/${data.id}/story`, found(data.draft))).status).toBe(404);
   });
 
-  it('keeps one that a strict reader does not like for this player', async () => {
-    const strict: typeof fetch = async (url, init) => (String(init?.body).includes('You read jobs') ? azureReply('{"good":false,"problems":["clue is not true"]}') : fakeAzure(url, init));
-    const { skin } = (await call('/api/cases', { field: 'marketing', size: 'shop' }, { AI_FETCH: strict })).data;
-    await call(`/api/cases/${skin.id}/proven`, held(skin), { AI_FETCH: strict });
-    expect(await waiting(skin.id)).toEqual({ proven: 1, own: 1 });
-    expect((await call('/api/calls', { field: 'marketing', size: 'shop' })).data.skin).toBeNull();
+  it('hands out the ones that were made ahead, and never one twice', async () => {
+    const skin = { ...CASES[0], id: 'c-ahead' };
+    await base.DB.prepare("INSERT INTO cases (id, field, size, trap, made, proven, skin) VALUES (?, 'business', 'mid', 'x', 'ahead', 1, ?)").bind(skin.id, JSON.stringify(skin)).run();
+    const mid = { field: 'business', size: 'mid' };
+    expect((await call('/api/calls', mid)).data.skin.id).toBe('c-ahead');
+    expect((await call('/api/calls', { ...mid, had: ['c-ahead'] })).data.skin).toBeNull();
+    expect((await call('/api/calls', { ...mid, field: 'code' })).data.skin).toBeNull();
+    expect((await call('/api/calls', mid, { AI_API_KEY: '' })).data.skin.id).toBe('c-ahead');
   });
 
-  it('takes the order of the situations from the browser, but shares no words from there', async () => {
-    const { skin } = (await call('/api/cases', shop)).data, { pick, wants } = held(skin);
-    await call(`/api/cases/${skin.id}/proven`, { pick, wants: wants.map((want, i) => (i ? want : 'Rude words')) });
-    expect(await waiting(skin.id)).toEqual({ proven: 1, own: 1 });
-    const other = (await call('/api/cases', shop)).data.skin, turned = held(other);
-    await call(`/api/cases/${other.id}/proven`, { pick: turned.pick.toReversed(), wants: turned.wants.toReversed() });
-    expect(await waiting(other.id)).toEqual({ proven: 1, own: 0 });
-    expect((await call(`/api/missions/${other.id}`)).data.skin.case.tries[0].label).toBe(other.case.tries.at(-1).label);
+  it('repairs a machine that does not hold', async () => {
+    const { id } = (await call('/api/cases', shop)).data;
+    expect((await call(`/api/cases/${id}/mend`, { problems: ['There is no normal day'] })).data.draft.rule).toBe('Now it holds.');
+    expect((await call('/api/cases/c-nothing/mend', { problems: ['x'] })).status).toBe(404);
+  });
+
+  it('believes nothing a browser says that can not be', async () => {
+    const { id, draft } = (await call('/api/cases', shop)).data;
+    for (const wrong of [{ gap: 'fetch' }, { pick: [0, 1, 2, 3, 4, 15] }, { said: [] }]) expect((await call(`/api/cases/${id}/story`, found(draft, wrong))).status).toBe(400);
   });
 
   it('sends an answer in a wrong form back once', async () => {
-    let asked = 0;
-    const long: typeof fetch = async (url, init) => {
-      const { choices } = (await (await fakeAzure(url, init)).json()) as { choices: { message: { content: string } }[] };
-      const { content } = choices[0].message, answer = JSON.parse(content.slice(content.indexOf('{'), content.lastIndexOf('}') + 1)) as Record<string, unknown>;
-      if (String(init?.body).includes('a machine tried it')) return azureReply(JSON.stringify({ title: 'Short now' }));
-      asked++;
-      return azureReply(JSON.stringify({ ...answer, title: 'A title that goes on and on and does not want to end at all' }));
-    };
-    expect((await call('/api/cases', shop, { AI_FETCH: long })).data).toMatchObject({ live: true, skin: { title: 'Short now' } });
-    expect(asked).toBe(1);
+    const long = but('You write jobs', (answer, asked) => (asked === 1 ? { ...answer, title: 'A title that goes on and on and does not want to end at all' } : { title: 'Short now' }));
+    const { id, draft } = (await call('/api/cases', shop)).data;
+    expect((await call(`/api/cases/${id}/story`, found(draft), { AI_FETCH: long })).data).toMatchObject({ live: true, skin: { title: 'Short now' } });
+    const few = but('You build small', (answer) => ({ ...answer, tries: [] }));
+    expect((await call('/api/cases', shop, { AI_FETCH: few })).data).toEqual({ live: false, why: 'error' });
   });
 
-  it('repairs one that does not hold, and then keeps it for this player', async () => {
-    const { id } = (await call('/api/cases', shop)).data.skin;
-    const mended = await call(`/api/cases/${id}/mend`, { problems: ['"A normal day": it gives something else'] });
-    expect(mended.data.skin).toMatchObject({ id, hook: 'Now it holds' });
-    await call(`/api/cases/${id}/proven`, held(mended.data.skin));
-    expect(await waiting(id)).toEqual({ proven: 1, own: 1 });
-    expect((await call('/api/cases/c-nothing/proven', held(mended.data.skin))).status).toBe(404);
+  it('writes about the place a player names', async () => {
+    const { id, draft } = (await call('/api/missions', { ...shop, wish: 'a badminton hall' })).data;
+    expect((await call(`/api/cases/${id}/story`, found(draft))).data.skin.place).toBe('a badminton hall');
   });
 
-  it('never gives the words of one player to another', async () => {
-    const { data } = await call('/api/missions', { ...shop, wish: 'a badminton hall' });
-    expect(data.skin.place).toBe('a badminton hall');
-    await call(`/api/cases/${data.skin.id}/proven`, held(data.skin));
-    expect(await waiting(data.skin.id)).toEqual({ proven: 1, own: 1 });
-  });
-
-  it('does not take an answer with something dangerous in the code', async () => {
-    const evil: typeof fetch = async (url, init) => {
-      const { choices } = (await (await fakeAzure(url, init)).json()) as { choices: { message: { content: string } }[] };
-      return azureReply(choices[0].message.content.replaceAll('exports.run = ', 'fetch("//x"); exports.run = '));
-    };
+  it('does not take steps with something dangerous in them', async () => {
+    const evil = but('You build small', (answer) => JSON.parse(JSON.stringify(answer).replaceAll('exports.run = ', "fetch('//x'); exports.run = ")) as object);
     expect((await call('/api/cases', shop, { AI_FETCH: evil })).data).toEqual({ live: false, why: 'error' });
   });
 
@@ -175,11 +165,7 @@ describe('problems that the AI invents', () => {
     const fresh = [];
     for (let i = 0; i < 3; i++) fresh.push((await call('/api/cases', shop, { FRESH_PER_VISITOR: '2' }, '10.9.9.8')).data);
     expect(fresh.map(({ why }) => why)).toEqual([undefined, undefined, 'limit']);
-  });
-
-  it('says no when the AI is off, and still hands out what is there', async () => {
     expect((await call('/api/cases', shop, { AI_API_KEY: '' })).data).toEqual({ live: false, why: 'off' });
-    expect((await call('/api/calls', shop, { AI_API_KEY: '' })).status).toBe(200);
   });
 });
 

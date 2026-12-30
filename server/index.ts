@@ -3,7 +3,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { AD_READERS, ASKS, FACTS, repairAds, repairLine, type AskId, type FactId, type ReaderId } from '../game/ad';
-import { orderOf, readAnswer, toCase, type Order } from '../game/case-rules';
+import { draftRules, readForm, toCase, type Draft, type Order } from '../game/case-rules';
 import { CASES } from '../game/cases';
 import { FAMILIES, buildMission } from '../game/mission';
 import { pageRules, READERS } from '../game/page';
@@ -12,7 +12,7 @@ import { bestMatch } from '../game/text';
 import { draw } from '../game/traps';
 import type { Skin } from '../game/types';
 import { ask, isOn, type Job } from './ai';
-import { answerOf, caseJob, mendCase, readerJob } from './case-job';
+import { draftJob, mendDraft, mendStory, readStory, storyJob } from './case-job';
 import type { Env } from './env';
 import { build, changePage, listen, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
 import { allow } from './money';
@@ -35,7 +35,7 @@ const read = async <T>(c: Ctx, schema: z.ZodType<T>): Promise<T | Response> => {
 const findSkin = async (env: Env, name: string): Promise<Skin | null> => {
   const own = [...SKINS, ...CASES].find((skin) => skin.id === name);
   if (own) return own;
-  const row = await env.DB.prepare(`SELECT skin FROM ${name.startsWith('c-') ? 'cases' : 'made_missions'} WHERE id = ?`).bind(name).first<{ skin: string }>();
+  const row = await env.DB.prepare(name.startsWith('c-') ? 'SELECT skin FROM cases WHERE id = ? AND proven = 1' : 'SELECT skin FROM made_missions WHERE id = ?').bind(name).first<{ skin: string }>();
   return row ? (JSON.parse(row.skin) as Skin) : null;
 };
 
@@ -136,34 +136,41 @@ const kind = z.object({ field: z.enum(['code', 'marketing', 'business']), size: 
 /** Problems this player has had. Nobody gets one of them again. */
 const had = z.array(id).max(200).default([]);
 
-/** Somebody calls: a random problem that was proven before, and that this player has not seen. It costs nothing. */
+/** Somebody calls: a random problem that was proven and read before, and that this player has not seen. It costs nothing. */
 app.post('/api/calls', async (c) => {
   const body = await read(c, kind.extend({ had }));
   if (body instanceof Response) return body;
   if (!(await allow(c.env, c.req.raw, 'call', 400))) return c.json({ skin: null });
-  const row = await c.env.DB.prepare('SELECT skin FROM cases WHERE field = ?1 AND size = ?2 AND proven = 1 AND own = 0 AND id NOT IN (SELECT value FROM json_each(?3)) ORDER BY RANDOM() LIMIT 1')
+  const row = await c.env.DB.prepare("SELECT skin FROM cases WHERE field = ?1 AND size = ?2 AND made = 'ahead' AND proven = 1 AND id NOT IN (SELECT value FROM json_each(?3)) ORDER BY RANDOM() LIMIT 1")
     .bind(body.field, body.size, JSON.stringify(body.had)).first<{ skin: string }>();
   return c.json({ skin: row ? (JSON.parse(row.skin) as Skin) : null });
 });
 
-/** A text that is too long or a number in the wrong place goes back to the AI once. */
-const inForm = async (c: Ctx, raw: Record<string, unknown>, order: Order) => {
-  delete raw.plan;
-  const { answer, problems } = readAnswer(raw);
-  if (answer) return answer;
-  const better = await asked(c, mendCase(raw, order, problems));
-  return better.live ? readAnswer({ ...raw, ...better.value }).answer : null;
-};
+/*
+ * The AI invents a problem right now, in two halves. The server can't run code that an AI wrote, the locked box in the
+ * browser can. So the browser tries the machine, says what came out, and then the story is written around that.
+ * What a browser says is only a claim, so a problem made like this is played by nobody but this player.
+ */
+interface Half { order: Order; draft: Draft; wish: string }
 
-/** The AI invents a problem right now. Nobody plays it before the browser has proven it. */
+/** An answer in a wrong form goes back to the AI once. */
+const inForm = async <T>(c: Ctx, raw: Record<string, unknown>, read: (raw: unknown) => { value: T | null; problems: string[] }, mend: (raw: object, problems: string[]) => Job<Record<string, unknown>>) => {
+  delete raw.plan;
+  const { value, problems } = read(raw);
+  if (value) return value;
+  const better = await asked(c, mend(raw, problems));
+  return better.live ? read({ ...raw, ...better.value }).value : null;
+};
+const readDraft = (raw: unknown) => readForm(draftRules, raw);
+
 const invent = async (c: Ctx, order: Order, wish = '') => {
-  const result = await asked(c, caseJob(order, wish));
+  const result = await asked(c, draftJob(order, wish));
   if (!result.live) return c.json(result);
-  const answer = await inForm(c, result.value, order);
-  if (!answer) return c.json({ live: false, why: 'error' });
-  const skin = toCase(`c-${crypto.randomUUID().slice(0, 13)}`, order, answer);
-  await c.env.DB.prepare("INSERT INTO cases (id, field, size, trap, made, own, skin) VALUES (?, ?, ?, ?, 'live', ?, ?)").bind(skin.id, order.field, order.size, order.trap, Number(Boolean(wish)), JSON.stringify(skin)).run();
-  return c.json({ live: true, skin });
+  const draft = await inForm(c, result.value, readDraft, (raw, problems) => mendDraft(raw, order, problems));
+  if (!draft) return c.json({ live: false, why: 'error' });
+  const name = `c-${crypto.randomUUID().slice(0, 13)}`;
+  await c.env.DB.prepare("INSERT INTO cases (id, field, size, trap, made, own, skin) VALUES (?, ?, ?, ?, 'live', 1, ?)").bind(name, order.field, order.size, order.trap, JSON.stringify({ order, draft, wish } satisfies Half)).run();
+  return c.json({ live: true, id: name, order, draft });
 };
 
 app.post('/api/cases', async (c) => {
@@ -175,7 +182,7 @@ app.post('/api/cases', async (c) => {
   return invent(c, draw(body.field, body.size, seen.results.map(({ trap }) => trap)));
 });
 
-/** "Make your own job": a place the player names. Only this player gets it, because the words are theirs. */
+/** "Make your own job": a place the player names. */
 app.post('/api/missions', async (c) => {
   const body = await read(c, kind.extend({ wish: words(80) }));
   if (body instanceof Response) return body;
@@ -184,55 +191,46 @@ app.post('/api/missions', async (c) => {
   return invent(c, draw(body.field, body.size), body.wish);
 });
 
-/** Work that nobody has to wait for. */
-const later = async (c: Ctx, work: () => Promise<void>) => {
-  let ctx: { waitUntil: (work: Promise<void>) => void } | null = null;
-  try { ctx = c.executionCtx; } catch { /* Tests have none. */ }
-  if (ctx) ctx.waitUntil(work()); else await work();
-};
-
-const fresh = async (c: Ctx) => {
+const halfDone = async (c: Ctx) => {
   const name = id.safeParse(c.req.param('id'));
-  const row = name.success ? await c.env.DB.prepare("SELECT skin, own FROM cases WHERE id = ? AND made = 'live' AND proven = 0").bind(name.data).first<{ skin: string; own: number }>() : null;
-  return row && { skin: JSON.parse(row.skin) as Skin, own: Boolean(row.own) };
+  const row = name.success ? await c.env.DB.prepare("SELECT id, skin FROM cases WHERE id = ? AND made = 'live' AND proven = 0").bind(name.data).first<{ id: string; skin: string }>() : null;
+  return row && { id: row.id, ...(JSON.parse(row.skin) as Half) };
 };
+/** One visitor can't keep the AI busy with repairs. */
+const mayMend = (c: Ctx) => allow(c.env, c.req.raw, 'mend', 4 * (Number(c.env.FRESH_PER_VISITOR) + Number(c.env.MISSIONS_PER_VISITOR)));
 
-/** The browser tried a new problem and something in it does not hold. The AI gets one chance to repair it. */
+/** The browser tried the machine and something is missing. */
 app.post('/api/cases/:id/mend', async (c) => {
-  const body = await read(c, z.object({ problems: z.array(words(2600)).min(1).max(9) }));
+  const body = await read(c, z.object({ problems: z.array(words(3600)).min(1).max(9) }));
   if (body instanceof Response) return body;
-  const now = await fresh(c);
+  const now = await halfDone(c);
   if (!now) return missing(c);
-  if (!(await allow(c.env, c.req.raw, 'mend', 2 * (Number(c.env.FRESH_PER_VISITOR) + Number(c.env.MISSIONS_PER_VISITOR))))) return c.json({ live: false, why: 'limit' });
-  const order = orderOf(now.skin);
-  const before = answerOf(now.skin);
-  const result = await asked(c, mendCase(before, order, body.problems));
+  if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
+  const result = await asked(c, mendDraft(now.draft, now.order, body.problems));
   if (!result.live) return c.json(result);
-  const { answer } = readAnswer({ ...before, ...result.value });
-  if (!answer) return c.json({ live: false, why: 'error' });
-  const skin = toCase(now.skin.id, order, answer);
-  // The list of problems came from a browser, so what was made of it stays with this player.
-  await c.env.DB.prepare('UPDATE cases SET skin = ?, own = 1 WHERE id = ?').bind(JSON.stringify(skin), skin.id).run();
-  return c.json({ live: true, skin });
+  const draft = await inForm(c, { ...now.draft, ...result.value }, readDraft, (raw, problems) => mendDraft(raw, now.order, problems));
+  if (!draft) return c.json({ live: false, why: 'error' });
+  await c.env.DB.prepare('UPDATE cases SET skin = ? WHERE id = ?').bind(JSON.stringify({ order: now.order, draft, wish: now.wish } satisfies Half), now.id).run();
+  return c.json({ live: true, draft });
 });
 
-/** It holds. A strict reader looks at the words, and then other players get it too. */
-app.post('/api/cases/:id/proven', async (c) => {
-  const body = await read(c, z.object({ pick: z.array(z.number().int().min(0).max(13)).min(6).max(9), wants: z.array(words(64)).min(6).max(9) }));
+/** It holds. Now it gets a company, people and words. */
+app.post('/api/cases/:id/story', async (c) => {
+  const said = z.string().max(80).nullable();
+  const body = await read(c, z.object({ pick: z.array(z.number().int().min(0).max(15)).min(6).max(9), said: z.array(z.object({ right: words(64), broken: said, quick: said, over: said })).min(6).max(9), gap: words(60) }));
   if (body instanceof Response) return body;
-  const now = await fresh(c);
+  const now = await halfDone(c);
   if (!now) return missing(c);
-  const { skin } = now, all = skin.case!.tries;
-  if (body.pick.length !== body.wants.length || body.pick.some((i) => !all[i])) return c.json({ error: 'I did not understand that request' }, 400);
-  const tries = body.pick.map((i, n) => ({ ...all[i], want: body.wants[n] }));
-  // Words from a browser stay in that browser's game.
-  const own = now.own || body.pick.some((i, n) => all[i].want !== body.wants[n]);
-  await c.env.DB.prepare('UPDATE cases SET proven = 1, own = 1, skin = ? WHERE id = ?').bind(JSON.stringify({ ...skin, case: { ...skin.case!, tries } }), skin.id).run();
-  if (!own) await later(c, async () => {
-    const result = await asked(c, readerJob(skin));
-    if (result.live && (result.value.good || !result.value.problems.length)) await c.env.DB.prepare('UPDATE cases SET own = 0 WHERE id = ?').bind(skin.id).run();
-  });
-  return c.json({ kept: true });
+  const { order, draft, wish } = now;
+  if (body.pick.length !== body.said.length || body.pick.some((i) => !draft.tries[i]) || !draft.right.code.includes(body.gap)) return c.json({ error: 'I did not understand that request' }, 400);
+  if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
+  const result = await asked(c, storyJob(order, draft, body, wish));
+  if (!result.live) return c.json(result);
+  const story = await inForm(c, result.value, (raw) => readStory(raw, body, order), (raw, problems) => mendStory(raw, order, draft, body, problems));
+  if (!story) return c.json({ live: false, why: 'error' });
+  const skin = toCase(now.id, order, draft, body, story);
+  await c.env.DB.prepare('UPDATE cases SET proven = 1, skin = ? WHERE id = ?').bind(JSON.stringify(skin), now.id).run();
+  return c.json({ live: true, skin });
 });
 
 app.get('/api/missions/:id', async (c) => {

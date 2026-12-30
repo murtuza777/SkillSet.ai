@@ -10,6 +10,7 @@ import type { Level, Skin } from '@/game/types';
 import { SKINS } from '@/game/skins';
 import { setStage, stage } from '@/world/stage';
 
+import { callFrom, callerFor, atDoor, warmUp } from './calls';
 import { AdJob } from './ad/ad-job';
 import { adHalf, openAd } from './ad/door';
 import { api } from './api';
@@ -29,7 +30,7 @@ const park = ({ job, parked }: Saved, id: string) => {
   return job && job.skin.id !== id && job.play.scene !== 'later' ? { ...rest, [job.skin.id]: job } : rest;
 };
 
-const startJob = (skin: Skin, wanted?: string) => {
+const startJob = (skin: Skin, wanted?: string, stop?: string) => {
   save((now) => {
     const seen = now.seen[skin.id] ?? [];
     const cause = wanted ?? pickCause(skin, seen);
@@ -37,17 +38,20 @@ const startJob = (skin: Skin, wanted?: string) => {
     return {
       seen: { ...now.seen, [skin.id]: all.every((one) => seen.includes(one)) || seen.includes(cause) ? [...seen.filter((one) => one !== cause), cause] : [...seen, cause] },
       parked: park(now, skin.id),
-      job: { skin, cause, started: Date.now(), play: newPlay(buildMission(skin, cause), now.level ?? 'none', seed(), crypto.randomUUID()) },
+      // They have somebody now, so they stop ringing, and a made-up problem never comes twice.
+      calls: now.calls.filter(({ id }) => id !== skin.id),
+      met: skin.case ? [...now.met.filter((id) => id !== skin.id), skin.id].slice(-200) : now.met,
+      job: { skin, cause, stop, started: Date.now(), play: newPlay(buildMission(skin, cause), now.level ?? 'none', seed(), crypto.randomUUID()) },
     };
   });
   sound('ring');
 };
 
 /** Goes on with a job that is half done, or starts it. A friend's link asks for one certain bug. */
-const openJob = (skin: Skin, cause?: string) => {
+const openJob = (skin: Skin, cause?: string, stop?: string) => {
   const { job, parked } = savedNow();
   const half = job?.skin.id === skin.id && job.play.scene !== 'later' ? job : parked[skin.id];
-  if (!half || (cause && half.cause !== cause)) startJob(skin, cause);
+  if (!half || (cause && half.cause !== cause)) startJob(skin, cause, stop);
   else if (half !== job) save((now) => ({ job: half, parked: park(now, skin.id) }));
 };
 
@@ -62,17 +66,15 @@ const Screens = () => {
   // Null: nobody has decided yet, so it follows from what is saved.
   const [view, setView] = useState<View | null>(null);
   const [fresh, setFresh] = useState(false);
-  /** The way into town for somebody who does not want the job that just called. */
-  const [browse, setBrowse] = useState(false);
   const [invite, setInvite] = useState<Invite | null>(null);
   const now: View = view ?? (saved?.level ? 'town' : 'title');
 
   /** Into a job: the camera flies when we already stand at the door, otherwise the wipe hides the trip. */
-  const play = useCallback((skin: Skin, cause?: string) => {
-    const go = () => { openJob(skin, cause); setView('job'); };
+  const play = useCallback((skin: Skin, cause?: string, stop?: string) => {
+    const go = () => { openJob(skin, cause, stop); setView('job'); };
     const { near, place, ready } = stage();
     const scene = savedNow().job?.skin.id === skin.id ? savedNow().job!.play.scene : 'meet';
-    if (ready && place === 'town' && near === stopOf(skin.id) && (scene === 'meet' || scene === 'later')) { setStage({ stop: near }); go(); } else travel(scene === 'meet' || scene === 'later' ? skin.place : 'The studio', go);
+    if (ready && place === 'town' && near === (stop ?? stopOf(skin.id)) && (scene === 'meet' || scene === 'later')) { setStage({ stop: near }); go(); } else travel(scene === 'meet' || scene === 'later' ? skin.place : 'The studio', go);
   }, []);
   const openPage = () => {
     const { page, seen } = savedNow();
@@ -132,9 +134,9 @@ const Screens = () => {
   if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={toTown} onAgain={openPage} />;
   if (now === 'ad' && saved?.ad) return <AdJob key={saved.ad.id} run={saved.ad} onTown={toTown} onAgain={toAd} />;
   if (now === 'open')
-    return <ColdOpen caller={invite?.skin ?? SKINS[0]} onLevel={learned} onDrive={() => { if (invite) { const { skin, cause } = invite; setInvite(null); play(skin, cause); } else travel('The town', () => { setFresh(true); setView('town'); }); }} onLook={() => travel('The town', () => { setInvite(null); setBrowse(true); setView('town'); })} />;
+    return <ColdOpen caller={invite?.skin ?? SKINS[0]} onLevel={learned} onDrive={() => { if (invite) { const { skin, cause } = invite; setInvite(null); play(skin, cause); } else travel('The town', () => { setFresh(true); setView('town'); }); }} onLook={() => travel('The town', () => { setInvite(null); setView('town'); })} />;
   if (now === 'title' || !saved) return <Title onPlay={() => enterStudio(() => setView('open'))} />;
   /** Doors with a flow of their own. The rest of the town comes from `SKINS` and `FIELDS`. */
   const own: Own = { post: { go: openPage, half: Boolean(saved.page && saved.page.scene !== 'later') }, walt: { go: toAd, half: adHalf(saved) } };
-  return <Town saved={saved} fresh={fresh} choose={browse} own={own} onPlay={play} onLevel={(level) => save({ level })} />;
+  return <Town saved={saved} fresh={fresh} own={own} onPlay={(skin, stop) => play(skin, undefined, stop)} onLevel={(level) => save({ level })} />;
 };
