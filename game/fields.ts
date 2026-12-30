@@ -35,7 +35,7 @@ export interface OwnDoor {
 }
 export const OWN_DOORS: Record<string, OwnDoor> = {
   post: { name: 'The Harbour Post', title: ['Four', 'seconds'], hook: 'Phone readers look for four seconds. Then they leave.', again: 'Again, new readers' },
-  walt: { name: 'The Lantern', title: ['One bag', 'of popcorn'], hook: 'Walt\'s ad promised free popcorn. Sixty people came. He needs a new ad.', again: 'Again, other inventions' },
+  walt: { name: 'The Lantern', title: ['One bag', 'of popcorn'], hook: 'Walt\'s ad promised free popcorn. Sixty people came. He needs a new ad.', again: 'Again, new tricks' },
 };
 
 export interface Tip {

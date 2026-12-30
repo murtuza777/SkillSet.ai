@@ -92,6 +92,7 @@
   .ui .telling { top: 90px; } .ui .hunt:has(.clip.small) .telling { top: 168px; } .ui .fixed-sign.parked { top: 114px; } .ui .evidence { top: 90px; } .ui .handover .go .aside { top: 86px; }
   .ui .night .call { top: 88px; } .torchlit pre { white-space: pre-wrap; } .ui .puzzle { top: 172px; } .ui .who-is { top: 92px; }
   .ui .hang { top: 84px; } .ui .rope { top: 82px; } .ui .proof { top: 84px; } .ui .notes .end-say { top: calc(96px + min(60vw, 42dvh)); } .ui .notes .end-side { top: calc(172px + min(60vw, 42dvh)); } .ui .notes .measured { top: 84px; } .ui .ad-wall { top: 82px; height: calc(52dvh - 82px); } .ui .notes-of-walt { top: 88px; }
+  .ui .ad-meet .end-say, .ui .ad-brief .end-say { top: 92px; } .ui .ad-decide .lights { top: 88px; } .ui .ad-decide.at-board .end-say { top: calc(19dvh + 104px); }
 }
 @media (max-width: 720px) and (max-height: 700px) { .ui .puzzle { top: 124px; } }
 
