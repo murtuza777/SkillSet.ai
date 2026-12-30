@@ -1,6 +1,8 @@
+import { CASES } from '../game/cases';
 import { practiceQuill } from '../game/crew';
 import { buildMission, FAMILIES } from '../game/mission';
 import { SKINS } from '../game/skins';
+import { answerOf } from '../server/case-job';
 
 /**
  * Stands in for a real AI while building and testing: same door, no cost, no network.
@@ -10,13 +12,15 @@ interface Chat {
   messages: { role: string; content: string }[];
 }
 
-const story = (wish: string) => {
-  const ok = !/\b(bomb|weapon|casino)\b/i.test(wish);
-  return {
-    ok, family: 'last-one', title: 'One court, two teams', hook: 'Two teams show up for the same court', place: 'Smash Hall', client: { name: 'Kofi', job: 'runs the badminton hall', look: 'kofi' },
-    hello: 'Hi, Kofi here, from Smash Hall. Did I wake you?', worry: 'Two teams came for the same court tonight. One of them had driven for an hour. They played rock, paper, scissors for it.',
-    thing: { one: 'booking', many: 'bookings' }, who: { one: 'player', many: 'players' }, item: 'court', price: 18, spots: ['Court 2', 'Court 5'], spot: 'the back stairs', button: 'Book',
-  };
+/** A "new" problem: one that we know holds, in another place and with other people. */
+let calls = 0;
+const invented = (user: string) => {
+  const kind = /^Career: (\w+)/.exec(user)![1].toLowerCase().replace('programming', 'code'), size = /Size: A (small shop|company with|company the)/.exec(user)?.[1];
+  const fits = CASES.filter(({ case: c }) => c!.field === kind && c!.size === (size === 'small shop' ? 'shop' : size === 'company with' ? 'mid' : 'big'));
+  const list = fits.length ? fits : CASES.slice(0, 1);
+  const letter = /starts with (\w)/.exec(user)?.[1] ?? 'W';
+  const place = [...(/this kind of place, .*: "(.+)"/.exec(user)?.[1] ?? '')].slice(0, 20).join('') || `${letter}${['apple', 'ellow', 'indy', 'onder'][++calls % 4]} & Co ${calls}`;
+  return { ...answerOf(list[calls % list.length]), company: place, ...(user.includes('There is no "otherSays"') ? {} : { otherSays: 'I am sure it is the weather.' }) };
 };
 
 const answer = (system: string, user: string): unknown => {
@@ -36,7 +40,9 @@ const answer = (system: string, user: string): unknown => {
   }
   if (system.startsWith('Somebody describes a test')) return { check: /^([a-z-]+): /m.exec(system.split('\n').slice(2).join('\n'))?.[1] ?? 'none' };
   if (system.startsWith('You play')) return user.length > 40 ? { reply: 'Now I understand. Thank you, really.', clear: true } : { reply: 'Sorry, what was it exactly?', clear: false };
-  if (system.startsWith('You write the story')) return story(user);
+  if (system.includes('a machine tried it')) return { hook: 'Now it holds' };
+  if (system.startsWith('You write jobs')) return invented(user);
+  if (system.startsWith('You read jobs')) return { good: true, problems: [] };
   if (system.startsWith('You are Quill, who builds the front page')) return { page: { ...(JSON.parse(/The page now: (.+)/.exec(user)![1]) as object), mood: 'calm', headline: 'Your ferry, first thing' }, say: 'I followed your note.' };
   if (system.startsWith('You are Quill, who writes ads. Walt')) return fakeAds(user);
   if (system.startsWith('You are Quill, who writes ads for')) return /true|only|told|facts|never|no /i.test(/The note: (.*)/.exec(user)![1]) ? { text: 'A quiet evening for you.', from: 'nice' } : { text: 'A magician opens the door.', from: 'extra', friday: 'People look for the magician. Walt can only make tea disappear.' };

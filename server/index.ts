@@ -3,15 +3,18 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { AD_READERS, ASKS, FACTS, repairAds, repairLine, type AskId, type FactId, type ReaderId } from '../game/ad';
+import { caseAnswer, orderOf, toCase, type Order } from '../game/case-rules';
+import { CASES } from '../game/cases';
 import { FAMILIES, buildMission } from '../game/mission';
 import { pageRules, READERS } from '../game/page';
-import { toSkin } from '../game/skin-rules';
 import { SKINS } from '../game/skins';
-import { bestMatch, tokens } from '../game/text';
+import { bestMatch } from '../game/text';
+import { draw } from '../game/traps';
 import type { Skin } from '../game/types';
 import { ask, isOn, type Job } from './ai';
+import { answerOf, caseJob, mendCase, readerJob } from './case-job';
 import type { Env } from './env';
-import { build, changePage, listen, makeMission, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
+import { build, changePage, listen, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
 import { allow } from './money';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -30,9 +33,9 @@ const read = async <T>(c: Ctx, schema: z.ZodType<T>): Promise<T | Response> => {
 };
 
 const findSkin = async (env: Env, name: string): Promise<Skin | null> => {
-  const own = SKINS.find((skin) => skin.id === name);
+  const own = [...SKINS, ...CASES].find((skin) => skin.id === name);
   if (own) return own;
-  const row = await env.DB.prepare('SELECT skin FROM made_missions WHERE id = ?').bind(name).first<{ skin: string }>();
+  const row = await env.DB.prepare(`SELECT skin FROM ${name.startsWith('c-') ? 'cases' : 'made_missions'} WHERE id = ?`).bind(name).first<{ skin: string }>();
   return row ? (JSON.parse(row.skin) as Skin) : null;
 };
 
@@ -129,29 +132,79 @@ app.post('/api/ad/line', async (c) => {
   return c.json(result.live ? { live: true, line: repairLine(result.value, body.facts) } : result);
 });
 
-/** "A bakery app" and "an app for a bakery" are the same wish. */
-const wishKey = (wish: string) => [...new Set(tokens(wish))].filter((word) => !['app', 'website', 'site', 'make', 'want', 'like'].includes(word)).sort().join(' ').slice(0, 80);
+const kind = z.object({ field: z.enum(['code', 'marketing', 'business']), size: z.enum(['shop', 'mid', 'big']) });
+/** Problems this player has had. Nobody gets one of them again. */
+const had = z.array(id).max(200).default([]);
 
-app.post('/api/missions', async (c) => {
-  const body = await read(c, z.object({ wish: words(80) }));
+/** Somebody calls: a random problem that was proven before, and that this player has not seen. It costs nothing. */
+app.post('/api/calls', async (c) => {
+  const body = await read(c, kind.extend({ had }));
   if (body instanceof Response) return body;
-  const wish = wishKey(body.wish);
-  if (!wish) return c.json({ error: 'Please name a kind of app or place' }, 400);
+  if (!(await allow(c.env, c.req.raw, 'call', 400))) return c.json({ skin: null });
+  const row = await c.env.DB.prepare('SELECT skin FROM cases WHERE field = ?1 AND size = ?2 AND proven = 1 AND own = 0 AND id NOT IN (SELECT value FROM json_each(?3)) ORDER BY RANDOM() LIMIT 1')
+    .bind(body.field, body.size, JSON.stringify(body.had)).first<{ skin: string }>();
+  return c.json({ skin: row ? (JSON.parse(row.skin) as Skin) : null });
+});
 
-  const known = await c.env.DB.prepare('SELECT skin FROM made_missions WHERE wish = ?').bind(wish).first<{ skin: string }>();
-  if (known) return c.json({ live: true, skin: JSON.parse(known.skin) as Skin });
+/** The AI invents a problem right now. Nobody plays it before the browser has proven it. */
+const invent = async (c: Ctx, order: Order, wish = '') => {
+  const result = await asked(c, caseJob(order, wish));
+  if (!result.live) return c.json(result);
+  const skin = toCase(`c-${crypto.randomUUID().slice(0, 13)}`, order, result.value);
+  await c.env.DB.prepare("INSERT INTO cases (id, field, size, trap, made, own, skin) VALUES (?, ?, ?, ?, 'live', ?, ?)").bind(skin.id, order.field, order.size, order.trap, Number(Boolean(wish)), JSON.stringify(skin)).run();
+  return c.json({ live: true, skin });
+};
+
+app.post('/api/cases', async (c) => {
+  const body = await read(c, kind.extend({ had }));
+  if (body instanceof Response) return body;
+  if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
+  if (!(await allow(c.env, c.req.raw, 'fresh', Number(c.env.FRESH_PER_VISITOR)))) return c.json({ live: false, why: 'limit' });
+  const seen = await c.env.DB.prepare('SELECT trap FROM cases WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(body.had)).all<{ trap: string }>();
+  return invent(c, draw(body.field, body.size, seen.results.map(({ trap }) => trap)));
+});
+
+/** "Make your own job": a place the player names. Only this player gets it, because the words are theirs. */
+app.post('/api/missions', async (c) => {
+  const body = await read(c, kind.extend({ wish: words(80) }));
+  if (body instanceof Response) return body;
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
   if (!(await allow(c.env, c.req.raw, 'mission', Number(c.env.MISSIONS_PER_VISITOR)))) return c.json({ live: false, why: 'limit' });
+  return invent(c, draw(body.field, body.size), body.wish);
+});
 
-  const result = await asked(c, makeMission(body.wish));
+const fresh = async (c: Ctx) => {
+  const name = id.safeParse(c.req.param('id'));
+  const row = name.success ? await c.env.DB.prepare("SELECT skin, own FROM cases WHERE id = ? AND made = 'live' AND proven = 0").bind(name.data).first<{ skin: string; own: number }>() : null;
+  return row && { skin: JSON.parse(row.skin) as Skin, own: Boolean(row.own) };
+};
+
+/** The browser tried a new problem and something in it does not hold. The AI gets one chance to repair it. */
+app.post('/api/cases/:id/mend', async (c) => {
+  const body = await read(c, z.object({ problems: z.array(words(400)).min(1).max(8) }));
+  if (body instanceof Response) return body;
+  const now = await fresh(c);
+  if (!now) return missing(c);
+  if (!(await allow(c.env, c.req.raw, 'mend', 2 * (Number(c.env.FRESH_PER_VISITOR) + Number(c.env.MISSIONS_PER_VISITOR))))) return c.json({ live: false, why: 'limit' });
+  const order = orderOf(now.skin);
+  const result = await asked(c, mendCase(now.skin, order, body.problems));
   if (!result.live) return c.json(result);
-  const { ok, ...story } = result.value;
-  if (!ok) return c.json({ live: true, refused: true });
-  const skin = toSkin(`made-${crypto.randomUUID().slice(0, 8)}`, story);
-  // Two people may ask for the same thing at the same moment. The first one wins.
-  await c.env.DB.prepare('INSERT OR IGNORE INTO made_missions (id, wish, skin) VALUES (?, ?, ?)').bind(skin.id, wish, JSON.stringify(skin)).run();
-  const row = await c.env.DB.prepare('SELECT skin FROM made_missions WHERE wish = ?').bind(wish).first<{ skin: string }>();
-  return c.json({ live: true, skin: row ? (JSON.parse(row.skin) as Skin) : skin });
+  const answer = caseAnswer.safeParse({ ...answerOf(now.skin), ...result.value });
+  if (!answer.success) return c.json({ live: false, why: 'error' });
+  const skin = toCase(now.skin.id, order, answer.data);
+  // The list of problems came from a browser, so what was made of it stays with this player.
+  await c.env.DB.prepare('UPDATE cases SET skin = ?, own = 1 WHERE id = ?').bind(JSON.stringify(skin), skin.id).run();
+  return c.json({ live: true, skin });
+});
+
+/** It holds. A strict reader looks at the words, and then other players get it too. */
+app.post('/api/cases/:id/proven', async (c) => {
+  const now = await fresh(c);
+  if (!now) return missing(c);
+  const result = now.own ? null : await asked(c, readerJob(now.skin));
+  const share = Boolean(result?.live && (result.value.good || !result.value.problems.length));
+  await c.env.DB.prepare('UPDATE cases SET proven = 1, own = ? WHERE id = ?').bind(Number(!share), now.skin.id).run();
+  return c.json({ shared: share });
 });
 
 app.get('/api/missions/:id', async (c) => {

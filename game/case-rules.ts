@@ -69,7 +69,13 @@ export interface Order {
   letter: string;
 }
 
-/** Puts the order and the answer together. Null when they do not fit. */
+/** The order that a finished case came from. The letter is not kept, its company has a name by now. */
+export const orderOf = ({ client: { name, look }, place, case: c }: Skin): Order => {
+  const { field, size, trap, people, other } = c!;
+  return { field, size, trap, place, people, letter: place[0], client: { name, look }, ...(other ? { other: { name: other.name, job: other.job, look: other.look, ai: other.ai } } : {}) };
+};
+
+/** Puts the order and the answer together. */
 export const toCase = (id: string, order: Order, answer: CaseAnswer): Skin => {
   // In an app the steps are files. In a campaign or a report they are just steps.
   const file = (name: string) => (order.field === 'code' ? `${name}.js` : name);

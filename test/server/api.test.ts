@@ -87,33 +87,71 @@ describe('ads for Walt', () => {
   });
 });
 
-describe('AI-made missions', () => {
-  it('makes one, keeps it, and gives the same one for the same wish without paying again', async () => {
-    const first = await call('/api/missions', { wish: 'A badminton app' });
-    expect(first.data.skin).toMatchObject({ family: 'last-one', place: 'Smash Hall' });
-    const before = await spent();
-    const again = await call('/api/missions', { wish: 'an app for badminton' });
-    expect(again.data.skin.id).toBe(first.data.skin.id);
-    expect(await spent()).toEqual(before);
-    expect((await call(`/api/missions/${first.data.skin.id}`)).data.skin.title).toBe('One court, two teams');
-    expect((await call('/api/talk', { mission: first.data.skin.id, cause: 'phone-bookings', text: 'how do people book', before: [] })).data.live).toBe(true);
+describe('problems that the AI invents', () => {
+  const shop = { field: 'code', size: 'shop' };
+  const waiting = async (id: string) => base.DB.prepare('SELECT proven, own FROM cases WHERE id = ?').bind(id).first<{ proven: number; own: number }>();
+
+  it('makes a new one, and shares it once a browser has proven it and a reader likes it', async () => {
+    const { data } = await call('/api/cases', shop);
+    expect(data).toMatchObject({ live: true, skin: { family: 'case', case: { field: 'code', size: 'shop' } } });
+    const { id } = data.skin;
+    // Nobody else gets it before it is proven.
+    expect((await call('/api/calls', shop)).data.skin).toBeNull();
+    expect((await call(`/api/cases/${id}/proven`, {})).data).toEqual({ shared: true });
+    expect((await call('/api/calls', shop)).data.skin.id).toBe(id);
+    // Who has had it gets another one, or none.
+    expect((await call('/api/calls', { ...shop, had: [id] })).data.skin).toBeNull();
+    expect((await call('/api/calls', { field: 'business', size: 'shop' })).data.skin).toBeNull();
+    // A friend's link and the crew know it too.
+    expect((await call(`/api/missions/${id}`)).data.skin.title).toBe(data.skin.title);
+    expect((await call('/api/talk', { mission: id, cause: 'it', text: 'when does it happen', before: [] })).data.live).toBe(true);
+    // Nobody can change it any more.
+    expect((await call(`/api/cases/${id}/mend`, { problems: ['make it rude'] })).status).toBe(404);
   });
 
-  it('refuses bad wishes and stories that would break the code', async () => {
-    expect((await call('/api/missions', { wish: 'a bomb shop' })).data).toEqual({ live: true, refused: true });
+  it('keeps one that a strict reader does not like for this player', async () => {
+    const strict: typeof fetch = async (url, init) => (String(init?.body).includes('You read jobs') ? azureReply('{"good":false,"problems":["clue is not true"]}') : fakeAzure(url, init));
+    const { id } = (await call('/api/cases', { field: 'marketing', size: 'shop' }, { AI_FETCH: strict })).data.skin;
+    expect((await call(`/api/cases/${id}/proven`, {}, { AI_FETCH: strict })).data).toEqual({ shared: false });
+    expect((await call('/api/calls', { field: 'marketing', size: 'shop' })).data.skin).toBeNull();
+  });
+
+  it('repairs one that does not hold, and then keeps it for this player', async () => {
+    const { id } = (await call('/api/cases', shop)).data.skin;
+    const mended = await call(`/api/cases/${id}/mend`, { problems: ['"A normal day": it gives something else'] });
+    expect(mended.data.skin).toMatchObject({ id, hook: 'Now it holds' });
+    await call(`/api/cases/${id}/proven`, {});
+    expect(await waiting(id)).toEqual({ proven: 1, own: 1 });
+    expect((await call('/api/cases/c-nothing/proven', {})).status).toBe(404);
+  });
+
+  it('never gives the words of one player to another', async () => {
+    const { data } = await call('/api/missions', { ...shop, wish: 'a badminton hall' });
+    expect(data.skin.place).toBe('a badminton hall');
+    await call(`/api/cases/${data.skin.id}/proven`, {});
+    expect(await waiting(data.skin.id)).toEqual({ proven: 1, own: 1 });
+  });
+
+  it('does not take an answer with something dangerous in the code', async () => {
     const evil: typeof fetch = async (url, init) => {
       const { choices } = (await (await fakeAzure(url, init)).json()) as { choices: { message: { content: string } }[] };
-      return azureReply(choices[0].message.content.replace('"item":"court"', '"item":"x\'); fetch(1); (\'"'));
+      return azureReply(choices[0].message.content.replaceAll('exports.run = ', 'fetch("//x"); exports.run = '));
     };
-    expect((await call('/api/missions', { wish: 'tennis' }, { AI_FETCH: evil })).data).toEqual({ live: false, why: 'error' });
+    expect((await call('/api/cases', shop, { AI_FETCH: evil })).data).toEqual({ live: false, why: 'error' });
   });
 
-  it('stops after three new missions per visitor', async () => {
-    const wishes = ['cinema', 'gym', 'library', 'sauna'];
-    const answers = [];
-    for (const wish of wishes) answers.push((await call('/api/missions', { wish }, {}, '10.9.9.9')).data);
-    expect(answers.map(({ live }) => live)).toEqual([true, true, true, false]);
-    expect(answers[3].why).toBe('limit');
+  it('stops after a few new ones per visitor', async () => {
+    const wishes = [];
+    for (const wish of ['cinema', 'gym', 'library', 'sauna']) wishes.push((await call('/api/missions', { ...shop, wish }, {}, '10.9.9.9')).data);
+    expect(wishes.map(({ live }) => live)).toEqual([true, true, true, false]);
+    const fresh = [];
+    for (let i = 0; i < 3; i++) fresh.push((await call('/api/cases', shop, { FRESH_PER_VISITOR: '2' }, '10.9.9.8')).data);
+    expect(fresh.map(({ why }) => why)).toEqual([undefined, undefined, 'limit']);
+  });
+
+  it('says no when the AI is off, and still hands out what is there', async () => {
+    expect((await call('/api/cases', shop, { AI_API_KEY: '' })).data).toEqual({ live: false, why: 'off' });
+    expect((await call('/api/calls', shop, { AI_API_KEY: '' })).status).toBe(200);
   });
 });
 
