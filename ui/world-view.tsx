@@ -8,7 +8,7 @@ import { setStage, stage, useStage, type StageState } from '@/world/stage';
 const photoOf = ({ place, shot, stop, look, power, machine }: StageState) => {
   if (place === 'town') {
     if (shot === 'title' || shot === 'drive') return shot === 'title' ? 'town' : 'street';
-    const usual = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt' }[stop];
+    const usual = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt', june: 'june' }[stop];
     // The page writes the words onto the board in these two pictures.
     if (shot === 'marquee' || (shot === 'later' && stop === 'walt')) return innerWidth < innerHeight ? 'client-walt' : 'marquee';
     return look && look !== usual ? 'street' : `client-${usual}`;

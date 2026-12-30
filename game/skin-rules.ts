@@ -8,7 +8,7 @@ const word = z.string().trim().toLowerCase().regex(/^[a-z][a-z -]{1,21}$/);
 
 /** What an AI may fill in. Everything that makes the puzzle work is ours and already proven. */
 export const skinRules = z.object({
-  family: z.enum(['twice', 'last-one', 'wrong-day']),
+  family: z.enum(['twice', 'last-one', 'wrong-day', 'bad-count']),
   title: line(44),
   hook: line(70),
   place: line(32),

@@ -29,4 +29,13 @@ export const SKINS: Skin[] = [
     thing: { one: 'visit', many: 'visits' }, who: { one: 'pet owner', many: 'pet owners' },
     item: 'check-up', price: 45, spots: ['Room 1', 'Room 2'], spot: 'the car park', button: 'Book',
   },
+  {
+    id: 'june', family: 'bad-count',
+    title: 'The report that hates Mondays', hook: 'The numbers say close. The queue says no',
+    place: 'The Cone', client: { name: 'June', job: 'sells ice cream by the sea', look: 'june' },
+    hello: "Hi, it's June, from The Cone. The ice cream place.",
+    worry: 'Your report says Monday sells the least, so I should close on Mondays. But I saw a queue around the corner on a Monday! Tomorrow I have to tell my helper if he still has a job.',
+    thing: { one: 'cone', many: 'cones' }, who: { one: 'customer', many: 'customers' },
+    item: 'cone', price: 3, spots: ['Window 1', 'Window 2'], spot: 'the beach', button: 'Buy',
+  },
 ];

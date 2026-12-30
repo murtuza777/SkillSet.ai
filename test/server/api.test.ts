@@ -6,6 +6,7 @@ import { buildMission } from '../../game/mission';
 import { SKINS } from '../../game/skins';
 import { chatUrl } from '../../server/ai';
 import app from '../../server/index';
+import { build, makeMission, talk, understandCheck } from '../../server/jobs';
 import type { Env } from '../../server/env';
 
 const base = { ...(testEnv as unknown as Env), AI_FETCH: fakeAzure, AI_ENDPOINT: 'https://studio.openai.azure.com/', AI_MODEL: 'small-model', AI_API_KEY: 'key', AI_DOLLARS_PER_DAY: '5' };
@@ -190,5 +191,19 @@ describe('results', () => {
     expect((await call('/api/nothing')).status).toBe(404);
   });
 
-  it('knows every hand-written mission', () => expect(SKINS.every((skin) => buildMission(skin, Object.keys({ twice: { 'lost-answer': 1 }, 'last-one': { 'nobody-checks': 1 }, 'wrong-day': { 'moved-visits': 1 } }[skin.family])[0]).title)).toBe(true));
+  it('knows every hand-written mission', () => expect(SKINS.every((skin) => buildMission(skin, Object.keys({ twice: { 'lost-answer': 1 }, 'last-one': { 'nobody-checks': 1 }, 'wrong-day': { 'moved-visits': 1 }, 'bad-count': { 'empty-days': 1 } }[skin.family])[0]).title)).toBe(true));
+});
+
+describe('a job that is not about an app', () => {
+  const mission = buildMission(SKINS.find(({ id }) => id === 'june')!, 'two-lists');
+  it('never tells the AI that a report is an app', () => {
+    const job = build(mission, { text: 'Count each sale once.', clues: ['log'], files: ['collect'] }, {});
+    for (const text of [job.system, job.user, talk(mission, [], 'Which day feels quiet?').system, understandCheck(mission, 'a wedding').system]) expect(text).not.toMatch(/\bapps?\b|programmer/i);
+    expect(job.user).toContain('The report: The Cone');
+  });
+  it('is not one the AI may invent, because its table shows ice cream', () => {
+    const { shape } = makeMission('a hospital').schema;
+    expect(shape.family.safeParse('bad-count').success).toBe(false);
+    expect(shape.family.safeParse('twice').success).toBe(true);
+  });
 });

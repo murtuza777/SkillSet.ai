@@ -20,7 +20,7 @@ export const PLACES = {
   quill: { at: new Vector3(-1.42, STAGE.high, -2.76), turn: 0.24 },
   ledger: { at: new Vector3(1.95, STAGE.high, -2.72), turn: 0.1 },
 };
-export const SHELF = new Vector3(5.5, 1.35, ROOM.back + 0.05);
+export const SHELF = new Vector3(5.5, 1.06, ROOM.back + 0.05);
 export const PHONE = new Vector3(-4.55, 0.86, -0.15);
 export const BEACON = new Vector3(0.42, 3.05, ROOM.back + 0.22);
 export const FLOOR_LAMP = new Vector3(-6.15, 0, 0.15);
@@ -439,7 +439,7 @@ export const buildRoom = (kit: Kit, glow: Glow) => {
   const furniture = new Mesh(join([
     toy('armchair_pillows', -5.35, 2.05, 1.95, 1.05), toy('lamp_standing', FLOOR_LAMP.x, FLOOR_LAMP.z, 0, 1.12), toy('cactus_medium_A', -6.42, -4.0, 0.4, 1.3), toy('cactus_medium_B', 6.75, -1.35, 0.8, 1.6), toy('cactus_small_A', 4.2, -4.05, 0, 1.15),
     toy('lamp_table', -2.62, -4.02, 0, 0.62, 1 + STAGE.high), toy('book_set', 1.15, -4.05, 0.1, 0.7, 1.33 + STAGE.high),
-    toy('parcel_A', 3.05, 3.5, 0.5, 1.5), toy('parcel_B', 3.95, 3.15, -0.3, 1.5), toy('parcel_C', 3.75, 3.2, 0.25, 1.15, 0.62), toy('box_A', 5.0, -3.6, 0.3, 5.2), toy('crate', 6.4, -3.7, -0.12, 0.85), toy('parcel_B', 6.35, -3.7, 0.5, 1.3, 0.68),
+    toy('parcel_A', 3.05, 3.5, 0.5, 1.5), toy('parcel_B', 3.95, 3.15, -0.3, 1.5), toy('parcel_C', 3.75, 3.2, 0.25, 1.15, 0.62), toy('box_A', 5.0, -3.6, 0.3, 5.2), toy('crate', 6.4, -3.7, -0.12, 0.85), toy('parcel_B', 6.35, -3.7, 0.5, 1.3, 0.3),
     toy('chair_stool', -3.35, 3.0, 0.4, 1.35), toy('book_single', -3.35, 3.0, 0.7, 0.8, 0.72),
   ]), toyPaint(glow, assets.toySheet, { roughness: 0.7 }));
   furniture.castShadow = solid;

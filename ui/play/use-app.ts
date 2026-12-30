@@ -123,7 +123,7 @@ export const useApp = (mission: Mission, files: CodeFile[], runs: 'before' | 'af
         if (next.broken) alarm(next.broken);
         else if (said) { said = ''; clearTimeout(late); setBroken(null); machine({ broken: false }); }
       },
-      crash: (why) => { setCrash(why); alarm(`The app stopped: ${why}`, true); },
+      crash: (why) => { setCrash(why); alarm(`The ${mission.wording.it} stopped: ${why}`, true); },
       trace: (batch) => {
         // Some of it is still to come: the box sends a whole little show at once.
         const more = Math.max(0, ...batch.events.map(({ at, ms }) => at + ms - batch.now));

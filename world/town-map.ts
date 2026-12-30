@@ -6,6 +6,7 @@ import type { StopId } from './stage';
  *   p  park          s  paved square   ~  sea            d  wooden pier
  *   R T M P S        Rosa, Theo, Mina, the Harbour Post, our studio
  *   W                Walt's cinema
+ *   J                June's ice cream kiosk
  *   X                the phone box where new clients call
  */
 export const MAP = [
@@ -13,7 +14,7 @@ export const MAP = [
   'b#############B',
   'b#bbb#bbb#bbt#b',
   'B#Btb#BbB#BpB#b',
-  'b#Mpp#bPb#bbB#B',
+  'b#Mpp#bPb#bJB#B',
   't#############t',
   'b#bpb#psp#bbb#b',
   'B#BtB#Xsp#BtB#b',
@@ -66,6 +67,7 @@ export const STOPS: Record<StopId, Stop> = {
   theo: stop('theo', 'T', [0, 1]),
   mina: stop('mina', 'M', [0, 1]),
   post: stop('post', 'P', [0, 1]),
+  june: stop('june', 'J', [0, 1]),
   workshop: stop('workshop', 'X', [-1, 0]),
   walt: stop('walt', 'W', [0, 1]),
 };

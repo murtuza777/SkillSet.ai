@@ -12,12 +12,12 @@ export const Phone = ({ mission, app: { screen, crash, press, on, down, broken, 
   const keys = screen?.buttons.filter(({ id }) => id !== 'fresh') ?? [];
   const signal = on.waiting || on.sending ? 1 : 4;
   return (
-    <section className={`phone ${crash ? 'off' : ''} ${broken ? 'wrong' : ''}`} aria-label={`${mission.skin.place}, the app`}>
+    <section className={`phone ${crash ? 'off' : ''} ${broken ? 'wrong' : ''}`} aria-label={`${mission.skin.place}, the ${mission.wording.it}`}>
       <header aria-hidden="true"><span>{screen?.clock ?? ' '}</span><i className="signal">{[1, 2, 3, 4].map((n) => <b key={n} className={n <= signal ? '' : 'gone'} />)}</i></header>
       <div className="glass">
         <h2>{mission.skin.place}</h2>
         <div className="said" aria-live="polite">
-          {crash ? <p className="row bad">The app stopped. {crash}</p> : !screen ? <p className="row soft">Waking up</p> : (
+          {crash ? <p className="row bad">The {mission.wording.it} stopped. {crash}</p> : !screen ? <p className="row soft">Waking up</p> : (
             <>
               {screen.lines.map(({ text, right, tone }) => <p key={text} className={`row ${tone ?? ''}`}><span>{text}</span>{right && <b key={right}>{right}</b>}</p>)}
               {broken && <p className="alarm">{broken}</p>}

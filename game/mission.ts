@@ -1,10 +1,12 @@
+import { alarms, badCount } from './families/bad-count';
 import type { Family } from './families/family';
 import { lastOne } from './families/last-one';
 import { twice } from './families/twice';
 import { wrongDay } from './families/wrong-day';
 import type { CodeFile, FamilyId, Mission, Skin } from './types';
+import { APP } from './wording';
 
-export const FAMILIES: Record<FamilyId, Family> = { twice, 'last-one': lastOne, 'wrong-day': wrongDay };
+export const FAMILIES: Record<FamilyId, Family> = { twice, 'last-one': lastOne, 'wrong-day': wrongDay, 'bad-count': badCount };
 
 /** Puts one story and one hidden cause together into a playable mission. */
 export const buildMission = (skin: Skin, cause: string): Mission => {
@@ -27,6 +29,7 @@ export const buildMission = (skin: Skin, cause: string): Mission => {
     sana: family.sana(skin),
     checkHelp: family.checkHelp(skin),
     allGood: family.allGood(skin),
+    wording: { ...APP, ...family.wording },
   };
 };
 
@@ -47,3 +50,9 @@ export const cutGap = ({ fixes, gap }: Pick<Mission, 'fixes' | 'gap'>): [above: 
   const at = code.lastIndexOf(gap.answer);
   return [code.slice(0, at), code.slice(at + gap.answer.length)];
 };
+
+/** Lines that change with the kind of work, whole, so they can be recorded. */
+export const spoken = () => [
+  ...[APP, ...Object.values(FAMILIES).flatMap(({ wording }) => (wording ? [{ ...APP, ...wording }] : []))].map(({ sure }) => ({ by: 'quill', text: sure })),
+  ...alarms(),
+];

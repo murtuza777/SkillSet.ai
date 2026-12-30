@@ -22,7 +22,7 @@ import { buildScenery, houseOn, ROOF, shoreLine } from './town-scenery';
 import { makeBoat, makeCone, makeLighthouse, makeVan } from './van-model';
 
 export const TOWN_SIZE = 0.25;
-const USUAL: Record<StopId, Person> = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt' };
+const USUAL: Record<StopId, Person> = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt', june: 'june' };
 const CAR_TOYS = ['car_taxi', 'car_sedan', 'car_hatchback', 'car_stationwagon', 'car_police'] as const;
 const STEP = 1 / 60;
 const VIEW = { yaw: 0.24, pitch: 0.86 };
@@ -311,6 +311,8 @@ export class Town implements Place {
       // The cinema has its own guests.
       const party = state.shot === 'later' && state.street !== 'calm' && state.stop !== 'walt';
       this.gather(party);
+      // Nobody can stand in the crowd and in front of it.
+      this.crowd.forEach((figure) => { if (figure.id === this.clients.get(state.stop)?.id) figure.group.visible = false; });
       if (party) {
         const { person, out } = STOPS[state.stop];
         this.crowd.forEach((figure, n) => {
@@ -707,7 +709,7 @@ export class Town implements Place {
         return { moves: true, frame: { toward: { frame: door, part }, at: new Vector3(this.van.x + this.lead.x, 0.2, this.van.z + this.lead.z), yaw: VIEW.yaw, pitch: VIEW.pitch, lens: 30 + speed * 0.35, high: 8.6, across: 6.6, wide: [0.52, 0.54], tall: [0.5, 0.48] } };
       }
       case 'client':
-        return { frame: { at: new Vector3(person[0], 0.47, person[1]), yaw: face - 0.5, pitch: 0.05, lens: 28, high: 1.36, across: 1.02, wide: [0.33, 0.52], tall: [0.5, 0.3] } };
+        return { frame: { at: new Vector3(person[0], 0.47, person[1]), yaw: face - 0.5, pitch: 0.05, lens: 28, high: 1.36, across: 1.02, wide: [0.33, 0.52], tall: [0.5, 0.3], most: ACROSS } };
       case 'client-close':
         return { frame: { at: new Vector3(person[0], 0.52, person[1]), yaw: face - 0.28, pitch: 0.02, lens: 25, high: 0.92, across: 0.74, wide: [0.3, 0.47], tall: [0.5, 0.29] } };
       case 'marquee':
@@ -715,7 +717,7 @@ export class Town implements Place {
       case 'later':
         if (state.stop === 'walt') return { frame: { at: new Vector3(person[0] - 0.2, 0.78, person[1]), yaw: face - 0.12, pitch: 0.06, lens: 28, high: 2.5, across: 2.2, wide: [0.4, 0.5], tall: [0.5, 0.32], most: ACROSS } };
         // First the whole street, then the jar.
-        if (state.bug && (state.bug.state === 'caught' || state.bug.state === 'loose')) return { moves: true, frame: { at: new Vector3((person[0] + this.jarAt.x) / 2, 0.44, (person[1] + this.jarAt.z) / 2), yaw: face - 0.1, pitch: 0.12, lens: 26, high: 1.16, across: 1.02, wide: [0.4, 0.5], tall: [0.5, 0.33] } };
+        if (state.bug && (state.bug.state === 'caught' || state.bug.state === 'loose')) return { moves: true, frame: { at: new Vector3((person[0] + this.jarAt.x) / 2, 0.44, (person[1] + this.jarAt.z) / 2), yaw: face - 0.1, pitch: 0.12, lens: 26, high: 1.16, across: 1.02, wide: [0.4, 0.5], tall: [0.5, 0.33], most: ACROSS } };
         return { frame: { at: new Vector3(person[0] - 0.1 * out[1], 0.55, person[1]), yaw: face - 0.12, pitch: 0.16, lens: 28, high: 2.1, across: 2.1, wide: [0.42, 0.54], tall: [0.5, 0.34], most: ACROSS }, moves: true };
       default: {
         const [x, z] = middle(STUDIO);

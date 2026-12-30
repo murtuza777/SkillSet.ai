@@ -44,7 +44,7 @@ const Base = ({ street, scene }: { street: boolean; scene: Scene }) => {
   return null;
 };
 
-export const stopOf = (id: string): StopId => (id === 'rosa' || id === 'theo' || id === 'mina' ? id : 'workshop');
+export const stopOf = (id: string): StopId => (id === 'rosa' || id === 'theo' || id === 'mina' || id === 'june' ? id : 'workshop');
 
 export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['job']>; onTown: () => void; onAgain: () => void }) => {
   const mission = useMemo(() => buildMission(job.skin, job.cause), [job.skin, job.cause]);

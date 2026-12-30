@@ -3,7 +3,7 @@
  *
  * Without a key it only works out the cost of a play from our real prompts.
  * With AI_ENDPOINT, AI_MODEL and AI_API_KEY set, the model plays Quill
- * in all nine puzzles, and our own checks decide if its code works.
+ * in every puzzle, and our own checks decide if its code works.
  */
 import { buildMission, FAMILIES, withFix } from '../game/mission';
 import { prove } from '../game/prove';

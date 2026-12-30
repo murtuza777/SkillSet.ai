@@ -5,7 +5,7 @@ import { DAY, INK, PAPER, personColor, wishColor } from './paint';
 import type { Thing } from './tools';
 
 /** All writing on the machine sits on one picture, cut into fields. */
-const FIELD = { wide: 256, high: 128, across: 8, down: 8 };
+const FIELD = { wide: 256, high: 128, across: 8, down: 12 };
 const DELA = "'Dela Gothic One', sans-serif";
 const HAND = "Kalam, 'Comic Sans MS', cursive";
 type Pen = CanvasRenderingContext2D;
@@ -55,6 +55,16 @@ const KINDS: Record<string, (pen: Pen, text: string, more: string) => void> = {
   /** A name written by hand into a book. */
   line: (pen, text) => { round(pen, 8, 34, 60, 60, 30, personColor(text)); pen.font = `700 74px ${HAND}`; pen.textAlign = 'left'; pen.textBaseline = 'middle'; pen.fillStyle = INK; pen.fillText(text, 80, 72, 170); },
   count: (pen, text) => { round(pen, 10, 8, 236, 112, 12, INK); fit(pen, text, DELA, 80, 210, 128, 70, PAPER); },
+  /** One digit. A number is a row of them. */
+  digit: (pen, text) => fit(pen, text, DELA, 122, 200, 128, 70, PAPER),
+  /** The sign over the kiosk. It says what the report says. */
+  advice: (pen, text) => {
+    round(pen, 0, 0, 256, 128, 0, PAPER);
+    pen.fillStyle = '#35d6f2';
+    pen.fillRect(0, 0, 256, 44);
+    fit(pen, 'CLOSE ON', DELA, 32, 220, 128, 24);
+    fit(pen, text ? ({ Mon: 'MONDAYS', Tue: 'TUESDAYS', Wed: 'WEDNESDAYS', Thu: 'THURSDAYS', Fri: 'FRIDAYS', Sat: 'SATURDAYS', Sun: 'SUNDAYS' }[text] ?? '?') : '?', DELA, 52, 236, 128, 90);
+  },
   time: (pen, text) => { round(pen, 10, 22, 236, 86, 12, INK); fit(pen, text, DELA, 62, 210, 128, 70, '#ffe2a0'); },
   z: (pen) => fit(pen, 'Z', DELA, 110, 200, 128, 70, PAPER),
   /** Sticky tape with raised letters, for the controls. Two lines: big and small. */
@@ -95,7 +105,7 @@ const KINDS: Record<string, (pen: Pen, text: string, more: string) => void> = {
 
 export interface Word { live: boolean; field: number; host: Thing | null; at: Vector3; turn: Euler; wide: number; high: number; size: number }
 
-/** Writes a text once and hands out where it is. The least used one makes room when all fields are full. */
+/** Writes a text once and hands out where it is. When all fields are full, the oldest text that nobody shows makes room. */
 export class Words {
   readonly paint: MeshStandardMaterial;
   readonly mesh: InstancedMesh;
@@ -103,6 +113,8 @@ export class Words {
   private picture: CanvasTexture;
   private fields = new Map<string, number>();
   private order: string[] = [];
+  /** Texts on plates that stand on the table, also on the tables of other clients. They keep their field. */
+  private held = new Map<string, number>();
   private words: Word[];
   private cut: InstancedBufferAttribute;
   private matrix = new Matrix4();
@@ -146,7 +158,8 @@ export class Words {
     if (field !== undefined) return field;
     if (this.fields.size < FIELD.across * FIELD.down) field = this.fields.size;
     else {
-      const old = this.order.shift()!;
+      const old = this.order.find((one) => one !== name && !this.held.get(one) && !this.words.some(({ live, field: busy }) => live && busy === this.fields.get(one))) ?? this.order[0];
+      this.order.splice(this.order.indexOf(old), 1);
       field = this.fields.get(old)!;
       this.fields.delete(old);
     }
@@ -172,8 +185,10 @@ export class Words {
   plate(name: string, wide: number, high = wide / 2) {
     const plate = new PlaneGeometry(wide, high);
     this.aim(plate, name);
+    this.hold(name, 1);
     return plate;
   }
+  private hold(name: string, by: number) { this.held.set(name, (this.held.get(name) ?? 0) + by); }
   aim(plate: PlaneGeometry, name: string) {
     const [x, y, w, h] = this.corner(this.field(name));
     plate.attributes.uv.setXY(0, x, y + h).setXY(1, x + w, y + h).setXY(2, x, y).setXY(3, x + w, y);
@@ -183,7 +198,7 @@ export class Words {
   sign(name: string, wide: number, high = wide / 2) {
     const sign = new Mesh(this.plate(name, wide, high), this.paint);
     let now = name;
-    return Object.assign(sign, { say: (next: string) => { if (next !== now) { now = next; this.aim(sign.geometry, next); } } });
+    return Object.assign(sign, { say: (next: string) => { if (next !== now) { this.hold(now, -1); this.hold(next, 1); now = next; this.aim(sign.geometry, next); } } });
   }
   /** Signs that never change, all in one piece. */
   signs(list: PlaneGeometry[]) { return new Mesh(join(list), this.paint); }

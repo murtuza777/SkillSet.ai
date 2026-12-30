@@ -69,7 +69,7 @@ export interface TellCard {
   why: string;
 }
 
-export type FamilyId = 'twice' | 'last-one' | 'wrong-day';
+export type FamilyId = 'twice' | 'last-one' | 'wrong-day' | 'bad-count';
 
 /** Everything that depends on the hidden cause. */
 export interface Cause {
@@ -108,6 +108,24 @@ export interface Mission extends Omit<Cause, 'id'> {
   /** What a player can call when they write their own check. */
   checkHelp: string[];
   allGood: string;
+  wording: Wording;
+}
+
+/** What the shared screens call the thing that is wrong. An app says the default words, see `game/wording.ts`. */
+export interface Wording {
+  /** "The app stopped." */
+  it: string;
+  /** What it is made of: "Show me the code". */
+  made: string;
+  /** Quill's first words at the machine, before anybody found anything. */
+  sure: string;
+  /** What Quill is doing while you wait, and what it hums. */
+  busy: string;
+  hum: string;
+  /** Above the last page: "How an engineer sees it". */
+  expert: string;
+  /** For the AI that plays Quill: who it is. */
+  quill: string;
 }
 
 export const LOOKS = ['rosa', 'omar', 'june', 'theo', 'mina', 'walt', 'ines', 'kofi'] as const;
@@ -146,12 +164,12 @@ export interface Screen {
   records: { head: string[]; rows: string[][] };
 }
 
-export type Stop = 'phone' | 'mast' | 'server' | 'card' | 'till' | 'night' | 'you' | 'ana' | 'desk' | 'table' | 'list' | 'diary' | 'press' | 'door' | 'here' | 'london';
+export type Stop = 'phone' | 'mast' | 'server' | 'card' | 'till' | 'night' | 'you' | 'ana' | 'desk' | 'table' | 'list' | 'diary' | 'press' | 'door' | 'here' | 'london' | 'pile' | 'sign' | 'tray';
 
 /** One thing that really happened in the client's app. Only the harness makes these. */
 export interface Trace {
   n: number;
-  name: 'press' | 'lever' | 'tap' | 'shut' | 'go' | 'fall' | 'wait' | 'keep' | 'known' | 'coin' | 'skip' | 'look' | 'ring' | 'letgo' | 'write' | 'turn' | 'pin';
+  name: 'press' | 'lever' | 'tap' | 'shut' | 'go' | 'fall' | 'wait' | 'keep' | 'known' | 'coin' | 'skip' | 'look' | 'ring' | 'letgo' | 'write' | 'turn' | 'pin' | 'heap' | 'out' | 'sum' | 'sign' | 'hand';
   /** Pretend milliseconds since the app started, and how long it takes. */
   at: number;
   ms: number;
@@ -178,7 +196,8 @@ export interface Trace {
 export type Table =
   | { kind: 'twice'; wanted: number; count: number; slow: boolean; rack: { wish: number; tag: string; later: boolean; paid: boolean }[]; till: { wish: number; by: 'card' | 'night' }[] }
   | { kind: 'last-one'; a: string[]; b: string[]; list: string[]; notes: string[]; unpaid: string[]; photo: { you: boolean; ana: boolean } }
-  | { kind: 'wrong-day'; diary: string; hour: number; note: string; here: number; london: number; londonDay: string };
+  | { kind: 'wrong-day'; diary: string; hour: number; note: string; here: number; london: number; londonDay: string }
+  | { kind: 'bad-count'; days: { day: string; count: number }[]; sign: string; hand: { day: string; count: number; weeks: { sold: number; off: boolean; big: boolean }[] } | null };
 
 export interface TraceBatch {
   kind: 'trace';

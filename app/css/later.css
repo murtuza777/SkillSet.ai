@@ -32,7 +32,7 @@
 /* One month later. */
 .end-shout { position: absolute; left: var(--edge); top: 9dvh; z-index: 5; font-size: clamp(52px, 9.4vw, 148px); max-width: 9em; transform-origin: 20% 60%; }
 .later-on.open .end-say, .later-on.street .end-say { width: 46vw; }
-.bug-says .say { --who: var(--bug); } .bug-says .line { background: var(--bug); color: var(--ink); } .bug-says.twice { --bug: #ff5fa2; } .bug-says.last-one { --bug: #b9e82f; } .bug-says.wrong-day { --bug: #a78bff; }
+.bug-says .say { --who: var(--bug); } .bug-says .line { background: var(--bug); color: var(--ink); } .bug-says.twice { --bug: #ff5fa2; } .bug-says.last-one { --bug: #b9e82f; } .bug-says.wrong-day { --bug: #a78bff; } .bug-says.bad-count { --bug: #35d6f2; }
 .cuttings { position: absolute; left: var(--edge); bottom: calc(var(--edge) * .85); width: min(560px, 43vw); z-index: 5; display: grid; gap: 12px; }
 .cutting { filter: drop-shadow(0 12px 9px rgb(2 12 18 / .5)); color: var(--ink); }
 .cutting p { display: flex; gap: 14px; align-items: flex-start; background: var(--paper); font: 700 clamp(18px, 14px + .5vw, 23px)/1.24 var(--talk); padding: 18px 26px 20px 20px; clip-path: polygon(0 4%, 12% 0, 31% 3%, 58% 0, 83% 3%, 100% 1%, 99% 97%, 72% 100%, 44% 97%, 20% 100%, 1% 97%); }

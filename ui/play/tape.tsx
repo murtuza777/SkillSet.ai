@@ -13,7 +13,7 @@ const hour = (at = 0) => `${String(Math.floor(at)).padStart(2, '0')}:${at % 1 ? 
 
 /** What the machine shows, in words. It says what happens, never why it is wrong. */
 const tell = ({ skin }: Mission, event: Trace, trips: Map<string, Trace>): string | null => {
-  const { name, id = '', what, from, to, where, who = '', free, text } = event;
+  const { name, id = '', what, from, to, where, who = '', free, text, count = 0 } = event;
   const { one } = skin.thing;
   if (name === 'go') trips.set(id, event);
   const lost = trips.get(id);
@@ -34,6 +34,17 @@ const tell = ({ skin }: Mission, event: Trace, trips: Map<string, Trace>): strin
     case 'write': return `The diary writes: ${day(event.day)}, ${hour(event.hour)}.`;
     case 'turn': return `The day wheel turns ${event.by === 1 ? 'one day on' : 'one day back'}: ${day(event.day)}.`;
     case 'pin': return `A reminder is printed: ${day(event.day)}.`;
+    case 'press': if (id === 'report') trips.clear(); return null;
+    case 'heap': return where === 'card' ? `The card machine's list goes on the pile too: ${count} sales.` : `The till's list goes on the pile: ${count} sales.`;
+    case 'out': return where === 'till' ? 'One Monday is left out. The till was off.' : `${count} sales were on the pile twice. They count once now.`;
+    case 'sum': {
+      // Seven days, seven numbers: one line when the week is full.
+      trips.set(`sum-${event.day}`, event);
+      const week = Object.keys(DAYS).map((one) => trips.get(`sum-${one}`)).filter((one) => one !== undefined);
+      return event.day === 'Sun' ? `The report says: ${[...week.slice(1), week[0]].map((one) => `${day(one.day)} ${one.count}`).join(', ')}.` : null;
+    }
+    case 'sign': return `The sign turns over: Close on ${text}s.`;
+    case 'hand': return `June counts ${day(event.day)}s by hand: ${text}. A normal ${day(event.day)} is ${count}.`;
     case 'go':
       if (what === 'parcel') return from === 'phone' ? `The ${one} leaves the phone.` : null;
       if (what === 'ask') return 'The card company is asked for the money.';

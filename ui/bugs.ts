@@ -9,7 +9,7 @@ export interface Bug {
   line: string;
 }
 
-/** The nine bugs by their cause. Never show one before the player has caught it or explained it. */
+/** All bugs by their cause. Never show one before the player has caught it or explained it. */
 export const BUGS: Record<string, Bug> = {
   'lost-answer': { name: 'Hello-Hello', joke: 'Asks, hears nothing, asks again.', line: 'The signal dropped. The app never heard "got it", so it asked again and took the money twice.' },
   'repeat-message': { name: 'Knock-Knock', joke: 'Slow to open? Same letter again.', line: 'The card company got no quick answer. It sent the same message again, and the money was taken again.' },
@@ -20,6 +20,9 @@ export const BUGS: Record<string, Bug> = {
   'evening-visits': { name: 'Half-Past Tomorrow', joke: 'Lovely by day. Evenings are tomorrow.', line: 'The reminder is written in London. Evening here is already tomorrow there, so the day was wrong.' },
   'moved-visits': { name: "Yesterday's News", joke: 'You moved it. It never got the note.', line: 'Someone moved to another day. The old reminder still went out, with the old day on it.' },
   'late-bookings': { name: 'One Hop Too Far', joke: 'Aims for tomorrow. Lands a day later.', line: 'Late in the evening, "Tomorrow" was counted from London. There the next day had already begun.' },
+  'empty-days': { name: 'Zero Hero', joke: 'Nobody wrote it down? Zero!', line: 'The till was off, so the report knew nothing about those days. It wrote down a zero, and Monday looked bad.' },
+  'two-lists': { name: 'Count Double', joke: 'One, one. Two, two. Three, three.', line: "Card sales were in the till's list and in the card machine's list. The report counted both. Only Monday looked small." },
+  'giant-order': { name: 'Heavy Betty', joke: 'Comes once. Eats for a month.', line: 'One giant wedding order was shared between four Wednesdays. The quiet day looked great, so Monday had to go.' },
 };
 
 /** The shelf from left to right. A jar is called family/cause, the way the game saves it. */

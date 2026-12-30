@@ -28,7 +28,7 @@ const thoughts = (mission: Mission, { files, clues, text, fix }: Brief) => [
   'Putting the line back.',
   'Still here. Still typing.',
   `Thinking about ${mission.skin.item}s.`,
-  'Good code takes a minute.',
+  mission.wording.hum,
   'Looking busy. And being busy.',
 ];
 
@@ -51,7 +51,7 @@ export const Working = ({ mission, play, busy }: SceneProps & { busy: Busy }) =>
 
   return (
     <div className="scene working">
-      <h2 className="sr" role="status">{quill ? 'Quill is writing code' : 'Ledger is running the checks'}</h2>
+      <h2 className="sr" role="status">{quill ? mission.wording.busy : 'Ledger is running the checks'}</h2>
       {quill ? <div className="talk"><Say key={n} by="quill" text={lines[n]} /></div> : (
         <Receipt className="cranked" title="Ledger tries" tilt={-1.6}><Print slow={260} rows={checks.map((label) => <span key={label} className="waits"><i className="mark" /><span>{label}</span></span>)} /></Receipt>
       )}

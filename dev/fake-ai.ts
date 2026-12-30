@@ -1,5 +1,5 @@
 import { practiceQuill } from '../game/crew';
-import { buildMission } from '../game/mission';
+import { buildMission, FAMILIES } from '../game/mission';
 import { SKINS } from '../game/skins';
 
 /**
@@ -26,8 +26,8 @@ const answer = (system: string, user: string): unknown => {
     const hit = lines.find(({ id }) => said.includes(id)) ?? null;
     return hit ? { say: hit.say, fact: hit.id } : { say: 'I do not know, sorry. I only see that it goes wrong.', fact: 'none' };
   }
-  if (system.startsWith('You are Quill, the programmer')) {
-    const mission = SKINS.flatMap((skin) => ['lost-answer', 'repeat-message', 'closing-time', 'nobody-checks', 'during-payment', 'phone-bookings', 'evening-visits', 'moved-visits', 'late-bookings'].flatMap((cause) => { try { return [buildMission(skin, cause)]; } catch { return []; } }))
+  if (/^You are Quill, the (programmer|one who writes the reports)/.test(system)) {
+    const mission = SKINS.flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)))
       .find((one) => one.files.every(({ code, name }) => !user.includes(`--- ${name}`) || user.includes(code)) && user.includes(one.skin.place));
     if (!mission) return { say: 'I made the button safer.', plain: 'Small change.', files: [] };
     const files = [...user.matchAll(/^--- (.+)$/gm)].map(([, name]) => name);

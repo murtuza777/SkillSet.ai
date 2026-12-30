@@ -14,11 +14,12 @@ import { useEnter } from './open';
 import { sound } from './sound';
 import type { Saved } from './store';
 
-const HOME: Record<FamilyId, { stop: StopId; name: string }> = { twice: { stop: 'rosa', name: "Rosa's" }, 'last-one': { stop: 'theo', name: "Theo's" }, 'wrong-day': { stop: 'mina', name: "Mina's" } };
+const HOME: Record<FamilyId, { stop: StopId; name: string }> = { twice: { stop: 'rosa', name: "Rosa's" }, 'last-one': { stop: 'theo', name: "Theo's" }, 'wrong-day': { stop: 'mina', name: "Mina's" }, 'bad-count': { stop: 'june', name: "June's" } };
 const SKILLS: [string, string][] = [['frame', 'Find the real problem'], ['delegate', 'Brief the AI'], ['check', 'Prove it works'], ['decide', 'Make the call'], ['explain', 'Explain it'], ['alone', 'Work with no AI']];
-const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'All nine'];
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'];
+const count = (n: number) => (n >= JARS.length ? `All ${(COUNT[n] ?? String(n)).toLowerCase()}` : (COUNT[n] ?? n));
 
-/** Nine jars. The caught ones tell you who sits inside, the others only where to look. */
+/** A jar for every bug. The caught ones tell you who sits inside, the others only where to look. */
 export const Shelf = ({ saved, onBack, onDrive }: { saved: Saved; onBack: () => void; onDrive: (to: StopId) => void }) => {
   const { caught, skills } = saved;
   const [pick, setPick] = useState(caught.at(-1) ?? JARS[0].id);
@@ -38,9 +39,9 @@ export const Shelf = ({ saved, onBack, onDrive }: { saved: Saved; onBack: () => 
 
   return (
     <main className="ui game jar-shelf">
-      <Heading className="sr">The shelf with nine jars</Heading>
+      <Heading className="sr">The shelf with the jars</Heading>
       <Hud onTown={onBack} />
-      <p className="goal count">{COUNT[caught.length] ?? caught.length} {caught.length === 1 ? 'bug' : 'bugs'} in jars.</p>
+      <p className="goal count">{count(caught.length)} {caught.length === 1 ? 'bug' : 'bugs'} in jars.</p>
 
       <section className={`jar-who ${jar.family} ${got ? '' : 'free'}`} key={jar.id} aria-live="polite">
         <h2 className="shout">{got ? bug.name : 'Still out there'}</h2>

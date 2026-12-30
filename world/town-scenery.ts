@@ -2,6 +2,7 @@ import { BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Me
 
 import type { Assets } from './assets';
 import { bitsPaint } from './bits-paint';
+import { makeKiosk } from './kiosk';
 import { lampPicture, toyPaint, type Glow } from './paint';
 import { box, build, drawn, moved, signLetters, type Bit } from './shapes';
 import type { StopId } from './stage';
@@ -12,8 +13,8 @@ const QUARTER = Math.PI / 2;
 /** Tables and food are a little too big on purpose, so you can see what people eat. */
 const TABLE = 0.21;
 /** Which house stands on a tile, and how high its roof is. */
-const NAMED: Record<string, string> = { R: 'building_E', T: 'building_G', M: 'building_A', P: 'building_H', S: 'building_D', W: 'building_C' };
-export const ROOF: Record<string, number> = { building_A: 1.65, building_B: 1.65, building_C: 2.35, building_D: 2.35, building_E: 2.35, building_F: 2.35, building_G: 2.35, building_H: 3.05 };
+const NAMED: Record<string, string> = { R: 'building_E', T: 'building_G', M: 'building_A', P: 'building_H', S: 'building_D', W: 'building_C', J: 'kiosk' };
+export const ROOF: Record<string, number> = { building_A: 1.65, building_B: 1.65, building_C: 2.35, building_D: 2.35, building_E: 2.35, building_F: 2.35, building_G: 2.35, building_H: 3.05, kiosk: 1.2 };
 export const houseOn = (i: number, j: number) => {
   const what = letter(i, j);
   if (NAMED[what]) return NAMED[what];
@@ -28,6 +29,7 @@ const SIGNS: Record<Exclude<StopId, 'workshop' | 'walt'>, { text: string; ink: s
   theo: { text: 'Low Tide', ink: '#bfe9ff', back: '#1b4f73' },
   mina: { text: 'Paws & Claws', ink: '#e6fff5', back: '#1f7a66' },
   post: { text: 'Harbour Post', ink: '#f3e6ff', back: '#5b3a8c' },
+  june: { text: 'The Cone', ink: '#e2fbff', back: '#0d6f94' },
 };
 
 export interface Lamp { at: Spot; turn: number }
@@ -74,6 +76,8 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
       continue;
     }
     if (what === 'X') continue;
+    // June has no house, only her kiosk.
+    if (what === 'J') continue;
     const turn = facing(i, j);
     add(houseOn(i, j), moved(x, 0, z, turn * QUARTER));
     const [ox, oz] = [Math.round(Math.sin(turn * QUARTER)), Math.round(Math.cos(turn * QUARTER))];
@@ -112,7 +116,7 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
   place(bulb, bitsPaint(glow), heads, false);
   const corner: Spot = [middle([0, 0])[0] - 2, middle([0, 0])[1] - 2];
   const wide = WIDE * TILE + 4;
-  const shops = (Object.keys(SIGNS) as (keyof typeof SIGNS)[]).map((id) => ({ at: [STOPS[id].person[0] - 0.2, STOPS[id].person[1]] as Spot, size: 2, color: { rosa: '#ff7a52', theo: '#5fb7ff', mina: '#5fe0b8', post: '#b98aff' }[id], strength: 0.8 }));
+  const shops = (Object.keys(SIGNS) as (keyof typeof SIGNS)[]).map((id) => ({ at: [STOPS[id].person[0] - 0.2, STOPS[id].person[1]] as Spot, size: 2, color: { rosa: '#ff7a52', theo: '#5fb7ff', mina: '#5fe0b8', post: '#b98aff', june: '#6fe3ff' }[id], strength: 0.8 }));
   const [px, pz] = middle(STOPS.workshop.tile);
   glow.lamps.value = lampPicture([
     ...lamps.map(({ at, turn }) => ({ at: [at[0] + Math.cos(turn) * 0.4, at[1] - Math.sin(turn) * 0.4] as Spot, size: 2.7, color: '#ffa347' })),
@@ -184,7 +188,7 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
     group.add(dog.group);
   }
 
-  const neon: Record<keyof typeof SIGNS, [string, string]> = { rosa: ["Rosa's", '#ff7a5c'], theo: ['Low Tide', '#74c8ff'], mina: ['Paws', '#6ff0c6'], post: ['POST', '#c9a2ff'] };
+  const neon: Record<keyof typeof SIGNS, [string, string]> = { rosa: ["Rosa's", '#ff7a5c'], theo: ['Low Tide', '#74c8ff'], mina: ['Paws', '#6ff0c6'], post: ['POST', '#c9a2ff'], june: ['Ice!', '#7fe6ff'] };
   for (const [id, [word, color]] of Object.entries(neon) as [keyof typeof SIGNS, [string, string]][]) {
     const picture = drawn(512, 192, (pen) => {
       pen.font = "110px 'Kalam', 'Dela Gothic One', sans-serif";
@@ -201,10 +205,14 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
     });
     const [x, z] = middle(STOPS[id].tile);
     const sign = new Mesh(new PlaneGeometry(1.25, 0.47), new MeshBasicMaterial({ map: picture, transparent: true, depthWrite: false, fog: false, color: new Color(1.5, 1.5, 1.5) }));
-    sign.position.set(x + { rosa: 0.16, theo: -0.1, mina: 0.12, post: -0.05 }[id], 1.0, z + { rosa: 0.82, theo: 0.84, mina: 0.84, post: 0.8 }[id]);
+    sign.position.set(x + { rosa: 0.16, theo: -0.1, mina: 0.12, post: -0.05, june: 0.1 }[id], 1.0, z + { rosa: 0.82, theo: 0.84, mina: 0.84, post: 0.8, june: 0.84 }[id]);
     sign.name = `neon-${id}`;
     group.add(sign);
   }
+
+  const kiosk = makeKiosk(glow);
+  kiosk.position.set(middle(STOPS.june.tile)[0], 0.1, middle(STOPS.june.tile)[1]);
+  group.add(kiosk);
 
   // The studio's own sign: real letters on the roof, one by one.
   const roofSign = new Group();

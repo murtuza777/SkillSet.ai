@@ -6,6 +6,7 @@ import { checkMission } from '@/game/box';
 import { withFix } from '@/game/mission';
 import { activeChecks, COST, lastRound, matchCheck, type PlayCheck } from '@/game/play';
 import { diff, shuffle } from '@/game/text';
+import { cap } from '@/game/words';
 import { happen, useStage } from '@/world/stage';
 
 import { api } from '../api';
@@ -44,7 +45,7 @@ const Change = ({ mission, play }: SceneProps) => {
           ) : <><p className="plain">{build.plain}</p><p>Changed: {changed.map(({ name }) => name).join(', ')}</p></>}
         </FileSheet>
       </div>
-      {changed.length > 0 && <button type="button" className="word over" onClick={() => { sound('paper'); setCode(!code); }}>{code ? 'Say it in plain words' : 'Show me the code'}</button>}
+      {changed.length > 0 && <button type="button" className="word over" onClick={() => { sound('paper'); setCode(!code); }}>{code ? 'Say it in plain words' : `Show me the ${mission.wording.made}`}</button>}
     </div>
   );
 };
@@ -257,7 +258,7 @@ export const Desk = (props: SceneProps) => {
       {slam && <Slam tone="sun" onGone={() => setSlam(false)}>You found a hole.</Slam>}
 
       <nav className="views" aria-label="Look at">
-        {(['app', 'checks', 'change'] as const).map((one) => <button key={one} type="button" className="word" aria-pressed={view === one} onClick={() => { sound('tap'); setView(one); setReading(one === 'change'); setAsking(false); }}>{{ app: 'App', checks: 'Checks', change: 'Change' }[one]}</button>)}
+        {(['app', 'checks', 'change'] as const).map((one) => <button key={one} type="button" className="word" aria-pressed={view === one} onClick={() => { sound('tap'); setView(one); setReading(one === 'change'); setAsking(false); }}>{{ app: cap(mission.wording.it), checks: 'Checks', change: 'Change' }[one]}</button>)}
       </nav>
 
       <div className="left" data-over>

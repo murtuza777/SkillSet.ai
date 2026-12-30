@@ -5,6 +5,7 @@ import { sound } from '@/ui/sound';
 
 import { Blobs } from './blobs';
 import { live } from './live';
+import { BadCount } from './machine/bad-count';
 import { BOARD, Chassis } from './machine/chassis';
 import type { Bench, Family } from './machine/family';
 import { LastOne } from './machine/last-one';
@@ -19,7 +20,7 @@ import type { Kit } from './place';
 import { Puffs } from './puffs';
 import { happen, hear, type MachineState, type StageState } from './stage';
 
-const SETS: Record<FamilyId, new (bench: Bench) => Family> = { twice: Twice, 'last-one': LastOne, 'wrong-day': WrongDay };
+const SETS: Record<FamilyId, new (bench: Bench) => Family> = { twice: Twice, 'last-one': LastOne, 'wrong-day': WrongDay, 'bad-count': BadCount };
 
 /** The client's app as a toy on a table: what really happens in the locked box, you see here. */
 export class Machine {

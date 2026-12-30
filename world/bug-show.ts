@@ -51,7 +51,7 @@ const LONG: Record<Move, number> = {
 };
 /** How each family runs. wrong-day jumps like a second hand, last-one leans far forward. */
 const GAIT: Record<FamilyId, { speed: number; hop: number; lean: number; beat: number }> = {
-  twice: { speed: 2.9, hop: 0.06, lean: 0.1, beat: 26 }, 'last-one': { speed: 3.3, hop: 0.04, lean: 0.24, beat: 30 }, 'wrong-day': { speed: 2.7, hop: 0.2, lean: 0.06, beat: 13 },
+  twice: { speed: 2.9, hop: 0.06, lean: 0.1, beat: 26 }, 'last-one': { speed: 3.3, hop: 0.04, lean: 0.24, beat: 30 }, 'wrong-day': { speed: 2.7, hop: 0.2, lean: 0.06, beat: 13 }, 'bad-count': { speed: 2.5, hop: 0.12, lean: 0.02, beat: 19 },
 };
 
 /** The show that is on the screen now. It answers when the page asks where the bug is. */
@@ -196,6 +196,8 @@ export class BugShow {
   private enter(what: BugState) {
     const from = this.what, first = from === null, { spots } = this;
     this.what = what;
+    // A bug that got away wore the lid as a hat. The next show needs it back on the jar.
+    if (this.jar && this.jar.lid.parent !== this.jar.turn) this.jar.turn.add(this.jar.lid);
     // The page was opened in the middle: everything has already happened.
     this.t = this.was = first ? 99 : 0;
     this.lead = 0; this.quick = false; this.then = null; this.bag = []; this.dodges = 0;

@@ -32,7 +32,7 @@ export const Plan = ({ mission, play, move }: SceneProps) => {
   const [fresh, setFresh] = useState<string | null>(null);
   /** On a phone there is only room for one of the two. */
   const [hand, setHand] = useState<'app' | 'scout'>('app');
-  const { say, now, talk } = useTalk(play.jobs.length || trick ? [] : [{ by: 'quill', name: true, text: 'Works on my machine.' }, { by: 'scout', name: true, text: 'Go on. Make it go wrong.' }]);
+  const { say, now, talk } = useTalk(play.jobs.length || trick ? [] : [{ by: 'quill', name: true, text: mission.wording.sure }, { by: 'scout', name: true, text: 'Go on. Make it go wrong.' }]);
 
   const app = useApp(mission, mission.files, 'before', (what, _how, steps) => {
     keepTrick(play.id, steps, what);
@@ -118,7 +118,7 @@ export const Plan = ({ mission, play, move }: SceneProps) => {
       </div>
 
       <div className="go" data-over>
-        <Slab className="swap" size="small" aria-pressed={hand === 'scout'} onClick={() => setHand(hand === 'app' ? 'scout' : 'app')}>{hand === 'app' ? 'Send Scout' : 'The app'}</Slab>
+        <Slab className="swap" size="small" aria-pressed={hand === 'scout'} onClick={() => setHand(hand === 'app' ? 'scout' : 'app')}>{hand === 'app' ? 'Send Scout' : `The ${mission.wording.it}`}</Slab>
         <Slab tone={found ? 'sun' : 'ink'} disabled={away !== null} onClick={() => move({ type: 'go', scene: 'brief' })} more="Say what you know">Brief Quill</Slab>
       </div>
     </div>

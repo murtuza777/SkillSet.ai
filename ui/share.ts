@@ -10,13 +10,18 @@ export const BUG_NAMES: Record<string, string> = {
   'lost-answer': 'Hello-Hello', 'repeat-message': 'Knock-Knock', 'closing-time': 'Gimme-Gimme',
   'nobody-checks': 'Captain Yes', 'during-payment': 'Lady Squeeze-In', 'phone-bookings': 'Mister Two-Lists',
   'evening-visits': 'Half-Past Tomorrow', 'moved-visits': "Yesterday's News", 'late-bookings': 'One Hop Too Far',
+  'empty-days': 'Zero Hero', 'two-lists': 'Count Double', 'giant-order': 'Heavy Betty',
 };
+
+/** How many bugs there are to catch. */
+export const ALL_BUGS = Object.keys(BUG_NAMES).length;
 
 const INK = '#071d26', PAPER = '#fff6e0', SUN = '#ffc83d', TOMATO = '#e4503a', WHITE = '#fffbe8';
 const SPECIES: Record<FamilyId, { main: string; dark: string; light: string }> = {
   twice: { main: '#ff5fa2', dark: '#b3246a', light: '#ffc2dc' },
   'last-one': { main: '#b9e82f', dark: '#55800f', light: '#ecffb0' },
   'wrong-day': { main: '#8f6bff', dark: '#4326a8', light: '#d9ccff' },
+  'bad-count': { main: '#35d6f2', dark: '#0d6f94', light: '#c8f6ff' },
 };
 
 type Pen = CanvasRenderingContext2D;
@@ -235,6 +240,51 @@ const DRAW: Record<string, (pen: Pen) => void> = {
     ball(0, 0.4, 0.25, 0.25, main); arc(0, 0.4, 0.21, 0, Math.PI * 2, 0.03, dark);
     eye(0, 0.4, 0.15, [0.3, 0.1]);
   },
+  'empty-days': (pen) => {
+    const { ball, shape, tube, eye, arc } = shapes(pen);
+    const { main, dark, light } = SPECIES['bad-count'];
+    // A zero with a cape. There is nothing in the middle, you can look through it.
+    shape([[-0.2, 0.86], [-0.62, 0.7], [-0.72, 0.2], [-0.52, 0.28], [-0.4, 0.14], [-0.24, 0.3]], SUN);
+    for (const side of [-1, 1]) { tube([[side * 0.13, 0.2], [side * 0.15, 0.05]], 0.036, dark); ball(side * 0.18, 0.035, 0.075, 0.04, dark); }
+    tube([[0.26, 0.5], [0.44, 0.62], [0.46, 0.9]], 0.034, main); ball(0.46, 0.94, 0.07, 0.07, light);
+    ball(0, 0.54, 0.34, 0.43, main); ball(0, 0.47, 0.16, 0.22, '#0b2b3d');
+    arc(0, 0.54, 0.27, 2.2, 3.4, 0.03, light);
+    eye(-0.11, 0.82, 0.095, [0.35, 0]); eye(0.11, 0.82, 0.095, [0.1, 0]);
+    shape([[-0.24, 0.9], [0, 0.87], [0.24, 0.9], [0.22, 0.94], [0, 0.91], [-0.22, 0.94]], INK, false);
+  },
+  'two-lists': (pen) => {
+    const { ball, shape, tube, eye, arc } = shapes(pen);
+    const { main, dark, light } = SPECIES['bad-count'];
+    // A count with a high collar and two of everything.
+    shape([[-0.34, 0.68], [-0.5, 0.06], [0.5, 0.06], [0.34, 0.68]], '#0a3f57');
+    shape([[-0.12, 0.6], [-0.42, 0.98], [-0.36, 0.52]], '#0a3f57'); shape([[0.12, 0.6], [0.42, 0.98], [0.36, 0.52]], '#0a3f57');
+    for (const side of [-1, 1]) ball(side * 0.12, 0.04, 0.085, 0.045, dark);
+    ball(0, 0.32, 0.2, 0.24, light);
+    ball(0, 0.74, 0.25, 0.23, main);
+    shape([[-0.26, 0.86], [0, 0.72], [0.26, 0.86], [0.17, 0.98], [-0.17, 0.98]], INK);
+    eye(-0.1, 0.72, 0.075, [0.2, 0], 0.3, '#22b5d3'); eye(0.1, 0.72, 0.075, [0.2, 0], 0.3, '#22b5d3');
+    arc(0, 0.62, 0.09, Math.PI, 0); shape([[-0.075, 0.6], [-0.03, 0.6], [-0.052, 0.53]], WHITE); shape([[0.03, 0.6], [0.075, 0.6], [0.052, 0.53]], WHITE);
+    tube([[0.34, 0.46], [0.52, 0.5]], 0.03, main);
+    shape([[0.44, 0.34], [0.82, 0.38], [0.8, 0.72], [0.42, 0.68]], '#c98544'); shape([[0.48, 0.38], [0.78, 0.41], [0.765, 0.685], [0.465, 0.65]], '#fff3d6', false);
+    for (const [y, color] of [[0.6, SUN], [0.52, '#ff8a5c'], [0.44, main]] as const) { tube([[0.47, y - 0.02], [0.77, y + 0.01]], 0.006, INK); ball(0.54, y - 0.012, 0.034, 0.034, color); ball(0.62, y - 0.004, 0.034, 0.034, color); }
+  },
+  'giant-order': (pen) => {
+    const { ball, shape, tube, eye, arc, turned } = shapes(pen);
+    const { main, dark, light } = SPECIES['bad-count'];
+    // She is a wedding all by herself: the veil, the flowers, and far too much ice cream.
+    shape([[-0.12, 0.98], [-0.5, 0.86], [-0.66, 0.2], [-0.4, 0.3], [-0.2, 0.8]], WHITE);
+    for (const side of [-1, 1]) { tube([[side * 0.17, 0.14], [side * 0.18, 0.05]], 0.05, dark); ball(side * 0.2, 0.035, 0.09, 0.045, dark); }
+    ball(0, 0.4, 0.5, 0.33, main); ball(0, 0.32, 0.34, 0.2, light, 0, false);
+    ball(0, 0.78, 0.2, 0.18, main);
+    eye(-0.075, 0.82, 0.068, [0.3, 0.3], 0.25, '#22b5d3'); eye(0.085, 0.82, 0.068, [0.3, 0.3], 0.25, '#22b5d3');
+    arc(0.01, 0.72, 0.07, Math.PI, 0);
+    for (const x of [-0.13, 0, 0.13]) ball(x, 0.96 + (x ? 0 : 0.03), 0.055, 0.055, x ? SUN : '#ff8fb8');
+    tube([[0.38, 0.5], [0.56, 0.5]], 0.045, main);
+    turned(0.58, 0.48, -0.1, () => {
+      shape([[-0.09, 0.06], [0.09, 0.06], [0, -0.26]], '#d99a4a');
+      for (const [y, color] of [[0.12, '#ff8fb8'], [0.27, '#fff3d6'], [0.42, '#9be8c9'], [0.57, SUN]] as const) ball(0, y, 0.115, 0.1, color);
+    });
+  },
 };
 
 export type JarState = 'boxed' | 'caught' | 'loose';
@@ -396,7 +446,7 @@ export const drawPoster = async (mission: Mission, play: Play, jars: number): Pr
   pen.rotate(-0.012);
   const tries = play.rounds.length;
   // The poster letters need wider gaps between words.
-  const facts = [clock(play), `${tries} ${tries === 1 ? 'try' : 'tries'}`, good ? `bug ${Math.max(1, jars)} of 9` : 'bug still loose'].join(' / ').replaceAll(' ', '\u2002');
+  const facts = [clock(play), `${tries} ${tries === 1 ? 'try' : 'tries'}`, good ? `bug ${Math.max(1, jars)} of ${ALL_BUGS}` : 'bug still loose'].join(' / ').replaceAll(' ', '\u2002');
   pen.font = '400 42px "Dela Gothic One"';
   const wide = pen.measureText(facts).width;
   slab([[-60, -58], [wide + 52, -62], [wide + 28, 26], [-60, 22]], INK);

@@ -6,7 +6,7 @@ import {
 import type { FamilyId } from '@/game/types';
 
 /**
- * Nine bugs and the napkins they hide under. Made from simple shapes, joined into one mesh each and
+ * The bugs and the napkins they hide under. Made from simple shapes, joined into one mesh each and
  * moved by bones, so a living bug costs one draw call.
  * A bug is about 0.75 high at size 1, stands at 0, 0, 0 and looks towards +z.
  */
@@ -18,12 +18,14 @@ export const TONES: Record<FamilyId, Tones> = {
   twice: { main: '#ff5fa2', dark: '#b3246a', light: '#ffc2dc' },
   'last-one': { main: '#b9e82f', dark: '#55800f', light: '#ecffb0' },
   'wrong-day': { main: '#8f6bff', dark: '#4326a8', light: '#d9ccff' },
+  'bad-count': { main: '#35d6f2', dark: '#0d6f94', light: '#c8f6ff' },
 };
 /** All bugs in the order of the shelf: a row for every family. */
 export const BUGS = [
   { id: 'twice/lost-answer', name: 'Hello-Hello' }, { id: 'twice/repeat-message', name: 'Knock-Knock' }, { id: 'twice/closing-time', name: 'Gimme-Gimme' },
   { id: 'last-one/nobody-checks', name: 'Captain Yes' }, { id: 'last-one/during-payment', name: 'Lady Squeeze-In' }, { id: 'last-one/phone-bookings', name: 'Mister Two-Lists' },
   { id: 'wrong-day/evening-visits', name: 'Half-Past Tomorrow' }, { id: 'wrong-day/moved-visits', name: 'Yesterday\'s News' }, { id: 'wrong-day/late-bookings', name: 'One Hop Too Far' },
+  { id: 'bad-count/empty-days', name: 'Zero Hero' }, { id: 'bad-count/two-lists', name: 'Count Double' }, { id: 'bad-count/giant-order', name: 'Heavy Betty' },
 ] as const;
 
 // ---------------------------------------------------------------- time helpers
@@ -265,7 +267,7 @@ const mouth = (name: string, r: number, at: Point, up: string): Record<string, P
   [name]: { at, in: up, parts: [[new SphereGeometry(r, 14, 8, 0, TAU, PI / 2, PI / 2), INK, undefined, undefined, [1, 1.15, 0.45]], [cyl(r, r, 0.004), INK, undefined, undefined, [1, 1, 0.45]], [ball(r * 0.55, 10), TONGUE, [0, -r * 0.75, r * 0.12], undefined, [1, 0.6, 0.5]]] },
 });
 
-// ---------------------------------------------------------------- the nine
+// ---------------------------------------------------------------- all of them
 /** The Doubles: two balls grown together. The right one repeats the left one 0.35 seconds later. */
 const LATE = 0.35;
 const doubles = (c: Tones, more: Record<string, Piece>): Record<string, Piece> => {
@@ -662,6 +664,137 @@ const BODIES: Record<string, (c: Tones) => Body> = {
       },
     };
   },
+
+  /** Nobody wrote anything down, so he writes a zero. He thinks that is helping. */
+  'bad-count/empty-days': (c) => {
+    const leg = (s: number): Piece => ({ at: [s * 0.1, 0.17, 0], parts: [[cap(0.034, 0.1), c.dark, [0, -0.06, 0]], [ball(0.055, 12), c.dark, [0, -0.135, 0.03], undefined, [1, 0.62, 1.5]]] });
+    const arm = (s: number): Piece => ({ at: [s * 0.235, 0.02, 0.02], in: 'zero', parts: [[rod([0, 0, 0], [s * 0.15, -0.05, 0.02], 0.028), c.main], [ball(0.058, 14), c.light, [s * 0.17, -0.06, 0.025]]] });
+    return {
+      pieces: {
+        zero: { at: [0, 0.46, 0], parts: [[new TorusGeometry(0.195, 0.1, 16, 40), c.main, undefined, undefined, [0.92, 1.22, 1.1]], [new TorusGeometry(0.2, 0.03, 8, 24, 1.5), c.light, [-0.004, 0.006, 0.09], [0, 0, 2.5], [0.98, 1.24, 0.8]]] },
+        mask: { at: [0, 0.245, 0.085], in: 'zero', parts: [[ball(0.1, 16), INK, [-0.085, 0, -0.012], undefined, [1.12, 0.86, 0.62]], [ball(0.1, 16), INK, [0.085, 0, -0.012], undefined, [1.12, 0.86, 0.62]]] },
+        cape: { at: [0, 0.2, -0.09], in: 'zero', parts: [[cyl(0.15, 0.23, 0.3, true), SUN, [0, -0.15, 0], undefined, [1, 1, 0.3], 0.06], [ball(0.034, 10), RED, [-0.15, 0, 0.06]], [ball(0.034, 10), RED, [0.15, 0, 0.06]]] },
+        hem: { at: [0, -0.3, 0], in: 'cape', parts: [[cyl(0.23, 0.31, 0.2, true), SUN, [0, -0.1, 0], undefined, [1, 1, 0.3], 0.06]] },
+        ...eye('eyeL', 0.078, [-0.085, 0.25, 0.12], 'zero', c.main, c.dark), ...eye('eyeR', 0.078, [0.085, 0.25, 0.12], 'zero', c.main, c.dark), ...mouth('mouth', 0.045, [0, -0.225, 0.092], 'zero'),
+        armL: arm(-1), armR: arm(1), legL: leg(-1), legR: leg(1),
+      },
+      hat: { on: 'zero', at: [0, 0.4, 0], size: 0.66 },
+      idle(n, t) {
+        // Fists on the hips, wind in the cape. There is no wind.
+        const proud = hump(t % 5, 3, 4.4);
+        n.zero.position.y = 0.46 + 0.014 * wave(t, 1.8); squash(n.zero, -0.05 * wave(t, 1.8) - 0.06 * proud); n.zero.rotation.set(-0.12 * proud, 0.2 * wave(t, 5), 0);
+        n.armL.rotation.set(0, 0, 0.55); n.armR.rotation.set(0, 0, -0.55 + 2.9 * smooth(proud));
+        n.cape.rotation.x = 0.22 + 0.1 * wave(t, 1.1) + 0.2 * proud; n.hem.rotation.x = 0.18 + 0.2 * wave(t, 1.1, 0.25) + 0.25 * proud;
+        lids(n, ['eyeL', 'eyeR'], blink(t, 3.3) * 0.88); say(n, 'mouth', 0.35 * proud);
+      },
+      act(n, t) {
+        // An empty box! He turns so fast that you can look right through him.
+        const up = hump(t, 0.35, 1.75), turn = smooth(span(t, 0.4, 1.7)), down = hump(t, 0.1, 0.38) + hump(t, 1.72, 1.95), pose = span(t, 1.8, 1.95) * (1 - span(t, 2.25, 2.4));
+        n.root.position.y = 0.3 * up; squash(n.zero, 0.28 * down - 0.1 * up); n.zero.rotation.y = TAU * 3 * turn; n.zero.rotation.z = 0.12 * sin(TAU * 2 * turn);
+        n.armL.rotation.z = 0.55 - 1.9 * up; n.armR.rotation.z = -0.55 + 1.9 * up + 2.6 * pose; n.cape.rotation.x = 0.25 + 0.9 * up; n.hem.rotation.x = 0.2 + 0.4 * up + 0.3 * pose;
+        n.legL.rotation.x = 0.5 * up; n.legR.rotation.x = -0.5 * up; lids(n, ['eyeL', 'eyeR'], 1 + 0.2 * up - 0.35 * pose); say(n, 'mouth', max(0.9 * up, 0.6 * pose));
+      },
+      escape(n, t, room) {
+        const down = hump(t, 0, 0.32), go = inCubic(span(t, 0.3, 1.8));
+        squash(n.zero, 0.32 * down - 0.14 * span(t, 0.3, 0.5)); n.root.position.set(1.7 * room * go, 2.9 * go, 0); n.root.rotation.z = -0.75 * smooth(span(t, 0.35, 0.8)); n.zero.rotation.y = 0.5 * span(t, 0.2, 0.4);
+        n.armR.rotation.z = -0.55 + 2.8 * outBack(span(t, 0.12, 0.32)); n.armL.rotation.z = 0.8; n.cape.rotation.x = 0.4 + 0.5 * span(t, 0.3, 0.6) + 0.1 * sin(40 * t); n.hem.rotation.x = 0.35 + 0.25 * sin(40 * t - 1);
+        n.legL.rotation.x = 0.7 * span(t, 0.3, 0.5); n.legR.rotation.x = 0.4 * span(t, 0.3, 0.5); lids(n, ['eyeL', 'eyeR'], 1.1); say(n, 'mouth', span(t, 0.1, 0.3));
+      },
+    };
+  },
+
+  /** He loves to count. Most of all he loves to count things that he has counted. */
+  'bad-count/two-lists': (c) => {
+    const CLOAK = '#0b465f', half = (s: number): Part[] => [
+      [new CylinderGeometry(0.15, 0.31, 0.46, 16, 4, true, s < 0 ? PI : 0.32, PI - 0.32), CLOAK, [0, -0.23, 0], undefined, [1, 1, 0.86]],
+      [new CylinderGeometry(0.143, 0.302, 0.455, 16, 4, true, s < 0 ? PI : 0.32, PI - 0.32), RED, [0, -0.23, 0], undefined, [1, 1, 0.86]],
+      // The high collar, up to the ears.
+      [cone(0.13, 0.36), CLOAK, [s * 0.17, 0.12, -0.06], [0.15, s * 0.5, s * -0.5], [1, 1, 0.22]],
+    ];
+    const bead = (y: number, color: string): Piece => ({ at: [-0.1, y, 0], in: 'frame', parts: [[ball(0.027, 12), color, [0, 0, 0]], [ball(0.027, 12), color, [0.056, 0, 0]]] });
+    return {
+      pieces: {
+        trunk: { at: [0, 0.3, 0], parts: [[ball(0.17, 24), c.light, [0, 0, 0.01], undefined, [0.95, 1.25, 0.9]], [box(0.09, 0.05, 0.03), INK, [0, 0.17, 0.13]], [ball(0.016, 8), INK, [0, 0.07, 0.165]], [ball(0.016, 8), INK, [0, -0.01, 0.168]]] },
+        legL: { at: [-0.075, 0.11, 0], parts: [[ball(0.06, 12), c.dark, [0, -0.07, 0.04], undefined, [1, 0.6, 1.55]]] }, legR: { at: [0.075, 0.11, 0], parts: [[ball(0.06, 12), c.dark, [0, -0.07, 0.04], undefined, [1, 0.6, 1.55]]] },
+        cloakL: { at: [0, 0.52, 0], parts: half(-1) }, cloakR: { at: [0, 0.52, 0], parts: half(1) },
+        head: { at: [0, 0.54, 0.02], parts: [[ball(0.2, 30), c.main, [0, 0.13, 0], undefined, [1, 0.94, 0.95]], [new SphereGeometry(0.208, 24, 10, 0, TAU, 0, 1.15), INK, [0, 0.13, -0.012], [-0.22, 0, 0], [1, 0.97, 0.98]], [cone(0.07, 0.13), INK, [0, 0.235, 0.155], [PI + 0.5, 0, 0], [1, 1, 0.35]], [cone(0.05, 0.13), c.main, [-0.21, 0.17, 0], [0, 0, 0.9], [1, 1, 0.5]], [cone(0.05, 0.13), c.main, [0.21, 0.17, 0], [0, 0, -0.9], [1, 1, 0.5]]] },
+        ...eye('eyeL', 0.062, [-0.076, 0.14, 0.158], 'head', c.main, c.dark), ...eye('eyeR', 0.062, [0.076, 0.14, 0.158], 'head', c.main, c.dark), ...mouth('mouth', 0.052, [0, 0.032, 0.17], 'head'),
+        fangs: { at: [0, 0.036, 0.2], in: 'head', parts: [[cone(0.014, 0.05), WHITE, [-0.032, -0.024, 0], [PI, 0, 0], undefined, 0.3], [cone(0.014, 0.05), WHITE, [0.032, -0.024, 0], [PI, 0, 0], undefined, 0.3]] },
+        arm: { at: [0.13, 0.4, 0.08], parts: [[rod([0, 0, 0], [0.16, -0.06, 0.12], 0.026), c.main], [ball(0.045, 12), c.light, [0.17, -0.065, 0.13]]] },
+        frame: { at: [0.27, 0, 0.16], in: 'arm', parts: [
+          [box(0.3, 0.03, 0.035), '#b8743f', [0, 0.125, 0]], [box(0.3, 0.03, 0.035), '#b8743f', [0, -0.125, 0]], [box(0.03, 0.28, 0.035), '#b8743f', [-0.15, 0, 0]], [box(0.03, 0.28, 0.035), '#b8743f', [0.15, 0, 0]],
+          ...[0.07, 0, -0.07].map((y): Part => [cyl(0.006, 0.006, 0.28), '#e8dcc0', [0, y, 0], [0, 0, PI / 2]]),
+        ] },
+        beadA: bead(0.07, SUN), beadB: bead(0, '#ff9a3d'), beadC: bead(-0.07, c.main),
+      },
+      hat: { on: 'head', at: [0, 0.33, 0], size: 0.6 },
+      idle(n, t) {
+        // One, one. Two, two. Three, three.
+        [n.beadA, n.beadB, n.beadC].forEach((one, i) => { const at = t % 6 - i * 1.5; one.position.x = -0.1 + 0.145 * (0.5 * outBack(span(at, 0.3, 0.45)) + 0.5 * outBack(span(at, 0.75, 0.9))) * (1 - span(t % 6, 5.2, 5.5)); });
+        const nod = hump((t % 6) % 1.5, 0.3, 0.55) + hump((t % 6) % 1.5, 0.75, 1);
+        n.head.rotation.set(0.1 * nod * (t % 6 < 4.5 ? 1 : 0), 0.3 + 0.12 * wave(t, 3), 0.05 * wave(t, 3)); n.trunk.rotation.z = 0.04 * wave(t, 3); n.body.position.y = 0.012 * wave(t, 1.5);
+        n.cloakL.rotation.y = -0.05 + 0.05 * wave(t, 2.4); n.cloakR.rotation.y = 0.4 + 0.05 * wave(t, 2.4, 0.3); n.arm.rotation.x = 0.06 * wave(t, 1.5);
+        lids(n, ['eyeL', 'eyeR'], blink(t, 3.7) * 0.74, 0.12); say(n, 'mouth', 0.25 * nod); n.eyeL.rotation.y = n.eyeR.rotation.y = 0.5;
+      },
+      act(n, t) {
+        // Cloak open, a laugh, and the same again. Of course the same again.
+        for (const [a, b] of [[0.15, 1.05], [1.2, 2.2]]) {
+          const wide = hump(t, a, b), snap = outBack(span(t, a, a + 0.2)) * (1 - smooth(span(t, b - 0.25, b)));
+          n.cloakL.rotation.y -= 1.05 * snap; n.cloakR.rotation.y += 1.05 * snap; n.cloakL.rotation.z -= 0.28 * snap; n.cloakR.rotation.z += 0.28 * snap;
+          n.body.position.y += 0.14 * wide; n.head.rotation.x -= 0.3 * snap; n.head.position.y += 0.04 * snap + 0.02 * wide * abs(sin(22 * t)); n.fangs.scale.y += 0.7 * snap; n.arm.rotation.x -= 0.5 * snap;
+        }
+        const loud = max(hump(t, 0.15, 1.05), hump(t, 1.2, 2.2));
+        say(n, 'mouth', loud * (0.6 + 0.4 * abs(sin(22 * t)))); lids(n, ['eyeL', 'eyeR'], 0.75 + 0.45 * loud, 0.12 * (1 - loud));
+        [n.beadA, n.beadB, n.beadC].forEach((one, i) => { one.position.x = -0.1 + 0.072 * (hump(t, 0.2 + i * 0.12, 1.05) + hump(t, 1.25 + i * 0.12, 2.2)) * 1.6; });
+      },
+      escape(n, t, room) {
+        // He wraps himself up, and what comes out of the cloak can fly.
+        const wrap = hump(t, 0, 0.4), go = span(t, 0.4, 1.8), flap = sin(TAU * 7 * t) * span(t, 0.35, 0.5);
+        n.cloakL.rotation.y = 0.3 * wrap - 1.15 * span(t, 0.35, 0.5); n.cloakR.rotation.y = -0.3 * wrap + 1.15 * span(t, 0.35, 0.5); n.cloakL.rotation.z = -0.75 * span(t, 0.35, 0.5) + 0.5 * flap; n.cloakR.rotation.z = 0.75 * span(t, 0.35, 0.5) - 0.5 * flap;
+        squash(n.body, 0.25 * wrap); n.root.position.set(room * (0.5 * sin(5 * go) + 1.6 * inCubic(go)), 0.9 * outCubic(go) + 1.9 * inCubic(go) + 0.06 * flap, 0); n.arm.rotation.x = -0.7 * go;
+        say(n, 'mouth', span(t, 0.35, 0.45)); lids(n, ['eyeL', 'eyeR'], 1.1); n.legL.rotation.x = n.legR.rotation.x = 0.8 * span(t, 0.4, 0.6);
+      },
+    };
+  },
+
+  /** She comes once. After that everybody has eaten a lot, on average. */
+  'bad-count/giant-order': (c) => {
+    const SCOOPS = ['#ffb3cf', '#fff3d6', '#a8ecd0', '#ffd873', '#e8b98a'];
+    return {
+      pieces: {
+        belly: { at: [0, 0.35, 0], parts: [[ball(0.3, 34), c.main, undefined, undefined, [1.24, 0.92, 1.02]], [ball(0.25, 28), c.light, [0, -0.05, 0.09], undefined, [1.12, 0.78, 0.96]], ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i): Part => [ball(0.03, 10), WHITE, [0.29 * sin((i - 4) * 0.33), 0.15 - 0.012 * abs(i - 4), 0.29 * cos((i - 4) * 0.33) - 0.02], undefined, undefined, 0.1])] },
+        legL: { at: [-0.15, 0.13, 0], parts: [[cap(0.05, 0.03), c.dark, [0, -0.03, 0]], [ball(0.07, 12), c.dark, [0, -0.09, 0.03], undefined, [1, 0.55, 1.4]]] }, legR: { at: [0.15, 0.13, 0], parts: [[cap(0.05, 0.03), c.dark, [0, -0.03, 0]], [ball(0.07, 12), c.dark, [0, -0.09, 0.03], undefined, [1, 0.55, 1.4]]] },
+        head: { at: [0, 0.58, 0.02], parts: [[ball(0.165, 28), c.main, [0, 0.09, 0]], [ball(0.05, 12), '#ff9ec4', [-0.105, 0.05, 0.105], undefined, [1, 0.65, 0.5]], [ball(0.05, 12), '#ff9ec4', [0.105, 0.05, 0.105], undefined, [1, 0.65, 0.5]]] },
+        ...eye('eyeL', 0.058, [-0.068, 0.12, 0.13], 'head', c.main, c.dark), ...eye('eyeR', 0.058, [0.068, 0.12, 0.13], 'head', c.main, c.dark), ...mouth('mouth', 0.046, [0, 0.03, 0.15], 'head'),
+        veil: { at: [0, 0.2, -0.05], in: 'head', parts: [[new CylinderGeometry(0.1, 0.34, 0.5, 20, 3, true, PI * 0.62, PI * 0.76), WHITE, [0, -0.24, 0.02], undefined, undefined, 0.12], ...[-0.1, -0.035, 0.035, 0.1].map((x, i): Part => [ball(0.042, 12), [SUN, '#ff9ec4', WHITE, '#ff9a3d'][i], [x, 0.03 - x * x * 3, 0.05], undefined, undefined, 0.1])] },
+        arm: { at: [0.3, 0.42, 0.08], parts: [[rod([0, 0, 0], [0.12, 0.02, 0.09], 0.036), c.main], [ball(0.05, 12), c.light, [0.13, 0.03, 0.1]]] },
+        treat: { at: [0.14, 0.05, 0.12], in: 'arm', parts: [[cone(0.075, 0.2), '#d99a4a', [0, -0.03, 0], [PI, 0, 0]], [ring(0.066, 0.013), '#b57630', [0, 0.06, 0], [PI / 2, 0, 0]]] },
+        ...Object.fromEntries(SCOOPS.map((color, i): [string, Piece] => [`scoop${i}`, { at: [0, i ? 0.095 : 0.1, 0], in: i ? `scoop${i - 1}` : 'treat', parts: [[ball(0.078, 16), color, undefined, undefined, [1, 0.86, 1]]] }])),
+      },
+      hat: { on: 'head', at: [0, 0.27, 0], size: 0.5 },
+      idle(n, t) {
+        // Even standing still she takes up the whole month.
+        const thud = hump(t % 2.4, 1.5, 1.72), breath = wave(t, 2.4);
+        squash(n.belly, -0.05 * breath + 0.1 * thud); n.belly.position.y = 0.35 + 0.012 * breath; n.head.position.y = 0.58 + 0.03 * breath - 0.04 * thud; n.head.rotation.set(0, 0.35 * smooth(hump(t % 5, 2.4, 4.4)), 0.06 * wave(t, 4.8));
+        n.veil.rotation.x = 0.12 + 0.05 * wave(t, 2.4, 0.4) + 0.1 * thud; n.arm.rotation.z = 0.06 * breath; for (let i = 0; i < 5; i++) n[`scoop${i}`].rotation.z = 0.05 * wave(t, 1.9, i * 0.12);
+        lids(n, ['eyeL', 'eyeR'], blink(t, 3.9) * 0.8, 0.05); say(n, 'mouth', 0.7 * hump(t % 5, 3, 3.8)); n.legL.rotation.z = 0.05 * thud; n.legR.rotation.z = -0.05 * thud;
+      },
+      act(n, t) {
+        // The whole order goes in at once. A moment later the floor hears about it.
+        const lift = smooth(span(t, 0.1, 0.45)) * (1 - smooth(span(t, 1.2, 1.5))), full = span(t, 0.6, 1.1) * (1 - smooth(span(t, 1.95, 2.35))), hop = hump(t, 1.3, 1.6), land = hump(t, 1.58, 1.8);
+        n.arm.rotation.set(0, -0.35 * lift, 1.05 * lift); n.head.rotation.set(-0.3 * lift, 0.5 * lift, 0);
+        for (let i = 0; i < 5; i++) { const gone = span(t, 0.45 + (4 - i) * 0.12, 0.6 + (4 - i) * 0.12) * (1 - outBack(span(t, 1.95 + i * 0.05, 2.15 + i * 0.05))), one = n[`scoop${i}`]; one.scale.setScalar(max(0.001, i ? 1 : 1 - gone)); if (i) one.scale.setScalar(max(0.001, 1 - gone)); one.rotation.z = 0.25 * lift; }
+        n.belly.scale.set(1 + 0.3 * full + 0.2 * land, 1 + 0.12 * full - 0.25 * land, 1 + 0.25 * full); n.root.position.y = 0.16 * hop; n.head.position.y = 0.58 + 0.07 * full - 0.1 * land; n.veil.rotation.x = 0.12 + 0.5 * hop - 0.2 * land;
+        say(n, 'mouth', max(span(t, 0.3, 0.45) * (1 - span(t, 1.05, 1.15)), 0.9 * land)); lids(n, ['eyeL', 'eyeR'], 0.8 + 0.4 * lift - 0.5 * hump(t, 1.05, 1.35) + 0.4 * land);
+      },
+      escape(n, t, room) {
+        // Too heavy to run. Round enough to roll.
+        const down = hump(t, 0, 0.35), go = span(t, 0.3, 1.8), far = go * go;
+        squash(n.belly, 0.28 * down); n.root.position.set(3.1 * room * far, 0.2 * abs(sin(PI * 3 * go)) * (1 - go) + 0.12 * go, 0); n.body.position.y = 0.35 * go * (1 - cos(TAU * 2 * far)); n.body.position.x = 0.35 * sin(TAU * 2 * far) * -1; n.body.rotation.z = -TAU * 2 * far;
+        n.veil.rotation.x = 0.4 + 0.4 * go; n.arm.rotation.z = 0.7 * go; lids(n, ['eyeL', 'eyeR'], 1.2); say(n, 'mouth', span(t, 0.05, 0.2)); n.legL.rotation.x = 0.8 * sin(26 * t); n.legR.rotation.x = -0.8 * sin(26 * t);
+      },
+    };
+  },
 };
 
 const THIGH = 0.52, SHIN = 0.8;
@@ -713,6 +846,7 @@ const CUTS: Record<FamilyId, Cut> = {
   twice: { wide: 0.35, high: 0.52, deep: 0.22, humps: true },
   'last-one': { wide: 0.2, high: 0.92, deep: 0.19, humps: false },
   'wrong-day': { wide: 0.36, high: 0.62, deep: 0.23, humps: false },
+  'bad-count': { wide: 0.31, high: 0.76, deep: 0.22, humps: false },
 };
 /** A part of the cloth between two heights, 0 at the top and 1 at the hem. Folds and four corners at the bottom. */
 const cloth = ({ wide, high, deep, humps }: Cut, from: number, to: number, rows: number) => {
@@ -768,6 +902,8 @@ const napkinPieces = (family: FamilyId): Record<string, Piece> => {
   });
   const faces = family === 'twice' ? { ...hole('eyeL', 0.08, [-0.165, 0.335, 0.15], 'tipL', [-0.13, 0.06, 0]), ...hole('eyeR', 0.08, [0.165, 0.335, 0.15], 'tipR', [0.13, 0.06, 0]), ...tongue('mouthL', [-0.165, 0.2, 0.2], 'tipL', [-0.13, 0.06, 0], 0.036), ...tongue('mouthR', [0.165, 0.2, 0.2], 'tipR', [0.13, 0.06, 0], 0.036) }
     : family === 'last-one' ? { ...hole('eyeL', 0.066, [-0.072, 0.64, 0.128], 'tip', [0, 0.38, 0]), ...hole('eyeR', 0.066, [0.072, 0.64, 0.128], 'tip', [0, 0.38, 0]), ...tongue('mouthL', [0, 0.5, 0.165], 'tip', [0, 0.38, 0], 0.042) }
+    // One eye that believes you and one that does not.
+    : family === 'bad-count' ? { ...hole('eyeL', 0.105, [-0.095, 0.51, 0.145], 'tip', [0, 0.07, 0]), ...hole('eyeR', 0.068, [0.115, 0.53, 0.148], 'tip', [0, 0.07, 0]), ...tongue('mouthL', [0.01, 0.31, 0.2], 'tip', [0, 0.07, 0], 0.045) }
       : { ...hole('eyeL', 0.142, [0, 0.375, 0.165], 'tip', [0, 0.07, 0]), ...tongue('mouthL', [0, 0.175, 0.232], 'tip', [0, 0.07, 0], 0.045) };
   const w = cut.wide;
   const hand = (): Part[] => [[ball(0.058, 14), c.main], [ball(0.024, 8), c.main, [-0.035, 0.045, 0.005]], [ball(0.024, 8), c.main, [0, 0.06, 0.005]], [ball(0.024, 8), c.main, [0.035, 0.045, 0.005]]];
@@ -789,7 +925,7 @@ export class Napkin extends Rig {
   constructor(readonly family: FamilyId, paint: BugPaint) {
     super(shapeOf(`napkin/${family}`, () => napkinPieces(family)), paint.material);
     this.high = CUTS[family].high;
-    this.eyeHigh = { twice: 0.335, 'last-one': 0.64, 'wrong-day': 0.375 }[family];
+    this.eyeHigh = { twice: 0.335, 'last-one': 0.64, 'wrong-day': 0.375, 'bad-count': 0.515 }[family];
   }
   /** Nobody is in it any more: only holes where the eyes were. */
   empty(gone: boolean) { for (const name of this.eyes) for (const part of ['', 'Lid']) this.bones[name + part].scale.setScalar(gone ? 0.001 : 1); }

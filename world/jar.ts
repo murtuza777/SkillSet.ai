@@ -219,7 +219,11 @@ export class Jar {
 // ---------------------------------------------------------------- the shelf
 const WIDE = 3.6, DEEP = 0.72, ROW = 0.84, FOOT = 0.2, SIZE = 0.66;
 const CELL = WIDE / 3;
-const HIGH = FOOT + ROW * 3 + 0.02;
+/** A row for every family, the first one on top. */
+const RACKS = [...new Set(BUGS.map(({ id }) => familyOf(id)))];
+const HIGH = FOOT + ROW * RACKS.length + 0.02;
+/** The wall is only so high. With more families the whole cabinet gets smaller, and never too small to see who is home. */
+const FIT = min(1, 3.16 / HIGH);
 interface Slot {
   id: string; name: string; family: FamilyId;
   /** Where the jar stands. */
@@ -233,12 +237,12 @@ interface Slot {
 }
 
 /**
- * The bug hotel: nine rooms in three rows, a row for every family. It stands with its back at z = 0 and looks to +z,
+ * The bug hotel: a room for every bug, a row for every family. It stands with its back at z = 0 and looks to +z,
  * its foot is at y = 0 and its middle at x = 0. Caught bugs live in their jars, the others are only dark shapes.
  */
 export class JarShelf {
   readonly group = new Group();
-  readonly size = { wide: WIDE, high: HIGH, deep: DEEP };
+  readonly size = { wide: WIDE * FIT, high: HIGH * FIT, deep: DEEP * FIT };
   private paint = bugPaint();
   private dark = bugPaint();
   private slots: Slot[];
@@ -265,18 +269,19 @@ export class JarShelf {
     this.dark.shade.value = 0.16; this.dark.rim.value = 1.6; this.dark.shine.value = 1.4;
     const wood = new Mesh(shelfShape(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }));
     wood.castShadow = wood.receiveShadow = shadows;
-    this.glass = new InstancedMesh(glassShape(), glassPaint(this.paint.fade), 9);
+    this.glass = new InstancedMesh(glassShape(), glassPaint(this.paint.fade), BUGS.length);
     this.glass.renderOrder = 3;
-    this.lids = new InstancedMesh(plainLid(), this.paint.material, 9);
-    this.lids.instanceColor = new InstancedBufferAttribute(new Float32Array(27).fill(1), 3);
-    this.leaves = new InstancedMesh(nestShape(), this.paint.material, 9);
-    this.lights = new InstancedMesh(new PlaneGeometry(CELL * 0.98, ROW * 0.98), new MeshBasicMaterial({ map: softLight(), blending: AdditiveBlending, transparent: true, depthWrite: false }), 9);
-    this.lights.instanceColor = new InstancedBufferAttribute(new Float32Array(27), 3);
+    this.lids = new InstancedMesh(plainLid(), this.paint.material, BUGS.length);
+    this.lids.instanceColor = new InstancedBufferAttribute(new Float32Array(BUGS.length * 3).fill(1), 3);
+    this.leaves = new InstancedMesh(nestShape(), this.paint.material, BUGS.length);
+    this.lights = new InstancedMesh(new PlaneGeometry(CELL * 0.98, ROW * 0.98), new MeshBasicMaterial({ map: softLight(), blending: AdditiveBlending, transparent: true, depthWrite: false }), BUGS.length);
+    this.lights.instanceColor = new InstancedBufferAttribute(new Float32Array(BUGS.length * 3), 3);
+    this.group.scale.setScalar(FIT);
     this.group.add(wood, this.glass, this.lids, this.leaves, this.lights, this.puffs.mesh);
     const hit = new BoxGeometry(CELL * 0.8, ROW * 0.98, 0.6);
     this.slots = BUGS.map(({ id, name }, i) => {
       const family = familyOf(id);
-      const home = new Vector3((i % 3 - 1) * (CELL - 0.03), FOOT + (2 - Math.floor(i / 3)) * ROW, 0.38);
+      const home = new Vector3((i % 3 - 1) * (CELL - 0.03), FOOT + (RACKS.length - 1 - RACKS.indexOf(family)) * ROW, 0.38);
       const slot: Slot = { id, name, family, stand: new Object3D(), home, living: null, dark: makeNapkin(family, this.dark), mood: puppet(), kick: 9, strength: 0, side: 1, act: 9, fly: 9, glow: 0, clock: i * 1.37, look: new Vector2(), dizzy: 0, near: 0 };
       slot.stand.position.copy(home); slot.stand.scale.setScalar(SIZE);
       slot.dark.group.scale.setScalar(JAR_SCALE); slot.dark.group.position.y = 0.05; slot.dark.mesh.castShadow = false;
@@ -304,7 +309,7 @@ export class JarShelf {
     const all = this.slots.map(({ home }, i): Part => {
       const shape = new PlaneGeometry(CELL * 0.76, 0.152);
       const { uv } = shape.attributes;
-      for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k), 1 - (i + 1 - uv.getY(k)) / 9);
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k), 1 - (i + 1 - uv.getY(k)) / this.slots.length);
       return [shape, '#ffffff', [home.x, home.y - 0.075, DEEP + 0.012 + (i % 2) * 0.001], [0, 0, [0.012, -0.016, 0.02, -0.01][i % 4]]];
     });
     // `stiff` drops the picture corners, so they are put back in the same order.
@@ -316,7 +321,7 @@ export class JarShelf {
   }
 
   private write(pen: CanvasRenderingContext2D) {
-    const high = 1024 / 9;
+    const high = 1024 / this.slots.length;
     pen.textAlign = 'center'; pen.textBaseline = 'middle';
     this.slots.forEach(({ id, name, family }, i) => {
       const letters = this.letters.get(id) ?? (this.jars?.includes(id) ? 99 : 0), y = i * high;
@@ -495,8 +500,7 @@ const shelfShape = once(() => {
     [new SphereGeometry(0.34, 24, 10, 0, TAU, 0, PI / 2), light, [0, HIGH + 0.12, DEEP * 0.55], undefined, [1.5, 0.62, 0.6]], [ring(0.5, 0.024), deep, [0, HIGH + 0.135, DEEP * 0.55], [PI / 2, 0, 0], [1.02, 0.42, 1]],
     ...[-1, 1].flatMap((s): Part[] => [[ball(0.07, 14), '#fffbe8', [s * 0.15, HIGH + 0.24, DEEP * 0.55 + 0.17], undefined, undefined, 0.2], [ball(0.036, 10), INK, [s * 0.14, HIGH + 0.235, DEEP * 0.55 + 0.22]], [tube([[s * 0.22, HIGH + 0.26, 0.4], [s * 0.34, HIGH + 0.44, 0.42], [s * 0.52, HIGH + 0.42, 0.44], [s * 0.54, HIGH + 0.3, 0.44]], 0.018), deep], [ball(0.042, 10), '#ffc83d', [s * 0.54, HIGH + 0.29, 0.44], undefined, undefined, 0.35]]),
   ];
-  const rooms: FamilyId[] = ['wrong-day', 'last-one', 'twice'];
-  rooms.forEach((family, row) => {
+  [...RACKS].reverse().forEach((family, row) => {
     const y = FOOT + row * ROW, back = new Color(TONES[family].dark).multiplyScalar(0.3);
     parts.push([box(WIDE - 0.08, ROW, 0.05), `#${back.getHexString()}`, [0, y + ROW / 2 - 0.02, 0.02]]);
     parts.push([box(WIDE - 0.05, 0.05, DEEP - 0.02), light, [0, y - 0.025, DEEP / 2]], [box(WIDE + 0.02, 0.17, 0.05), wood, [0, y - 0.078, DEEP - 0.02]]);

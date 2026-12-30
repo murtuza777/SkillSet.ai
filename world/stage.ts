@@ -12,7 +12,7 @@ export type CrewName = 'scout' | 'quill' | 'ledger';
 /** A person who can stand in the street. */
 export type Person = Look | 'you' | 'guest1' | 'guest2' | 'guest3' | 'guest4';
 /** The places in town you can drive to. */
-export type StopId = 'rosa' | 'theo' | 'mina' | 'post' | 'workshop' | 'walt';
+export type StopId = 'rosa' | 'theo' | 'mina' | 'post' | 'workshop' | 'walt' | 'june';
 
 export type Shot =
   /** Town */

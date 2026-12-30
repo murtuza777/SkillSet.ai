@@ -20,7 +20,7 @@ import { Say } from '../kit/say';
 import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
-import { BUG_NAMES, canSend, drawJar, drawPoster, linkFor, share, shareText, type JarState, type Shared } from '../share';
+import { ALL_BUGS, BUG_NAMES, canSend, drawJar, drawPoster, linkFor, share, shareText, type JarState, type Shared } from '../share';
 import { babble, music, sound } from '../sound';
 import { savedNow } from '../store';
 import type { SceneProps } from './kit';
@@ -82,6 +82,7 @@ export const useNamed = (name: string) => !useStage(({ works: seen }) => seen) &
 const TAKES: Record<string, string> = {
   quiet: 'Not a word to anyone? Hm. All right.', open: 'Tell all of them? My heart is beating.', ask: 'Only the ones who ask. Hm. All right.',
   first: 'First come, first served. Hm. All right.', all: 'Everyone? That is a lot of people.', twelve: 'Just those twelve. I have their names.',
+  wait: 'Not a word yet? Hm. He looked so sad.', close: 'Close on that day? Tomorrow? Hm. All right.', call: 'Now? It is late. Good. I have his number.',
 };
 
 export const Decide = ({ mission, move }: SceneProps) => {
@@ -262,6 +263,7 @@ export const Tell = ({ mission, play, move, live }: SceneProps) => {
 const OWN_CHECK: Record<string, string> = {
   'lost-answer': 'waiting', 'repeat-message': 'card', 'closing-time': 'closing', 'nobody-checks': 'together', 'during-payment': 'together', 'phone-bookings': 'phone',
   'evening-visits': 'evening', 'moved-visits': 'moved', 'late-bookings': 'late',
+  'empty-days': 'off', 'two-lists': 'cards', 'giant-order': 'wedding',
 };
 
 /** The jar, drawn by hand, for computers that can not show the real one. */
@@ -358,7 +360,7 @@ const Tonight = ({ mission, play, good }: { mission: Mission; play: SceneProps['
         <p>No AI was asked to judge.</p>
         <i className="bars-code" aria-hidden="true" />
       </Receipt>
-      <Note tilt={1.3} className="engineer"><h3>How an engineer sees it</h3><p>{mission.senior}</p></Note>
+      <Note tilt={1.3} className="engineer"><h3>{mission.wording.expert}</h3><p>{mission.senior}</p></Note>
       {!good && <Letter tilt={-1.6} className="worked"><h3>What would have worked</h3><p>{right.plain}</p></Letter>}
       {wrong.length > 0 && <Letter tilt={0.9} className="worked"><h3>About your letter</h3>{wrong.map(({ id, text, truth, why }) => <p key={id}><b>&quot;{text}&quot;</b><br />{truth === 'fix' ? 'A good fix. Not the one you shipped.' : why}</p>)}</Letter>}
     </>
@@ -415,8 +417,8 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
   if (step === 'poster') return <Poster picture={picture} text={shareText(mission, play)} url={linkFor(mission)} onShare={onShare} onBack={() => setStep('report')} />;
   if (step === 'shelf') return (
     <div className="scene end shelf">
-      <Heading className="shout">{`${jars.length} of 9`}</Heading>
-      <p className="tape">{jars.length >= 9 ? 'All nine. The town can sleep.' : `${bug} is in. ${9 - jars.length} still run around.`}</p>
+      <Heading className="shout">{`${jars.length} of ${ALL_BUGS}`}</Heading>
+      <p className="tape">{jars.length >= ALL_BUGS ? 'All of them. The town can sleep.' : `${bug} is in. ${ALL_BUGS - jars.length} still run around.`}</p>
       <div className="end-side low"><Slabs label="And now">{[
         <Slab key="town" tone="sun" autoFocus={keys} onClick={onTown}>Back to town</Slab>,
         <Slab key="back" tone="back" size="small" onClick={() => travel(mission.skin.place, () => setStep('report'))}>Back to the receipt</Slab>,

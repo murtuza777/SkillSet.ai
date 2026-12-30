@@ -22,7 +22,7 @@ import { happen, hear, type CrewName, type Happenings, type Mood, type Shot, typ
 import { Torch } from './torch';
 
 const NAMES = ['scout', 'quill', 'ledger'] as const;
-const STOPS: Stop[] = ['phone', 'mast', 'server', 'card', 'till', 'night', 'you', 'ana', 'desk', 'table', 'list', 'diary', 'press', 'door', 'here', 'london'];
+const STOPS: Stop[] = ['phone', 'mast', 'server', 'card', 'till', 'night', 'you', 'ana', 'desk', 'table', 'list', 'diary', 'press', 'door', 'here', 'london', 'pile', 'sign', 'tray'];
 /** Where a jar stands on the table when it is opened or tied up. */
 const OPEN = new Vector3(TABLE.x - 1.42, TABLE.y + 0.14, TABLE.z + 0.62);
 
@@ -38,7 +38,7 @@ const SHOTS: Record<string, Frame> = {
   dark: shot(machineAt, 0.3, 0.55, 28, 7.9, 6.4, [0.31, 0.53], [0.5, 0.215], [7.0, 5.1]),
   scout: shot(up(PLACES.scout.at, 0.1, 1.25, 0), 0.04, 0.08, 36, 3.9, 3.3, [0.3, 0.56], [0.5, 0.245]),
   ledger: shot(up(PLACES.ledger.at, 0, 1.1, 0), 0.12, 0.12, 36, 3.4, 2.7, [0.6, 0.6], [0.5, 0.265]),
-  shelf: shot(up(SHELF, 0, 1.05, 0), 0.16, 0.06, 26, 4.3, 3.7, [0.56, 0.5], [0.5, 0.36]),
+  shelf: shot(up(SHELF, 0, 1.45, 0), 0.16, 0.06, 26, 4.6, 3.5, [0.56, 0.5], [0.5, 0.36]),
   jar: shot(up(OPEN, 0, 0.45, 0), 0.34, 0.2, 26, 2.7, 2.3, [0.5, 0.52], [0.5, 0.36], [1.9, 1.75]),
   press: shot(up(PRESS, 0, 0.85, 0), 0.62, 0.28, 26, 4.2, 3.4, [0.3, 0.54], [0.5, 0.25]),
 };

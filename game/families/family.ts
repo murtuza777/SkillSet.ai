@@ -1,4 +1,4 @@
-import type { Cause, Check, FamilyId, Lever, Mission, Skin } from '../types';
+import type { Cause, Check, FamilyId, Lever, Mission, Skin, Wording } from '../types';
 
 /**
  * A family is one complaint with several possible hidden causes.
@@ -16,4 +16,6 @@ export interface Family {
   decision: (s: Skin) => Mission['decision'];
   sana: (s: Skin) => Mission['sana'];
   allGood: (s: Skin) => string;
+  /** Only for things that are not an app. */
+  wording?: Partial<Wording>;
 }
