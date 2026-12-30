@@ -1,45 +1,123 @@
 'use client';
 
-import { FileSearch } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { COST } from '@/game/play';
+import { COST, MAX_QUESTIONS } from '@/game/play';
+import { happen, useStage } from '@/world/stage';
 
-import { Button, Heading, Sana, Studio, Thinking } from '../bits';
-import { sound } from '../sound';
-import type { SceneProps } from './kit';
+import { Heading } from '../kit/heading';
+import { Receipt } from '../kit/paper';
+import { Slab, Slabs } from '../kit/slab';
+import { useShot } from '../kit/use-shot';
+import { music, sound } from '../sound';
+import { useNudge, useStuck } from './hints';
+import { bugIn, type SceneProps } from './kit';
+import { Clip, Cost, Print } from './papers';
+import { Levers, Phone, Roll } from './phone';
+import { useTalk } from './talk';
+import { Tape } from './tape';
+import { keepTrick, useTrick } from './trick';
+import { useApp } from './use-app';
 
-const Rows = ({ rows }: { rows: string[][] }) => <div className="receipts">{rows.map((row, i) => <pre key={i}>{row.join('\n')}</pre>)}</div>;
-
+/** The hunt. The client's own code runs on the table, and the player makes it go wrong. */
 export const Plan = ({ mission, play, move }: SceneProps) => {
-  const [busy, setBusy] = useState<string | null>(null);
-  const open = mission.scout.filter(({ id }) => !play.jobs.includes(id));
+  const { client } = mission.skin;
+  const trick = useTrick(play.id);
+  const drawn = useStage(({ works, ready }) => works && ready);
+  const [away, setAway] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  /** On a phone there is only room for one of the two. */
+  const [hand, setHand] = useState<'app' | 'scout'>('app');
+  const { say, now, talk } = useTalk(play.jobs.length || trick ? [] : [{ by: 'quill', name: true, text: 'Works on my machine.' }, { by: 'scout', name: true, text: 'Go on. Make it go wrong.' }]);
+
+  const app = useApp(mission, mission.files, 'before', (what, _how, steps) => {
+    keepTrick(play.id, steps, what);
+    setHand('app');
+    setReading(null);
+    say({ by: 'scout', name: true, text: what, stay: true });
+    happen('act', { who: 'quill', what: 'hide' });
+  });
+  const { broken } = app;
+  const nudge = useNudge(mission, app, play.seed, !away && !reading && !play.jobs.length);
+  const stuck = useStuck(26, !broken && !trick && !play.jobs.length && !away);
+  useEffect(() => { if (stuck) say({ by: 'sana', name: true, text: mission.sana.plan }); }, [stuck, mission, say]);
+  useEffect(() => { music(broken ? 'tense' : 'studio'); }, [broken]);
+
+  useShot({
+    place: 'studio', shot: 'machine', power: true, scoutAway: away !== null, bug: bugIn(mission, play, broken ? 'out' : 'hidden'),
+    moods: { scout: away ? 'busy' : 'sure', quill: broken ? 'doubt' : 'sure', ledger: 'sure' },
+  });
+
+  const trip = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(trip.current), []);
   const send = (id: string) => {
-    setBusy(id);
-    setTimeout(() => { setBusy(null); sound('paper'); move({ type: 'scout', id }); }, 1100);
+    if (away) return;
+    setAway(id);
+    setReading(null);
+    happen('scout', 'leave');
+    sound('swoosh');
+    trip.current = setTimeout(() => {
+      setAway(null);
+      setFresh(id);
+      setReading(id);
+      setHand('app');
+      happen('scout', 'back');
+      sound('paper');
+      move({ type: 'scout', id });
+    }, 1600);
   };
+  const close = useCallback(() => setReading(null), []);
+
+  const open = mission.scout.filter(({ id }) => !play.jobs.includes(id));
+  const found = play.jobs.length > 0 || trick !== null;
+  const questions = MAX_QUESTIONS - play.asked.length;
+
   return (
-    <>
-      <Studio moods={{ scout: busy ? 'busy' : 'sure' }} />
-      <div className="scene plan">
-        <section className="bubble from-scout">
-          <b className="who mint">Scout</b>
-          <Heading level="h2">{play.jobs.length ? 'Anything else?' : 'Where should I look first?'}</Heading>
-          {busy ? <Thinking>Looking</Thinking> : open.length ? (
-            <div className="list">{open.map(({ id, label }) => <button type="button" key={id} onClick={() => send(id)}><FileSearch aria-hidden="true" />{label}<em>{COST.scout} power</em></button>)}</div>
-          ) : <p>That is all I can find tonight.</p>}
-          <div className="row">
-            <Button tone={play.jobs.length ? 'sun' : 'quiet'} disabled={Boolean(busy)} onClick={() => move({ type: 'go', scene: 'brief' })}>{play.jobs.length ? 'Brief Quill' : 'Skip this, brief Quill'}</Button>
-          </div>
-        </section>
-        <div className="reports" aria-live="polite">
-          {play.jobs.map((id) => {
-            const job = mission.scout.find((one) => one.id === id)!;
-            return <article key={id} className="card report"><b>{job.label}</b><p>{job.report}</p>{job.rows && <Rows rows={job.rows} />}</article>;
-          })}
-        </div>
-        <Sana>{mission.sana.plan}</Sana>
+    <div className={`scene hunt show-${hand}`}>
+      <Heading className="sr">Make it go wrong yourself</Heading>
+      <Tape mission={mission} />
+
+      <div className="wall">
+        {play.jobs.map((id, i) => {
+          const job = mission.scout.find((one) => one.id === id)!;
+          return (
+            <Clip key={id} n={i} name={job.label} open={reading === id} onOpen={() => setReading(id)} onClose={close}>
+              <Receipt title={job.label} tilt={-1.4}>
+                <p>{job.report}</p>
+                {job.rows && <Print fresh={fresh === id} rows={job.rows.map((row) => <span key={row.join()} className="cells">{row.map((cell, j) => <b key={j} className={cell === 'wrong' ? 'bad' : ''}>{cell}</b>)}</span>)} />}
+              </Receipt>
+            </Clip>
+          );
+        })}
       </div>
-    </>
+
+      <section className="scouting" data-over aria-label="Scout">
+        <h2 className="plate who-scout">{away ? 'Scout is out there' : open.length ? 'Send Scout' : 'Scout found it all'}</h2>
+        {open.length > 0 && (
+          <Slabs from="left" label="Send Scout out to look for something">
+            {open.map(({ id, label }) => <Slab key={id} size="small" disabled={away !== null} aria-pressed={away === id} onClick={() => send(id)}>{label}<Cost n={COST.scout} /></Slab>)}
+          </Slabs>
+        )}
+        {questions > 0 && <Slab tone="back" size="small" className="ask-again" disabled={away !== null} onClick={() => move({ type: 'go', scene: 'meet' })}>Ask {client.name} again</Slab>}
+      </section>
+
+      <div className="hands" data-over>
+        <Phone mission={mission} app={app} hint={nudge} restart />
+        <Roll app={app} newestFirst={mission.family !== 'twice'} />
+      </div>
+
+      <div className="bench" data-over>
+        {now && talk}
+        <Levers mission={mission} app={app} hint={nudge} restart={false}>
+          {broken && drawn && <button type="button" className="lever plain slow" onClick={() => { sound('whirr'); happen('again', null); }}>Again, slowly</button>}
+        </Levers>
+      </div>
+
+      <div className="go" data-over>
+        <Slab className="swap" size="small" aria-pressed={hand === 'scout'} onClick={() => setHand(hand === 'app' ? 'scout' : 'app')}>{hand === 'app' ? 'Send Scout' : 'The app'}</Slab>
+        <Slab tone={found ? 'sun' : 'ink'} disabled={away !== null} onClick={() => move({ type: 'go', scene: 'brief' })}>Brief Quill</Slab>
+      </div>
+    </div>
   );
 };

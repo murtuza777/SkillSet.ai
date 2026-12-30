@@ -1,16 +1,19 @@
 'use client';
 
-import { Map as MapIcon } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { checkMission } from '@/game/box';
 import { buildMission } from '@/game/mission';
-import { clock, hoursLeft, next, POWER, works, type Move, type Scene } from '@/game/play';
+import { clock, next, POWER, works, type Move, type Scene } from '@/game/play';
 import { readSkills, stars } from '@/game/score';
 import type { CheckResults } from '@/game/types';
+import { setStage, type StopId } from '@/world/stage';
 
 import { api, useLive } from '../api';
-import { save, savedNow, type Saved } from '../store';
+import { Hud } from '../kit/hud';
+import { travel } from '../kit/wipe';
+import { music } from '../sound';
+import { save, savedNow, useSaved, type Saved } from '../store';
 import { Brief } from './brief';
 import { Dark } from './dark';
 import { Desk } from './desk';
@@ -19,34 +22,26 @@ import { Decide, Later, Tell } from './ending';
 import { Meet } from './meet';
 import { Plan } from './plan';
 
-const STEPS: { scenes: Scene[]; label: (name: string) => string; now: string }[] = [
-  { scenes: ['meet'], label: (name) => `Meet ${name}`, now: 'Find out what happened, not only what they think.' },
-  { scenes: ['plan'], label: () => 'Look for clues', now: 'Scout can look around for you.' },
-  { scenes: ['brief'], label: () => 'Brief Quill', now: 'Quill only knows what you hand over.' },
-  { scenes: ['desk', 'direct'], label: () => 'Check the work', now: '"Fixed" is a claim. Try to break it.' },
-  { scenes: ['dark', 'decide'], label: () => 'Decide', now: 'The crew helps. You decide.' },
-  { scenes: ['tell'], label: (name) => `Tell ${name}`, now: 'Say it so they understand.' },
-];
-
-const Hud = ({ job, practice, onTown }: { job: NonNullable<Saved['job']>; practice: boolean; onTown: () => void }) => {
-  const { play, skin } = job;
-  const found = STEPS.findIndex(({ scenes }) => scenes.includes(play.scene));
-  const at = found < 0 ? STEPS.length : found;
-  return (
-    <header className="hud">
-      <ol className="rail" aria-label="Your night">
-        {STEPS.map(({ label, now }, i) => <li key={now} className={i < at ? 'done' : i === at ? 'now' : ''} aria-current={i === at ? 'step' : undefined}><b>{label(skin.client.name)}</b>{i === at && <span>{now}</span>}</li>)}
-      </ol>
-      <p className="where" aria-hidden="true">{STEPS[at] ? <>{at + 1} of {STEPS.length}: <b>{STEPS[at].label(skin.client.name)}</b></> : <b>One month later</b>}</p>
-      <div className="plate">
-        <div><small>Thursday night</small><b>{clock(play)}</b></div>
-        <div className="opens"><small>{skin.client.name} opens in</small><b>{hoursLeft(play)} hours</b></div>
-        <div><small>{practice ? 'Practice crew' : 'Crew power'}</small><b className={play.power < 0 ? 'bad' : ''}>{play.power < 0 ? `${-play.power} over` : `${play.power} of ${POWER}`}</b></div>
-        <button type="button" onClick={onTown} aria-label="Leave and go to town"><MapIcon aria-hidden="true" /></button>
-      </div>
-    </header>
-  );
+/** What to do now, in as few words as possible. */
+const GOAL: Record<Scene, string> = {
+  meet: 'Find out what really happened.', plan: 'Make it go wrong yourself.', brief: 'Quill knows nothing. Hand it proof.', desk: 'Quill says "Fixed!". Prove it.',
+  direct: 'Tell Quill what to build.', dark: 'No crew now. What broke?', decide: 'Your call.', tell: 'Say it so they understand.', later: '',
 };
+/** Scenes that play in front of the client's door. The others play in the studio. */
+const STREET: Scene[] = ['meet', 'decide', 'tell', 'later'];
+/**
+ * What every scene starts from. It stands before the scenes on the page, so its effect runs first
+ * and the scene only has to say what is different. Reopening in the middle of a job works the same way.
+ */
+const Base = ({ street, scene }: { street: boolean; scene: Scene }) => {
+  const caught = useSaved()?.caught;
+  useLayoutEffect(() => { if (caught) setStage({ jars: caught }); }, [caught]);
+  useLayoutEffect(() => { setStage({ bug: null, power: true, scoutAway: false, talking: null, ...(street ? { machine: null } : { street: 'calm' }) }); }, [street, scene]);
+  useEffect(() => { if (scene !== 'later') music(scene === 'dark' ? 'dark' : street ? 'town' : 'studio'); }, [street, scene]);
+  return null;
+};
+
+export const stopOf = (id: string): StopId => (id === 'rosa' || id === 'theo' || id === 'mina' ? id : 'workshop');
 
 export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['job']>; onTown: () => void; onAgain: () => void }) => {
   const mission = useMemo(() => buildMission(job.skin, job.cause), [job.skin, job.cause]);
@@ -61,6 +56,8 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
     void checkMission(mission, mission.files).then((results) => here && setBefore(results));
     return () => { here = false; };
   }, [mission]);
+  // Where we are is the job's to say; how the camera stands is up to each scene.
+  useEffect(() => { setStage({ stop: stopOf(mission.id), look: mission.skin.client.look }); return () => setStage({ look: null, bug: null, machine: null, street: 'calm', power: true }); }, [mission]);
 
   const report = useCallback(() => {
     const now = savedNow().job;
@@ -72,11 +69,10 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
       skills: done ? Object.fromEntries(readSkills(mission, now.play).map((skill) => [skill.id, stars(skill)])) : null,
     });
   }, [mission]);
-
-  useEffect(() => { report(); window.scrollTo(0, 0); }, [play.scene, report]);
+  useEffect(() => { report(); }, [play.scene, report]);
 
   // Moves are applied to the newest state, because checks and AI answers arrive late.
-  const move = useCallback((step: Move) => {
+  const apply = useCallback((step: Move) => {
     save((saved) => {
       if (!saved.job) return {};
       const after = next(mission, saved.job.play, step);
@@ -85,17 +81,33 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
       if (after.scene === 'later' && saved.job.play.scene !== 'later') {
         const skills = readSkills(mission, after);
         const total = skills.reduce((sum, skill) => sum + stars(skill), 0);
+        const jar = `${mission.skin.family}/${mission.cause}`;
         change.best = { ...saved.best, [mission.id]: { stars: Math.max(total, saved.best[mission.id]?.stars ?? 0), good: works(after.final) || Boolean(saved.best[mission.id]?.good) } };
         change.skills = { ...saved.skills, ...Object.fromEntries(skills.map((skill) => [skill.id, Math.max(stars(skill), saved.skills[skill.id] ?? 0)])) };
+        if (works(after.final) && !saved.caught.includes(jar)) change.caught = [...saved.caught, jar];
       }
       return change;
     });
   }, [mission]);
 
+  /** A move that leads to another place is hidden behind the wipe. */
+  const move = useCallback((step: Move) => {
+    const now = savedNow().job?.play;
+    if (!now) return;
+    const { scene } = next(mission, now, step);
+    const [here, there] = [STREET.includes(now.scene), STREET.includes(scene)];
+    if (scene === 'later' && now.scene !== 'later') travel('One month later', () => apply(step));
+    else if (here !== there) travel(there ? mission.skin.place : 'The studio', () => apply(step));
+    else apply(step);
+  }, [mission, apply]);
+
   const props = { mission, play, move, live, before };
+  // In a power cut nobody has any power. It comes back with the light.
+  const out = play.scene === 'dark' && !play.dark;
   return (
-    <main className={`game at-${play.scene}`}>
-      <Hud job={job} practice={status === false} onTown={onTown} />
+    <main className={`ui game at-${play.scene}`}>
+      <Base street={STREET.includes(play.scene)} scene={play.scene} />
+      {play.scene !== 'later' && <Hud time={clock(play)} goal={out ? GOAL.dark : play.scene === 'dark' ? 'Your fix. Your call.' : GOAL[play.scene]} power={out ? 0 : play.power} of={POWER} onTown={onTown} />}
       {play.scene === 'meet' && <Meet {...props} />}
       {play.scene === 'plan' && <Plan {...props} />}
       {play.scene === 'brief' && <Brief {...props} />}

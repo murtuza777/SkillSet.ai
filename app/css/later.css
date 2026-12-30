@@ -1,0 +1,80 @@
+/* The endings: decide, tell, one month later. The client stands on the left, what you do lies on the right. */
+.end { --side: min(580px, 43vw); }
+.end-say { position: absolute; left: var(--edge); bottom: calc(var(--edge) * .85); width: 41vw; z-index: 4; display: grid; gap: 14px; }
+.end-side { position: absolute; right: var(--edge); bottom: calc(var(--edge) * .85); width: var(--side); z-index: 3; display: grid; gap: 16px; }
+.end-side.low { justify-items: stretch; }
+.end-top { position: absolute; top: calc(var(--edge) * .42); right: var(--edge); z-index: 8; display: flex; gap: 12px; }
+.end-row { display: flex; align-items: center; gap: 14px; } .end-row .slab { flex: 1; } .end-row .word { flex: none; } .end-row .slab:disabled { opacity: 1; } .end-row .slab:disabled .face { background: #24424e; color: var(--soft); }
+.tape { width: fit-content; max-width: 100%; background: var(--ink); color: var(--paper); font: 700 clamp(16px, 13px + .4vw, 19px)/1.25 var(--talk); padding: .5em 1.3em .55em .8em; clip-path: polygon(0 0, 100% 0, calc(100% - .5em) 100%, 0 100%); }
+
+.choices { display: grid; gap: clamp(9px, 1vw, 14px); } .choices li { position: relative; }
+.choices .slab[aria-pressed=true] .face { padding-right: 7.6em; }
+.stamp { position: absolute; right: 26px; top: 50%; margin-top: -1.1em; z-index: 2; font: 400 clamp(18px, 12px + 1vw, 27px)/1 var(--poster); color: var(--ink); background: var(--paper); padding: .5em .7em .55em; outline: 3px solid var(--ink); outline-offset: -8px; clip-path: polygon(2% 4%, 34% 0, 99% 3%, 100% 60%, 97% 98%, 48% 96%, 1% 100%, 0 40%); pointer-events: none; }
+.because { display: grid; gap: 10px; justify-items: start; } .because .speak { width: 100%; } .because .word { margin-top: 2px; }
+
+/* The letter and the lines you can put in it. */
+.tell .letter .sheet { padding: 24px 28px 20px; min-height: 176px; background: repeating-linear-gradient(#0000 0 27px, #cfe0dd 27px 28px) 0 14px / 100% 28px, var(--paper); line-height: 28px; font-size: clamp(16px, 14px + .25vw, 18px); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%); }
+.tell .letter { position: relative; } .tell .letter::after { content: ''; position: absolute; right: 0; bottom: 0; border: 13px solid; border-color: #d8c9a0 transparent transparent #d8c9a0; }
+.tell .letter ol { display: grid; } .tell .letter ol button { display: block; width: 100%; line-height: 28px; } .tell .letter ol button:is(:hover, :focus-visible) { text-decoration: line-through; text-decoration-thickness: 2px; outline: 0; background: #ffc83d66; box-shadow: none; }
+.tell .letter .gap { color: #5b6f76; } .tell .letter .from { font: 700 21px/28px var(--hand); text-align: right; padding-right: 22px; }
+.tell .letter textarea { display: block; width: 100%; line-height: 28px; resize: none; color: var(--ink); } .tell .letter textarea:focus-visible { outline: 0; box-shadow: none; } .tell .letter ::placeholder { color: #5b6f76; opacity: 1; }
+.lines { display: grid; gap: 7px; max-height: max(190px, 100dvh - 405px); padding: 3px 4px 3px 0; margin: -3px -4px -3px 0; overflow-x: hidden; }
+.pick { display: block; width: 100%; min-height: 44px; background: var(--ink); color: var(--paper); font: 700 clamp(16px, 14px + .2vw, 18px)/1.24 var(--talk); padding: .6em 1.6em .65em 1em; transition: background .16s, color .1s, translate .2s var(--out); outline: 0 !important; box-shadow: none !important; }
+.pick.a { clip-path: polygon(0 3px, calc(100% - 14px) 0, 100% calc(100% - 3px), 5px 100%); } .pick.b { clip-path: polygon(5px 0, 100% 3px, calc(100% - 11px) 100%, 0 calc(100% - 4px)); } .pick.c { clip-path: polygon(2px 2px, calc(100% - 7px) 0, 100% 100%, 9px calc(100% - 2px)); }
+.pick:is(:hover, :focus-visible):not(:disabled) { background: var(--sun); color: var(--ink); translate: -8px 0; } .pick:disabled { opacity: .5; }
+
+/* It folds, it flies, it sticks. */
+.plane { position: fixed; z-index: 20; pointer-events: none; filter: drop-shadow(0 16px 10px rgb(2 12 18 / .5)); }
+.plane .body { position: absolute; inset: 0; background: var(--paper); } .plane .flap { position: absolute; inset: 0; background: #e6d8b2; } .plane .flap.right { background: #cdbb8d; }
+.face-spot { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 3; } .face-spot:not([data-seen=yes]) { left: 30vw; top: 42dvh; }
+.stuck { position: absolute; left: -46px; top: -58px; width: 92px; height: 116px; background: repeating-linear-gradient(#0000 0 11px, #20353d 11px 13px) 12px 16px / 62px 78px no-repeat, var(--paper); clip-path: polygon(0 3%, 47% 0, 52% 4%, 100% 0, 97% 98%, 50% 100%, 3% 96%); }
+
+/* One month later. */
+.end-shout { position: absolute; left: var(--edge); top: 9dvh; z-index: 5; font-size: clamp(52px, 9.4vw, 148px); max-width: 9em; transform-origin: 20% 60%; }
+.later-on.open .end-say, .later-on.street .end-say { width: 46vw; }
+.bug-says .say { --who: var(--bug); } .bug-says .line { background: var(--bug); color: var(--ink); } .bug-says.twice { --bug: #ff5fa2; } .bug-says.last-one { --bug: #b9e82f; } .bug-says.wrong-day { --bug: #a78bff; }
+.cuttings { position: absolute; left: var(--edge); bottom: calc(var(--edge) * .85); width: min(560px, 43vw); z-index: 5; display: grid; gap: 12px; }
+.cutting { filter: drop-shadow(0 12px 9px rgb(2 12 18 / .5)); color: var(--ink); }
+.cutting p { display: flex; gap: 14px; align-items: flex-start; background: var(--paper); font: 700 clamp(18px, 14px + .5vw, 23px)/1.24 var(--talk); padding: 18px 26px 20px 20px; clip-path: polygon(0 4%, 12% 0, 31% 3%, 58% 0, 83% 3%, 100% 1%, 99% 97%, 72% 100%, 44% 97%, 20% 100%, 1% 97%); }
+.cutting .mark { margin-top: .18em; } .cutting .mine { flex: none; font: 400 .82em/1.5 var(--poster); background: var(--sun); padding: 0 .5em; }
+
+.roll { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--side) + var(--edge) + 34px); padding: 56px 34px 70px var(--edge); z-index: 4; }
+.print-out { animation: print-out 1.5s steps(14) both; display: grid; } @keyframes print-out { from { transform: translateY(100dvh); } }
+.tonight .sheet { padding: 34px 30px 40px; font-size: 18px; } .tonight h2 { font-size: clamp(25px, 17px + 1.2vw, 34px); line-height: 1.08; text-wrap: balance; }
+.tonight .shop { display: flex; justify-content: space-between; margin: 14px 0 6px; padding-bottom: 12px; border-bottom: 2px dashed #5b6f76; }
+.tonight .skills > li { border-bottom: 1px dashed #9fb0ac; } .tonight .skills > li > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; font: 700 19px/1 var(--type); } .tonight .skills > li > button:is(:hover, :focus-visible) { background: #ffc83d; outline: 0; box-shadow: none; }
+.tonight .dots { flex: 1; height: 5px; background: radial-gradient(circle, #5b6f76 1.3px, #0000 1.9px) 0 50% / 9px 5px repeat-x; } .tonight .marks { display: flex; gap: 8px; }
+.tonight .skills ul { padding: 2px 0 14px; display: grid; gap: 7px; } .tonight .skills ul li { display: flex; gap: 12px; line-height: 1.35; }
+.tonight .total { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 0 14px; font-weight: 700; } .tonight .total b { font: 400 clamp(38px, 26px + 1.6vw, 52px)/1 var(--poster); }
+.bars-code { display: block; height: 54px; margin-top: 20px; background: repeating-linear-gradient(90deg, #071d26 0 2px, #0000 2px 5px, #071d26 5px 9px, #0000 9px 11px, #071d26 11px 12px, #0000 12px 17px); }
+.roll .note.engineer { margin: -8px 18px 0 -14px; z-index: 1; } .engineer .sheet { padding: 22px 24px 30px; font-size: 20px; } .roll .worked { margin: 14px -6px 0 30px; } .worked .sheet { padding: 24px 24px 26px; } .worked p + p { margin-top: 12px; }
+.after { margin-top: 34px; }
+.next-up { position: absolute; right: var(--edge); bottom: calc(var(--edge) * .85); width: min(430px, 31vw); z-index: 5; }
+
+/* A drawn jar, where the real one can not be shown. */
+.jar-picture { position: absolute; left: 40vw; bottom: 21dvh; width: min(560px, 42vw); transform-origin: 50% 92%; }
+
+.poster .print { position: absolute; left: max(var(--edge), 11vw); top: 4.5dvh; filter: drop-shadow(0 26px 22px rgb(2 12 18 / .65)); } .poster .print img { display: block; height: 89dvh; width: auto; border: 10px solid var(--paper); }
+.poster .note .sheet { font-size: 21px; padding: 20px 22px 26px; } .poster .end-side { width: min(460px, 36vw); }
+.shelf .shout { position: absolute; left: var(--edge); top: 8dvh; font-size: clamp(56px, 10vw, 150px); } .shelf > .tape { position: absolute; left: var(--edge); top: calc(8dvh + clamp(64px, 11vw, 168px)); } .shelf .end-side { width: min(430px, 34vw); }
+
+/* Votes and notes at the end of the roll. */
+.ballot .sheet { padding: 26px 26px 34px; } .ballot ul { display: grid; } .ballot button.tick { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 46px; font: 700 18px/1.2 var(--type); } .ballot button.tick i { flex: none; width: 24px; height: 24px; border: 3px solid var(--ink); display: grid; place-items: center; overflow: visible; } .ballot button.tick:is(:hover, :focus-visible) { background: var(--sun); outline: 0; box-shadow: none; } .ballot button.tick .mark { border: 0; width: 30px; height: 28px; translate: 4px -5px; } .ballot button.tick:disabled { color: #5b6f76; } .ballot button.tick[aria-pressed=true] { color: var(--ink); }
+.ballot textarea { display: block; width: 100%; background: repeating-linear-gradient(#0000 0 27px, #9fb0ac 27px 28px); color: var(--ink); line-height: 28px; resize: none; margin-bottom: 14px; } .ballot textarea:focus-visible { outline: 0; box-shadow: 0 4px 0 var(--sun); } .ballot ::placeholder { color: #5b6f76; opacity: 1; }
+.ballot + .ballot { margin-top: 18px; } .ballot .slab { width: fit-content; }
+
+@media (max-width: 720px), (max-aspect-ratio: 1/1) {
+  .end { --side: calc(100vw - var(--edge) * 2); } .end-say, .later-on.open .end-say, .later-on.street .end-say { width: auto; right: var(--edge); bottom: auto; top: 41dvh; }
+  .end-side, .poster .end-side, .shelf .end-side { width: auto; left: var(--edge); bottom: calc(16px + env(safe-area-inset-bottom)); gap: 11px; } .choices .slab[aria-pressed=true] .face { padding-right: 6.6em; }
+  .tell .end-side { top: 37dvh; grid-template-rows: auto minmax(0, 1fr) auto; } .tell .end-say { top: 28dvh; } .tell .end-side.low { top: auto; }
+  .tell .letter .sheet { padding: 12px 16px 10px; line-height: 23px; min-height: 0; background: repeating-linear-gradient(#0000 0 22px, #cfe0dd 22px 23px) 0 12px / 100% 23px, var(--paper); font-size: 15.5px; } .tell .letter ol button, .tell .letter textarea { line-height: 23px; } .tell .letter ol button { min-height: 44px; } .tell .letter .from { font-size: 18px; line-height: 23px; } .lines { max-height: none; align-content: start; }
+  .face-spot:not([data-seen=yes]) { left: 50vw; top: 24dvh; } .stuck { scale: .8; }
+  .end-shout { top: 11dvh; left: 0; right: 0; text-align: center; font-size: 15vw; max-width: none; } .later-on.open .end-say { top: auto; bottom: 12dvh; }
+  .cuttings { width: auto; right: var(--edge); bottom: calc(86px + env(safe-area-inset-bottom)); gap: 8px; } .cutting p { padding: 13px 16px 14px 13px; font-size: 17px; gap: 10px; }
+  .roll { width: auto; left: 0; padding: 40dvh 12px 18px; bottom: calc(126px + env(safe-area-inset-bottom)); } .tonight .sheet { padding: 24px 18px 34px; font-size: 16px; } .roll .worked { margin-left: 12px; margin-right: 0; } .roll .note.engineer { margin: -6px 6px 0 0; } .engineer .sheet { font-size: 18px; }
+  .next-up { width: auto; right: var(--edge); bottom: calc(12px + env(safe-area-inset-bottom)); } .next-up .slabs { grid-template-columns: 1fr 1fr; gap: 8px; } .next-up .slab .face { font-size: 16px; padding: .75em 1em .8em .8em; } .next-up .slabs > :nth-child(3):last-child { grid-column: span 2; }
+  .jar-picture { left: 50%; margin-left: -130px; width: 260px; bottom: auto; top: 13dvh; }
+  .poster .print { left: 0; right: 0; top: 2dvh; display: grid; place-items: center; } .poster .print img { height: 47dvh; border-width: 6px; } .poster .note .sheet { font-size: 16px; padding: 12px 14px 20px; }
+  .shelf .shout { left: 0; right: 0; text-align: center; } .shelf > .tape { left: 0; right: 0; margin-inline: auto; top: 25dvh; }
+}
+@media (min-width: 721px) and (max-height: 760px) { .roll { padding-top: 40px; } .tell .letter .sheet { min-height: 140px; } .next-up .slab .face, .cutting p { font-size: 19px; } .next-up .slabs { gap: 8px; } }
