@@ -31,9 +31,13 @@ class Unpaid extends Error {}
 /** Takes the address in any form Azure shows it: the bare resource, or the full one from the "sample code" box. */
 export const chatUrl = (endpoint: string) => (endpoint.includes('/chat/completions') ? endpoint : `${new URL(endpoint).origin}/openai/v1/chat/completions`);
 
+/** Most answers take 1 to 4 seconds. Now and then one takes far longer, and then a second try is faster than waiting. */
+const patience = (job: Job<unknown>) => (job.maxTokens > 400 ? 7000 : 4000);
+
 /** One question to the Azure model, without the money rules. Only `ask` below and dev/try-model.ts use it. */
 export const complete = async <T>(env: Env, job: Job<T>) => {
-  const signal = AbortSignal.timeout(25_000);
+  const done = new AbortController();
+  const signal = AbortSignal.any([AbortSignal.timeout(20_000), done.signal]);
   const post = (options: object) => (env.AI_FETCH ?? fetch)(chatUrl(env.AI_ENDPOINT), {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'api-key': env.AI_API_KEY ?? '' },
@@ -47,18 +51,39 @@ export const complete = async <T>(env: Env, job: Job<T>) => {
     signal,
   });
   const options = JSON.parse(env.AI_OPTIONS || '{}') as object;
-  let response = await post(options);
-  // Every model knows other extra settings. One that it does not know must not stop the game.
-  if (response.status === 400 && Object.keys(options).length && !/content_filter/.test(await response.clone().text())) response = await post({});
-  if (!response.ok) {
-    const why = `Azure answered ${response.status}: ${(await response.text()).slice(0, 200)}`;
-    // A 400 can be a filtered question, and Azure may charge for reading it.
-    throw response.status === 400 ? new Error(why) : new Unpaid(why);
-  }
-  const { choices, usage } = (await response.json()) as Reply;
+  const once = async () => {
+    let response = await post(options);
+    // Every model knows other extra settings. One that it does not know must not stop the game.
+    if (response.status === 400 && Object.keys(options).length && !/content_filter/.test(await response.clone().text())) response = await post({});
+    if (!response.ok) {
+      const why = `Azure answered ${response.status}: ${(await response.text()).slice(0, 200)}`;
+      // A 400 can be a filtered question, and Azure may charge for reading it.
+      throw response.status === 400 ? new Error(why) : new Unpaid(why);
+    }
+    return (await response.json()) as Reply;
+  };
+  let tries = 0, open = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const { choices, usage } = await new Promise<Reply>((go, no) => {
+    let failed: unknown;
+    const start = () => {
+      tries += 1;
+      open += 1;
+      once().then(go, (error: unknown) => {
+        open -= 1;
+        // Of two that went wrong, the one that may cost money counts.
+        if (!failed || failed instanceof Unpaid) failed = error;
+        if (!open) no(failed);
+      });
+    };
+    start();
+    timer = setTimeout(start, patience(job));
+  }).finally(() => { clearTimeout(timer); done.abort(); });
   const text = choices?.[0]?.message?.content ?? '';
   return {
     text,
+    /** Two when the first one took too long. Azure may charge for both. */
+    tries,
     tokensIn: usage?.prompt_tokens ?? 0,
     tokensOut: usage?.completion_tokens ?? 0,
     read: () => {
@@ -118,8 +143,8 @@ export const ask = async <T>(env: Env, request: Request, job: Job<T>): Promise<R
   let note = '';
   try {
     const answer = await complete(env, job);
-    if (answer.tokensIn || answer.tokensOut) real = priceOf(env, answer.tokensIn, answer.tokensOut);
-    note = `${answer.tokensIn} in, ${answer.tokensOut} out`;
+    if (answer.tokensIn || answer.tokensOut) real = priceOf(env, answer.tokensIn, answer.tokensOut) * answer.tries;
+    note = `${answer.tokensIn} in, ${answer.tokensOut} out${answer.tries > 1 ? ', second try' : ''}`;
     return { live: true, value: answer.read(), note: `ai;dur=${Date.now() - from};desc="${note}"` };
   } catch (error) {
     if (error instanceof Unpaid) real = 0;

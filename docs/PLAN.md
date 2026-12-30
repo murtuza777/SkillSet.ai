@@ -146,12 +146,12 @@ These are estimates from our real prompts at $0.30 in and $1.20 out for a millio
 | | Result |
 |---|---|
 | Rules, all twelve puzzles, the ad, the guide, voices and sound, robot players, driving, the packed models | 219 automatic tests |
-| API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics, missing files | 21 automatic tests |
+| API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics, a slow AI, missing files | 22 automatic tests |
 | Full plays in a real browser, desktop and phone, all three levels, with and without a pretend AI | Work from start to end |
 | Hostile code in the locked box: page, storage, network, endless loops, endless memory, faked results | All blocked. Code that eats memory without end crashed the tab with the first, longer timer. With the shorter one it is stopped, but on a weak device it could still happen. A refresh brings the game back |
 | Every town job in a real browser: phone, small phone, desktop, keyboard only, reduced motion, without 3D, and lost on purpose | Work from start to end |
 | Keyboard only, refresh in the middle, broken save, nine screen widths | Work |
-| The real AI on the live site: talking, repairing, checking, ads, front page, new jobs | Works. Most questions take 1 to 4 seconds. A vague order often gets a wrong repair, a precise one mostly a right one, and that is the game |
+| The real AI on the live site: talking, repairing, checking, ads, front page, new jobs | Works. Most questions take 1 to 4 seconds. When the model is slow, the game asks a second time and takes the first answer. A vague order often gets a wrong repair, a precise one mostly a right one, and that is the game |
 | Sound: 1,342 recorded lines, one voice at a time, music without drop-outs in our measurements | Works. A speech recogniser understood nearly all lines. Nobody has listened to all of them yet |
 | A file that is missing for a moment, for example while a new version goes live, or no net for some seconds | The page tries again by itself, and never reloads a game that is in use |
 | Accessibility scan of the screens (WCAG AA) | No known problems |

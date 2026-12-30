@@ -144,6 +144,23 @@ describe('money', () => {
     expect((await call('/api/status', undefined, { AI_API_KEY: '' })).data).toEqual({ live: false, why: 'off' });
   });
 
+  it('asks a second time when the first answer takes too long, and counts both', async () => {
+    const never = (init?: RequestInit) => new Promise<Response>((_, no) => init!.signal!.addEventListener('abort', () => no(new Error('stopped'))));
+    const answer = () => azureReply('{"check":"none"}', { prompt_tokens: 300, completion_tokens: 30 });
+    const stopped = vi.fn();
+    const slowOnce = vi.fn<typeof fetch>(async (_url, init) => { if (slowOnce.mock.calls.length > 1) return answer(); init!.signal!.addEventListener('abort', stopped); return never(init); });
+    const quick = vi.fn<typeof fetch>(async () => answer());
+    const before = (await spent()).micros;
+    const prices = { AI_PRICE_IN: '1', AI_PRICE_OUT: '1' };
+    expect((await call('/api/check', { ...rosa, text: 'hello' }, { AI_FETCH: slowOnce, ...prices })).data).toEqual({ live: true, check: null });
+    expect(slowOnce).toHaveBeenCalledTimes(2);
+    expect(stopped).toHaveBeenCalledTimes(1);
+    const twice = (await spent()).micros - before;
+    await call('/api/check', { ...rosa, text: 'hello' }, { AI_FETCH: quick, ...prices });
+    expect(quick).toHaveBeenCalledTimes(1);
+    expect(twice).toBe(((await spent()).micros - before - twice) * 2);
+  }, 15_000);
+
   it('a broken AI never breaks the game', async () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const AI_FETCH of [async () => { throw new Error('down'); }, async () => azureReply('I would rather not'), async () => azureReply('{"nope":1}'), async () => azureReply('')]) {
