@@ -8,6 +8,7 @@ import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Level, Skin } from '@/game/types';
 import type { StopId } from '@/world/stage';
+import { STOPS } from '@/world/town-map';
 
 export interface Job {
   skin: Skin;
@@ -83,6 +84,18 @@ const KEY = 'skillset-1';
 /** Everybody sees a new guide once from the start, whatever they switched off or learned before. */
 export const guideFor = ({ guide }: Partial<Saved>): Partial<Saved> => (guide?.version === GUIDE ? {} : { taught: [], tips: true, guide: EMPTY.guide });
 
+const isDoor = (stop?: string) => Boolean(stop && Object.hasOwn(STOPS, stop));
+const wholeJob = (job?: Job | null) => (job?.skin?.id && job.play && job.cause ? (isDoor(job.stop) ? job : { ...job, stop: undefined }) : null);
+
+/** The town and the jobs change between versions. A game saved by an older one must never stop this one. */
+export const healed = (old: Partial<Saved>): Partial<Saved> => ({
+  ...old,
+  calls: Array.isArray(old.calls) ? old.calls.filter((call) => isDoor(call?.stop)) : [],
+  job: wholeJob(old.job),
+  parked: Object.fromEntries(Object.entries(old.parked ?? {}).flatMap(([id, job]) => { const whole = wholeJob(job); return whole ? [[id, whole]] : []; })),
+  trust: { ...EMPTY.trust, ...old.trust },
+});
+
 let state: Saved | null = null;
 const listeners = new Set<() => void>();
 
@@ -90,7 +103,7 @@ const load = (): Saved => {
   if (state) return state;
   try {
     const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>;
-    state = { ...EMPTY, ...old, ...guideFor(old) };
+    state = { ...EMPTY, ...healed(old), ...guideFor(old) };
   } catch {
     state = EMPTY;
   }
@@ -107,6 +120,9 @@ export const save = (change: Partial<Saved> | ((now: Saved) => Partial<Saved>)) 
   }
   listeners.forEach((tell) => tell());
 };
+
+/** Puts every open job down. What was earned stays. */
+export const leaveAll = () => save({ job: null, parked: {}, page: null, ad: null, calls: [] });
 
 const subscribe = (tell: () => void) => {
   listeners.add(tell);

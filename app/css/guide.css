@@ -100,12 +100,14 @@
   .ui .said-word { top: 104px; } .ui .transcript { top: 152px; } .ui .notebook { top: 104px; }
   .ui .clip.big, .ui .clip.big.wide, .ui .test .clip.big.wide { translate: 18px 106px; } .ui .clip.small { translate: calc(16px + var(--n) * 74px) 102px; } .ui .clip.big .sheet { max-height: calc(100dvh - 270px); }
   .ui .telling { top: 104px; } .ui .hunt:has(.clip.small) .telling { top: 182px; } .ui .fixed-sign.parked { top: 128px; } .ui .evidence { top: 104px; } .ui .handover .go .aside { top: 100px; }
+  /* The stamp waits until Quill has finished talking. */
+  .test:has(.talk .say) .fixed-sign.parked { opacity: 0; }
   .ui .night .call { top: 102px; } .torchlit pre { white-space: pre-wrap; } .ui .puzzle { top: 186px; } .ui .who-is { top: 106px; }
   .ui .hang { top: 98px; } .ui .rope { top: 96px; } .ui .proof { top: 98px; } .ui .notes .end-say { top: calc(110px + min(60vw, 42dvh)); } .ui .notes .end-side { top: calc(186px + min(60vw, 42dvh)); } .ui .notes .measured { top: 98px; } .ui .ad-wall { top: 96px; height: calc(52dvh - 96px); } .ui .notes-of-walt { top: 102px; }
   .ui .ad-meet .end-say, .ui .ad-brief .end-say { top: 106px; } .ui .ad-decide .lights { top: 102px; } .ui .ad-decide.at-board .end-say { top: calc(19dvh + 118px); }
 }
 @media (max-width: 720px) and (max-height: 700px) { .ui .puzzle { top: 138px; } }
-@media (max-width: 374px) { .game > .hud:has(.stops) { column-gap: 2px; } .game > .hud:has(.stops) .time { font-size: 18px; } .game > .hud:has(.stops) .word { font-size: 12px; padding-inline: .8em; } .stops p { font-size: 15px; } }
+@media (max-width: 374px) { .game > .hud:has(.stops) { column-gap: 2px; } .game > .hud:has(.stops) .time { font-size: 17px; } .game > .hud:has(.stops) .word { font-size: 12px; padding-inline: .5em; } .game > .hud:has(.stops) .right { gap: 1px; } .stops p { font-size: 15px; } }
 
 /* A heading that got the keyboard is only there to be read out. */
 :is(h1, h2):focus { box-shadow: none; }

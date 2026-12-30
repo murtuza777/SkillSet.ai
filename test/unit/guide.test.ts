@@ -6,7 +6,7 @@ import { freePlace } from '@/ui/guide/free-place';
 import { HELP, helpFor, ROUTES, stopAt } from '@/ui/guide/help-text';
 import { leads, LESSONS, lessonsAt, type Flow } from '@/ui/guide/lessons';
 import { LINES, type Words } from '@/ui/guide/lines';
-import { GUIDE, guideFor } from '@/ui/store';
+import { GUIDE, guideFor, healed, type Job } from '@/ui/store';
 
 const all = (Object.values(LINES) as Words[]).flatMap(({ say, hint }) => [say, hint]).filter((line) => line !== undefined);
 /** Every screen of the game where the guide can stand. */
@@ -120,5 +120,20 @@ describe('a place for the sentence', () => {
     const list = { x: 16, y: 300, w: 358, h: 260 };
     const first = freePlace(size, list, [{ ...list, weight: 5 }], screen);
     expect(freePlace(size, { ...list, y: 306 }, [{ ...list, y: 306, weight: 5 }], screen, first)).toEqual(first);
+  });
+});
+
+describe('a game that was saved by another version', () => {
+  const job = { skin: { id: 'rosa' }, cause: 'lost-answer', play: { scene: 'meet' }, started: 1 } as unknown as Job;
+  it('forgets calls from doors that are gone, and keeps the job', () => {
+    const calls = [{ id: 'a', stop: 'castle' }, { id: 'b', stop: 'rosa' }] as never;
+    const back = healed({ calls, job: { ...job, stop: 'castle' as never }, parked: { rosa: job, theo: null as never } });
+    expect(back.calls?.map(({ id }) => id)).toEqual(['b']);
+    expect(back.job).toMatchObject({ cause: 'lost-answer', stop: undefined });
+    expect(Object.keys(back.parked ?? {})).toEqual(['rosa']);
+  });
+  it('survives nothing at all and half a job', () => {
+    expect(healed({})).toMatchObject({ calls: [], job: null, parked: {}, trust: { code: 0, marketing: 0, business: 0 } });
+    expect(healed({ job: { cause: 'x' } as never, trust: { code: 4 } as never })).toMatchObject({ job: null, trust: { code: 4, marketing: 0, business: 0 } });
   });
 });
