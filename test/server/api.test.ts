@@ -44,6 +44,41 @@ describe('people and crew', () => {
   });
 });
 
+describe('ads for Walt', () => {
+  const brief = { reader: 'families', facts: ['film', 'time', 'price'], ask: 'friend', rule: 'free', text: '' };
+  type Line = { text: string; from: string; later?: string };
+
+  it('writes three ads and does not believe its own labels', async () => {
+    const { data } = await call('/api/ad', brief);
+    expect(data.live).toBe(true);
+    expect(data.ads.map(({ style }: { style: string }) => style)).toEqual(['loud', 'warm', 'short']);
+    for (const { lines } of data.ads as { lines: Line[] }[]) {
+      expect(lines.at(-1)!.from).toBe('you');
+      expect(lines.filter(({ from }) => from === 'extra').length).toBeGreaterThan(0);
+      for (const { from, later } of lines) if (from === 'extra') expect(later!.length).toBeGreaterThan(10);
+    }
+    // The model called these two "nice". A promise and a number that nobody gave are neither.
+    const all = (data.ads as { lines: Line[] }[]).flatMap(({ lines }) => lines);
+    expect(all.find(({ text }) => text.includes('popcorn'))!.from).toBe('extra');
+    expect(all.find(({ text }) => text.includes('4000'))!.from).toBe('extra');
+  });
+
+  it('writes one line again, and a thin note gets the next invention', async () => {
+    const line = { line: 'Free popcorn!', facts: ['film'], style: 'loud' };
+    expect((await call('/api/ad/line', { ...line, note: 'Only what Walt told me' })).data.line.from).toBe('taste');
+    expect((await call('/api/ad/line', { ...line, note: 'nicer please' })).data.line).toMatchObject({ from: 'extra', later: expect.any(String) });
+  });
+
+  it('hands over to the practice version when the answer says nothing true, and says no to strange briefs', async () => {
+    const empty = async () => azureReply(JSON.stringify({ ads: Array.from({ length: 3 }, () => ({ lines: ['Look up', 'Dream a little', 'Smile', 'Good night'].map((text) => ({ text, from: 'nice' })) })) }));
+    expect((await call('/api/ad', brief, { AI_FETCH: empty })).data).toEqual({ live: false, why: 'error' });
+    expect((await call('/api/ad', brief, { AI_API_KEY: '' })).data).toEqual({ live: false, why: 'off' });
+    expect((await call('/api/ad', { ...brief, facts: ['film', 'constructor'] })).status).toBe(400);
+    expect((await call('/api/ad', { ...brief, text: 'x'.repeat(300) })).status).toBe(400);
+    expect((await call('/api/ad/line', { line: '', note: 'x', facts: [], style: 'loud' })).status).toBe(400);
+  });
+});
+
 describe('AI-made missions', () => {
   it('makes one, keeps it, and gives the same one for the same wish without paying again', async () => {
     const first = await call('/api/missions', { wish: 'A badminton app' });
