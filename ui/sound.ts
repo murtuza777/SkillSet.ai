@@ -1,64 +1,86 @@
 'use client';
 
-import { live } from '@/world/live';
-
 import { savedNow } from './store';
 import { Band, type Mood } from './sound/band';
 import { openDesk, type Desk } from './sound/desk';
-import { LADDER, play, type Sound } from './sound/effects';
+import { LADDER, type Sound } from './sound/effects';
 import { Motor } from './sound/motor';
+import { Takes } from './sound/takes';
+// For babble at the end of this file, and gone together with it.
+import { live } from '@/world/live';
 import { Shot } from './sound/shot';
 import { lengthOf, loudAt, syllables, utter, voiceOf } from './sound/voice';
 
 export type { Sound } from './sound/effects';
 
 /**
- * The door to everything you hear. All of it is made on the spot, there is nothing to download.
+ * The door to everything you hear. The 3D world keeps a small computer busy, so sound has to be cheap and may never wait for
+ * the page: music is a file that repeats by itself, effects are recorded once and played back, only the motor is made live.
  * Browsers allow sound only after a first touch, so before that every call is simply quiet.
  */
-let set: { ctx: AudioContext; desk: Desk; band: Band; motor: Motor } | null = null;
+let set: { ctx: AudioContext; desk: Desk; band: Band; motor: Motor; takes: Takes; opened: number } | null = null;
 let mood: Mood = 'off';
 let on = true;
 let woken = 0;
-let busy = 0;
 let touched = false;
 const last = new Map<Sound, number>();
 
+/**
+ * How far ahead the sound card is fed, in seconds. The shortest way (0.01) breaks as soon as something else takes the processor
+ * for a moment, and the 3D world does that all the time. Nobody notices three times as much.
+ */
+const AHEAD = 0.03;
+
 const wanted = () => savedNow().sound && !document.hidden;
 
-/** Runs all the time after the first touch: writes the music, and notices that somebody switched the sound off. */
+const bring = async (file: string) => {
+  const answer = await fetch(`/sound/${file}`);
+  if (!answer.ok) throw new Error(`No music: ${answer.status}`);
+  return answer.arrayBuffer();
+};
+
+/** Runs all the time after the first touch: tells the band what to play, and notices that somebody switched the sound off. No sound waits for it. */
 const beat = () => {
   if (!set) return;
-  const { ctx, band } = set;
+  const { ctx, band, opened } = set;
   if (wanted() !== on) turn(wanted());
-  if (on && ctx.state === 'running') {
-    if (band.mood !== mood) band.want(mood);
-    band.tick();
-  }
+  if (!on || ctx.state !== 'running') return;
+  band.want(mood);
+  band.retry();
+  // These two come as a surprise, so they should not have to be fetched first.
+  if (performance.now() - opened > 6000) { band.soon('tense'); band.soon('dark'); }
 };
 
 const turn = (next: boolean) => {
   if (!set) return;
-  const { ctx, desk, motor } = set;
+  const { ctx, desk, motor, takes } = set;
   on = next;
-  desk.main.gain.cancelScheduledValues(0);
+  // One hand after the other on the same fader. Never cancel here: that may let the fader jump back, and a jump is a click.
   desk.main.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? 0.03 : 0.012);
   if (on) { woken = performance.now(); void ctx.resume(); return; }
   motor.set(null);
   // First quiet, then asleep: the other way round it clicks.
-  setTimeout(() => { if (!on) void ctx.suspend(); }, 90);
+  setTimeout(() => { if (on) return; takes.hush(); void ctx.suspend(); }, 90);
+};
+
+const openContext = () => {
+  const ctx = new AudioContext({ latencyHint: AHEAD });
+  if (ctx.sampleRate <= 50000) return ctx;
+  // Some sound cards run at 96 or 192 kHz. Everything would cost two or four times as much, and nobody hears it.
+  void ctx.close();
+  return new AudioContext({ latencyHint: AHEAD, sampleRate: 48000 });
 };
 
 const wake = () => {
   if (!wanted()) return;
   if (!set) {
     if (typeof AudioContext === 'undefined' || !(navigator.userActivation ? navigator.userActivation.isActive : touched)) return;
-    const ctx = new AudioContext({ latencyHint: 'interactive' });
-    const desk = openDesk(ctx);
-    set = { ctx, desk, band: new Band(desk), motor: new Motor(desk) };
+    const ctx = openContext(), desk = openDesk(ctx);
+    set = { ctx, desk, band: new Band(desk, bring), motor: new Motor(desk), takes: new Takes(desk), opened: performance.now() };
     on = true;
     woken = performance.now();
-    setInterval(beat, 100);
+    set.takes.prepare();
+    setInterval(beat, 200);
   }
   if (!on) turn(true);
   else if (set.ctx.state !== 'running') { woken = performance.now(); void set.ctx.resume(); }
@@ -97,13 +119,38 @@ export const sound = (name: Sound, hard?: number, side = 0) => {
   if (!here) return;
   // Ten cones fall at once: a few are enough to hear ten.
   const now = here.ctx.currentTime;
-  if (now - (last.get(name) ?? -1) < 0.028 || busy > 22) return;
+  if (now - (last.get(name) ?? -1) < 0.028) return;
   last.set(name, now);
-  busy++;
   const lamp = name === 'step' || (name === 'light' && hard !== undefined && hard < 5);
-  play(here.desk, lamp ? 'step' : name, { hard: lamp || name === 'light' ? 1 : hard, side, tune: lamp ? noteOf(hard) : 1, done: () => { busy--; } });
+  here.takes.play(lamp ? 'step' : name, { hard: lamp || name === 'light' ? 1 : hard ?? 1, side, tune: lamp ? noteOf(hard) : 1 });
 };
 
+/** The music under a scene. It changes where a bar ends, and waits for the first touch if there was none yet. */
+export const music = (next: Mood) => { mood = next; beat(); };
+
+/** The van's motor: how fast it goes, 0 to 1, or null when it is parked. Call it as often as you like. */
+export const engine = (speed: number | null) => {
+  const here = speed === null ? set : open();
+  here?.motor.set(speed);
+};
+
+/**
+ * For whoever speaks: the clock and the place to connect a recorded voice to, or null when nobody can hear it now.
+ * `duck` turns the music down for so many seconds. Call it again for the next line: it simply stays down longer.
+ */
+export const voiceDoor = (): { ctx: AudioContext; to: AudioNode; duck: (seconds: number) => void; unduck: () => void } | null => {
+  const here = open();
+  if (!here) return null;
+  const { ctx, desk: { voices, duck } } = here;
+  const up = (at: number) => {
+    // Only what is still to come is forgotten, so the fader goes on from where it is.
+    duck.cancelScheduledValues(ctx.currentTime + 0.001);
+    duck.setTargetAtTime(1, at, 0.35);
+  };
+  return { ctx, to: voices, duck: (seconds) => { up(ctx.currentTime + 0.02 + seconds); duck.setTargetAtTime(0.5, ctx.currentTime, 0.08); }, unduck: () => up(ctx.currentTime + 0.002) };
+};
+
+// From here to the end: the old made-up voice. It can go with its imports as soon as nothing calls it.
 let speaker = 0;
 /**
  * Talks in made-up syllables, with a voice for every person, a word every 88 ms like the words on the screen.
@@ -148,13 +195,4 @@ export const babble = (who: string, text: string): (() => void) => {
     else if (me === speaker) live.voice = loudAt(bits, seconds);
   }, 30);
   return stop;
-};
-
-/** The music under a scene. It changes where a bar ends, and waits for the first touch if there was none yet. */
-export const music = (next: Mood) => { mood = next; beat(); };
-
-/** The van's motor: how fast it goes, 0 to 1, or null when it is parked. Call it as often as you like. */
-export const engine = (speed: number | null) => {
-  const here = speed === null ? set : open();
-  here?.motor.set(speed);
 };

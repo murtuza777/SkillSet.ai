@@ -38,6 +38,8 @@ export class Shot {
   shape({ at = 0, peak, up = 0.002, hold = 0, down }: Shape, to: AudioNode = this.out) {
     const gain = this.ctx.createGain();
     const g = gain.gain, t = this.t + at;
+    // Silent before its first event too, or one loud sample can slip through.
+    g.value = 0;
     g.setValueAtTime(0, t);
     g.linearRampToValueAtTime(peak, t + up);
     if (hold) g.setValueAtTime(peak, t + up + hold);
@@ -51,6 +53,7 @@ export class Shot {
   strikes(times: number[], peak: number, down: number, to: AudioNode = this.out) {
     const gain = this.ctx.createGain();
     const g = gain.gain;
+    g.value = 0;
     g.setValueAtTime(0, this.t + times[0]);
     times.forEach((at, n) => {
       const next = times[n + 1] ?? at + down;

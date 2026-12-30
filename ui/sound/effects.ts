@@ -2,7 +2,7 @@ import type { Desk } from './desk';
 import { Shot } from './shot';
 import { utter, VOICES, type Bit, type Voice } from './voice';
 
-/** Every sound the game can make. Made on the spot, so there is nothing to download. */
+/** Every sound the game can make. Made in code, so there is nothing to download. */
 export type Sound =
   | 'tap' | 'back' | 'press' | 'lever' | 'swoosh' | 'slam' | 'paper' | 'stamp' | 'ring' | 'good' | 'bad' | 'alarm' | 'coin' | 'parcel' | 'fall' | 'knock'
   | 'dark' | 'light' | 'step' | 'giggle' | 'pop' | 'jar' | 'thump' | 'cheer' | 'boo' | 'hammer' | 'whirr' | 'bump' | 'cone' | 'splash' | 'horn' | 'hey' | 'strike' | 'arrive' | 'tick';
@@ -14,6 +14,14 @@ interface Recipe {
   wet: number;
   /** How much the pitch may differ from play to play. */
   drift?: number;
+  /** How many different recordings are made of it. One is enough when it has no dice in it. */
+  takes?: number;
+  /** Under this strength it is another sound: one lamp and not all of them, a small car and not the van. */
+  small?: number;
+  /** Too dear to be made live, and it may come a moment late: people need a moment too. */
+  late?: true;
+  /** Always made live: its note is different every time. */
+  alive?: true;
   make: (shot: Shot, hard: number) => void;
 }
 
@@ -72,7 +80,7 @@ const bit = (at: number, long: number, mouth: Bit['mouth'], note: number, more: 
 let tock = false;
 
 export const RECIPES: Record<Sound, Recipe> = {
-  tap: { level: 0.35, wet: 0.05, make: (s) => { wood(s, 0, 470, 0.5, 0.055); s.tone([[0, 940], [0.03, 700]], { peak: 0.16, up: 0.001, down: 0.035 }); } },
+  tap: { level: 0.35, wet: 0.05, takes: 2, make: (s) => { wood(s, 0, 470, 0.5, 0.055); s.tone([[0, 940], [0.03, 700]], { peak: 0.16, up: 0.001, down: 0.035 }); } },
   back: { level: 0.35, wet: 0.05, make: (s) => { wood(s, 0, 330, 0.42, 0.06); s.tone([[0, 520], [0.08, 270]], { peak: 0.28, up: 0.003, down: 0.09 }, { type: 'triangle' }); s.noise([[0, 2400], [0.09, 900]], { peak: 0.2, up: 0.012, down: 0.08 }, { q: 0.8 }); } },
 
   press: { level: 0.43, wet: 0.06, make: (s) => {
@@ -85,7 +93,7 @@ export const RECIPES: Record<Sound, Recipe> = {
     s.tone(410, { at: 0.092, peak: 0.16, up: 0.001, down: 0.03 });
   } },
 
-  lever: { level: 0.46, wet: 0.1, make: (s) => {
+  lever: { level: 0.46, wet: 0.1, takes: 2, make: (s) => {
     // A ratchet that speeds up, and then the arm hits the stop.
     let at = 0;
     for (let i = 0; i < 5; i++) {
@@ -100,7 +108,7 @@ export const RECIPES: Record<Sound, Recipe> = {
   } },
 
   // In step with the wipe: covers the picture at 0.35 s, opens it again after 0.8 s.
-  swoosh: { level: 0.65, wet: 0.16, drift: 0.05, make: (s) => {
+  swoosh: { level: 0.65, wet: 0.16, drift: 0, make: (s) => {
     const over = s.pan([[0, -0.85], [0.4, 0.25], [0.8, -0.25], [1.25, 0.9]]);
     s.noise([[0, 260], [0.3, 2500], [0.42, 800], [0.5, 500]], { peak: 0.62, up: 0.29, down: 0.24 }, { q: 1.1, pink: true, to: over });
     s.noise([[0, 900], [0.29, 6200], [0.42, 2600]], { peak: 0.2, up: 0.29, down: 0.15 }, { q: 0.8, to: over });
@@ -116,7 +124,7 @@ export const RECIPES: Record<Sound, Recipe> = {
     rustle(s, 0.05, 0.16, 0.12, 5);
   } },
 
-  paper: { level: 0.66, wet: 0.05, make: (s) => rustle(s, 0, s.between(0.2, 0.27), 0.6, 10) },
+  paper: { level: 0.66, wet: 0.05, takes: 3, make: (s) => rustle(s, 0, s.between(0.2, 0.27), 0.6, 10) },
 
   stamp: { level: 0.65, wet: 0.14, make: (s) => {
     thud(s, 0, 190, 68, 0.95, 0.2);
@@ -172,7 +180,7 @@ export const RECIPES: Record<Sound, Recipe> = {
     s.noise(2600, { peak: 0.16, up: 0.001, down: 0.03 }, { q: 1 });
   } },
 
-  coin: { level: 0.5, wet: 0.24, make: (s) => {
+  coin: { level: 0.5, wet: 0.24, takes: 2, make: (s) => {
     metal(s, 0, 2794, 0.1, 0.05);
     s.bell(2093, [[1, 0.36, 0.12], [2.76, 0.08, 0.07]]);
     // The second, higher one rings on, a little out of tune with itself, as glass does.
@@ -180,7 +188,7 @@ export const RECIPES: Record<Sound, Recipe> = {
     for (const [at, loud] of [[0.21, 0.13], [0.3, 0.075], [0.355, 0.045]]) s.bell(s.about(3140, 0.03), [[1, loud, 0.07], [2.2, loud * 0.4, 0.04]], at);
   } },
 
-  parcel: { level: 0.53, wet: 0.09, make: (s) => {
+  parcel: { level: 0.53, wet: 0.09, takes: 2, make: (s) => {
     const box = (at: number, loud: number) => {
       s.tone([[0, 205], [0.03, 118]], { at, peak: loud, up: 0.002, down: 0.13 });
       s.noise(420, { at, peak: loud * 1.2, up: 0.002, down: 0.075 }, { q: 1.6, pink: true });
@@ -202,10 +210,10 @@ export const RECIPES: Record<Sound, Recipe> = {
   } },
 
 // Knuckles, or something wooden that lands and bounces once.
-  knock: { level: 0.5, wet: 0.2, make: (s) => { for (const [at, loud] of [[0, 0.8], [s.about(0.105, 0.12), 0.3], [0.165, 0.12]]) { wood(s, at, s.about(252, 0.03), loud, 0.085); s.tone(126, { at, peak: loud * 0.5, up: 0.002, down: 0.09 }); } } },
+  knock: { level: 0.5, wet: 0.2, takes: 2, make: (s) => { for (const [at, loud] of [[0, 0.8], [s.about(0.105, 0.12), 0.3], [0.165, 0.12]]) { wood(s, at, s.about(252, 0.03), loud, 0.085); s.tone(126, { at, peak: loud * 0.5, up: 0.002, down: 0.09 }); } } },
 
   // The power goes: a relay falls, everything that turned runs out, the glass cools.
-  dark: { level: 0.56, wet: 0.26, drift: 0.01, make: (s, hard) => {
+  dark: { level: 0.56, wet: 0.26, small: 0.8, drift: 0.01, make: (s, hard) => {
     if (hard < 0.8) {
       // Only one lamp.
       metal(s, 0, 420, 0.4, 0.09);
@@ -234,10 +242,10 @@ export const RECIPES: Record<Sound, Recipe> = {
   } },
 
   // Which note it is, is decided at the door: every right step is one higher.
-  step: { level: 0.54, wet: 0.3, drift: 0, make: (s) => { chime(s, F4, 0, 0.6, s.about(0.75, 0.1)); wood(s, 0, 520, 0.12, 0.03); s.noise([[0, 3000], [0.03, 7000]], { at: 0.004, peak: 0.07, up: 0.002, down: 0.04 }, { q: 2 }); } },
+  step: { level: 0.54, wet: 0.3, alive: true, drift: 0, make: (s) => { chime(s, F4, 0, 0.6, s.about(0.75, 0.1)); wood(s, 0, 520, 0.12, 0.03); s.noise([[0, 3000], [0.03, 7000]], { at: 0.004, peak: 0.07, up: 0.002, down: 0.04 }, { q: 2 }); } },
 
   // Hi-hi-hi, from very small teeth.
-  giggle: { level: 1.12, wet: 0.16, make: (s) => {
+  giggle: { level: 1.12, wet: 0.16, takes: 3, make: (s) => {
     const small: Voice = { pitch: s.about(560, 0.07), size: 1.62, lively: 1, breath: 0.8, flow: 1, loud: 1 };
     const many = 5 + Math.floor(s.desk.rand() * 2);
     const top = s.between(1, 4);
@@ -265,7 +273,7 @@ export const RECIPES: Record<Sound, Recipe> = {
 
   thump: { level: 0.64, wet: 0.07, make: (s) => { s.tone([[0, 150], [0.05, 74], [0.2, 60]], { peak: 0.9, up: 0.004, down: 0.19 }); s.tone([[0, 300], [0.05, 150]], { peak: 0.24, up: 0.003, down: 0.09 }, { type: 'triangle' }); s.noise([[0, 700], [0.06, 240]], { peak: 0.85, up: 0.003, down: 0.08 }, { type: 'lowpass', pink: true }); } },
 
-  cheer: { level: 0.64, wet: 0.28, make: (s) => {
+  cheer: { level: 0.64, wet: 0.28, takes: 2, late: true, make: (s) => {
     crowd(s, (n) => {
       const late = s.between(0, 0.14), up = s.between(4, 9);
       return n % 3 === 2
@@ -276,11 +284,11 @@ export const RECIPES: Record<Sound, Recipe> = {
     s.tone([[0, 1500], [0.12, 2500], [0.2, 2350], [0.34, 1800], [0.5, 2700]], { at: s.between(0.3, 0.5), peak: 0.05, up: 0.02, hold: 0.36, down: 0.14 });
   } },
 
-  boo: { level: 0.77, wet: 0.26, make: (s) => {
+  boo: { level: 0.77, wet: 0.26, takes: 2, late: true, make: (s) => {
     crowd(s, () => { const late = s.between(0, 0.16), high = s.between(-2, 2.5); return [bit(late, 0.42, 'u', high + 1, { start: 'pop', air: 700, to: 'u' }), bit(late + 0.42, s.between(0.4, 0.62), 'u', high - 3.5, { to: 'o' })]; }, 8, 1.4, [380, 780, 1500], 0.26);
   } },
 
-  hammer: { level: 0.46, wet: 0.13, make: (s) => { metal(s, 0, s.about(1130, 0.06), 0.42, 0.2); s.tone([[0, 330], [0.02, 205]], { peak: 0.6, up: 0.001, down: 0.07 }); metal(s, s.about(0.105, 0.1), 1320, 0.1, 0.09); } },
+  hammer: { level: 0.46, wet: 0.13, takes: 2, make: (s) => { metal(s, 0, s.about(1130, 0.06), 0.42, 0.2); s.tone([[0, 330], [0.02, 205]], { peak: 0.6, up: 0.001, down: 0.07 }); metal(s, s.about(0.105, 0.1), 1320, 0.1, 0.09); } },
 
   // A small motor turns an arm and stops where it should.
   whirr: { level: 0.42, wet: 0.08, drift: 0.06, make: (s) => {
@@ -292,7 +300,7 @@ export const RECIPES: Record<Sound, Recipe> = {
   } },
 
   // Tin, rubber, and a spring that thinks about it.
-  bump: { level: 0.64, wet: 0.14, make: (s, hard) => {
+  bump: { level: 0.64, wet: 0.14, takes: 2, make: (s, hard) => {
     thud(s, 0, 200, 72, 0.85, 0.2);
     metal(s, 0.002, s.about(208, 0.08), 0.32, 0.22);
     s.noise([[0, 2600], [0.08, 900]], { peak: 0.36, up: 0.001, down: 0.08 }, { q: 0.7 });
@@ -301,14 +309,14 @@ export const RECIPES: Record<Sound, Recipe> = {
   } },
 
   // Hollow plastic, tumbling.
-  cone: { level: 0.46, wet: 0.12, drift: 0.09, make: (s) => {
+  cone: { level: 0.46, wet: 0.12, takes: 3, drift: 0.09, make: (s) => {
     const tok = (at: number, high: number, loud: number) => { s.tone([[0, high * 1.25], [0.018, high]], { at, peak: loud, up: 0.0012, down: 0.075 }); s.noise(high * 1.9, { at, peak: loud * 0.9, up: 0.001, down: 0.035 }, { q: 5 }); };
     tok(0, 455, 0.75);
     let at = s.between(0.1, 0.15), loud = 0.36;
     for (let i = 0; i < 3; i++) { tok(at, s.between(360, 640), loud); at += s.between(0.05, 0.1); loud *= 0.62; }
   } },
 
-  splash: { level: 0.65, wet: 0.2, make: (s) => {
+  splash: { level: 0.65, wet: 0.2, takes: 2, make: (s) => {
     s.noise([[0, 5200], [0.12, 2600], [0.75, 480]], { peak: 0.75, up: 0.012, down: 0.75 }, { type: 'lowpass', q: 0.8 });
     s.noise([[0, 7000], [0.4, 3400]], { at: 0.05, peak: 0.2, up: 0.03, down: 0.42 }, { q: 0.6 });
     s.tone([[0, 210], [0.07, 78], [0.2, 128], [0.34, 70]], { peak: 0.7, up: 0.004, down: 0.33 });
@@ -316,7 +324,7 @@ export const RECIPES: Record<Sound, Recipe> = {
   } },
 
   // Two reeds that are not quite friends: me-meeep. Smaller cars answer with a shorter, higher one.
-  horn: { level: 0.43, wet: 0.24, drift: 0.012, make: (s, hard) => {
+  horn: { level: 0.43, wet: 0.24, small: 0.7, drift: 0.012, make: (s, hard) => {
     const bell = s.filter('peaking', 1250, 1.1);
     bell.gain.value = 9;
     const tin = s.filter('lowpass', 3000, 0.5, bell);
@@ -328,14 +336,14 @@ export const RECIPES: Record<Sound, Recipe> = {
     }
   } },
 
-  hey: { level: 1.44, wet: 0.2, make: (s) => {
+  hey: { level: 1.44, wet: 0.2, takes: 4, make: (s) => {
     const names = ['walt', 'rosa', 'omar', 'june', 'kofi', 'mina'];
     const voice = VOICES[names[Math.floor(s.desk.rand() * names.length)]];
     utter(s, { ...voice, breath: 0.6, flow: 1 }, [bit(0, 0.13, 'e', 7, { start: 'hiss', loud: 1.15 }), bit(0.13, 0.15, 'e', 4.5, { to: 'i', loud: 1.05 })]);
   } },
 
   // All of them down. The town is proud of you.
-  strike: { level: 0.71, wet: 0.24, drift: 0.01, make: (s) => {
+  strike: { level: 0.71, wet: 0.24, takes: 2, drift: 0.01, make: (s) => {
     thud(s, 0, 190, 70, 0.6, 0.2);
     for (let i = 0; i < 13; i++) { const at = i ** 0.8 * 0.034 + s.between(0, 0.02), high = s.between(420, 1250); s.tone([[0, high * 1.2], [0.015, high]], { at, peak: s.between(0.16, 0.34) * (1 - i / 18), up: 0.001, down: s.between(0.05, 0.1) }); s.noise(high * 2.3, { at, peak: 0.24 * (1 - i / 18), up: 0.0008, down: 0.022 }, { q: 3 }); }
     const brass = s.filter('lowpass', [[0, 900], [0.42, 1000], [0.5, 2700], [0.95, 2900], [1.5, 900]], 1.1);
@@ -352,24 +360,34 @@ export const RECIPES: Record<Sound, Recipe> = {
     chime(s, F5, 0.52, 0.4, 0.95);
   } },
 
-  tick: { level: 0.41, wet: 0.08, make: (s) => { tock = !tock; const high = tock ? 1 : 0.76; s.noise(2700 * high, { peak: 0.6, up: 0.0006, down: 0.011 }, { q: 2.2 }); s.tone(1380 * high, { peak: 0.26, up: 0.0008, down: 0.022 }); s.tone(430 * high, { peak: 0.2, up: 0.001, down: 0.026 }); } },
+  tick: { level: 0.41, wet: 0.08, takes: 2, make: (s) => { tock = !tock; const high = tock ? 1 : 0.76; s.noise(2700 * high, { peak: 0.6, up: 0.0006, down: 0.011 }, { q: 2.2 }); s.tone(1380 * high, { peak: 0.26, up: 0.0008, down: 0.022 }); s.tone(430 * high, { peak: 0.2, up: 0.001, down: 0.026 }); } },
 };
 
-/** Plays one. `hard` is about 0 to 3: harder is louder and a little lower. `side` is -1 (left) to 1 (right). */
-export const play = (desk: Desk, name: Sound, { hard = 1, side = 0, tune = 1, at = desk.ctx.currentTime + 0.004, done }: { hard?: number; side?: number; tune?: number; at?: number; done?: () => void } = {}) => {
-  const { level, wet, drift = 0.035, make } = RECIPES[name];
-  const { ctx, rand } = desk;
+/** How a sound is played: `hard` is about 0 to 3, harder is louder and a little lower. `side` is -1 (left) to 1 (right). */
+export interface Hit { hard: number; side: number; tune: number }
+
+/** How loud and how high it is this time. Never twice the same. */
+export const loudOf = (name: Sound, { hard, tune }: Hit, rand: () => number) => {
+  const { level, drift = 0.035 } = RECIPES[name];
   const strong = Math.min(3, Math.max(0, hard));
+  return { strong, loud: level * (0.5 + 0.5 * strong ** 0.62) * (0.92 + rand() * 0.12), tune: tune * (1 + (rand() * 2 - 1) * drift) * (1 - (strong - 1) * (drift ? 0.035 : 0)) };
+};
+
+/** Makes a sound out of nothing, right now. `bare` is for a recording: the same every time, and in the middle. */
+export const perform = (desk: Desk, name: Sound, { at = desk.ctx.currentTime + 0.004, bare = false, ...hit }: Hit & { at?: number; bare?: boolean }) => {
+  const { wet, make } = RECIPES[name];
+  const { ctx, rand } = desk;
+  const { strong, loud, tune } = loudOf(name, hit, rand);
   const out = ctx.createGain();
-  out.gain.value = level * (0.5 + 0.5 * strong ** 0.62) * (0.92 + rand() * 0.12);
+  out.gain.value = bare ? 1 : loud;
   const pan = ctx.createStereoPanner();
-  pan.pan.value = Math.min(1, Math.max(-1, side + (rand() - 0.5) * 0.08));
+  pan.pan.value = bare ? 0 : Math.min(1, Math.max(-1, hit.side + (rand() - 0.5) * 0.08));
   const send = ctx.createGain();
   send.gain.value = wet;
   out.connect(pan).connect(desk.effects);
   pan.connect(send).connect(desk.room);
-  const shot = new Shot(desk, out, at, tune * (1 + (rand() * 2 - 1) * drift) * (1 - (strong - 1) * (drift ? 0.035 : 0)));
+  const shot = new Shot(desk, out, at, bare ? 1 : tune);
   make(shot, strong);
-  shot.done(() => { out.disconnect(); pan.disconnect(); send.disconnect(); done?.(); });
+  shot.done(() => { out.disconnect(); pan.disconnect(); send.disconnect(); });
   return shot.long;
 };

@@ -10,18 +10,20 @@ export interface Desk {
   /** Turns the music down a little while somebody talks. */
   duck: AudioParam;
   motor: GainNode;
-  /** Whatever goes in here comes back as a small room. */
+  /** Whatever goes in here comes back as a small room. It is the dearest thing on the desk, so most sounds bring their own (takes.ts). */
   room: GainNode;
   /** The big switch at the end. Starts open. */
   main: GainNode;
   white: AudioBuffer;
   pink: AudioBuffer;
+  /** What the room answers to one clap. */
+  walls: AudioBuffer;
   rand: () => number;
 }
 
 const LONG = 2.7;
 
-const makeNoise = (ctx: BaseAudioContext, rand: () => number, pink: boolean) => {
+export const makeNoise = (ctx: BaseAudioContext, rand: () => number, pink: boolean) => {
   const size = Math.round(ctx.sampleRate * LONG), seam = Math.round(ctx.sampleRate * 0.05);
   const data = new Float32Array(size + seam);
   let [a, b, c] = [0, 0, 0];
@@ -42,7 +44,7 @@ const makeNoise = (ctx: BaseAudioContext, rand: () => number, pink: boolean) => 
 };
 
 /** A small warm room made of noise: a few early walls, then a tail that gets darker while it dies. */
-const makeRoom = (ctx: BaseAudioContext, rand: () => number, seconds = 1.25) => {
+export const makeRoom = (ctx: BaseAudioContext, rand: () => number, seconds = 1.25) => {
   const rate = ctx.sampleRate;
   const buffer = ctx.createBuffer(2, Math.round(rate * seconds), rate);
   for (let side = 0; side < 2; side++) {
@@ -72,8 +74,33 @@ const makeCeiling = () => {
   return curve;
 };
 
+const bus = (ctx: BaseAudioContext, loud: number, to: AudioNode) => { const gain = ctx.createGain(); gain.gain.value = loud; gain.connect(to); return gain; };
+
+export const openRoom = (ctx: BaseAudioContext, walls: AudioBuffer, to: AudioNode) => {
+  const echo = ctx.createConvolver();
+  echo.buffer = walls;
+  const room = ctx.createGain();
+  // Low notes in a room only make mud.
+  const cut = ctx.createBiquadFilter();
+  cut.type = 'highpass';
+  cut.frequency.value = 220;
+  room.connect(cut).connect(echo).connect(bus(ctx, 0.9, to));
+  return room;
+};
+
+/** The band goes through a slow, soft hand on the fader, so its first beat never jumps out. Only the recordings need it. */
+export const openGlue = (ctx: BaseAudioContext, to: AudioNode) => {
+  const glue = ctx.createDynamicsCompressor();
+  glue.threshold.value = -24;
+  glue.knee.value = 12;
+  glue.ratio.value = 3.5;
+  glue.attack.value = 0.006;
+  glue.release.value = 0.2;
+  glue.connect(bus(ctx, 0.5, to));
+  return glue;
+};
+
 export const openDesk = (ctx: BaseAudioContext, rand: () => number = Math.random): Desk => {
-  const bus = (loud: number, to: AudioNode) => { const gain = ctx.createGain(); gain.gain.value = loud; gain.connect(to); return gain; };
   const main = ctx.createGain();
   const limit = ctx.createDynamicsCompressor();
   limit.threshold.value = -7;
@@ -84,11 +111,11 @@ export const openDesk = (ctx: BaseAudioContext, rand: () => number = Math.random
   const ceiling = ctx.createWaveShaper();
   ceiling.curve = makeCeiling();
   // The browser's limiter makes everything louder by itself. This takes that back.
-  const back = bus(0.7, ceiling);
+  const back = bus(ctx, 0.7, ceiling);
   main.connect(limit).connect(back);
   ceiling.connect(ctx.destination);
   // It also needs a moment to wake up, and swallows the very first sound. So that one goes around it.
-  const around = bus(1, ceiling), t = ctx.currentTime;
+  const around = bus(ctx, 1, ceiling), t = ctx.currentTime;
   main.connect(around);
   around.gain.setValueAtTime(1, t + 0.3);
   around.gain.linearRampToValueAtTime(0, t + 0.45);
@@ -96,24 +123,7 @@ export const openDesk = (ctx: BaseAudioContext, rand: () => number = Math.random
   back.gain.setValueAtTime(0, t + 0.3);
   back.gain.linearRampToValueAtTime(0.7, t + 0.45);
 
-  const echo = ctx.createConvolver();
-  echo.buffer = makeRoom(ctx, rand);
-  const room = ctx.createGain();
-  // Low notes in a room only make mud.
-  const cut = ctx.createBiquadFilter();
-  cut.type = 'highpass';
-  cut.frequency.value = 220;
-  room.connect(cut).connect(echo).connect(bus(0.9, main));
-
-  // The band goes through a slow, soft hand on the fader first, so its first beat never jumps out.
-  const duck = bus(1, main);
-  const glue = ctx.createDynamicsCompressor();
-  glue.threshold.value = -24;
-  glue.knee.value = 12;
-  glue.ratio.value = 3.5;
-  glue.attack.value = 0.006;
-  glue.release.value = 0.2;
-  glue.connect(bus(0.5, duck));
-
-  return { ctx, main, room, effects: bus(1, main), voices: bus(1, main), music: bus(1, glue), duck: duck.gain, motor: bus(1, main), white: makeNoise(ctx, rand, false), pink: makeNoise(ctx, rand, true), rand };
+  const walls = makeRoom(ctx, rand);
+  const music = bus(ctx, 1, main);
+  return { ctx, main, room: openRoom(ctx, walls, main), effects: bus(ctx, 1, main), voices: bus(ctx, 1, main), music, duck: music.gain, motor: bus(ctx, 1, main), white: makeNoise(ctx, rand, false), pink: makeNoise(ctx, rand, true), walls, rand };
 };

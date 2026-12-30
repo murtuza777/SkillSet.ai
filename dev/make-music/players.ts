@@ -1,4 +1,14 @@
-import type { Desk } from './desk';
+/** Where the band plays: its microphones, the room around it, and the noise that brushes and breath are made of. */
+export interface Hall {
+  ctx: BaseAudioContext;
+  music: AudioNode;
+  room: AudioNode;
+  white: AudioBuffer;
+  pink: AudioBuffer;
+  rand: () => number;
+  /** How long the piece is in seconds, before it starts again. */
+  long: number;
+}
 
 /** One beat at 84 beats a minute. */
 export const BEAT = 60 / 84;
@@ -6,31 +16,21 @@ export const BAR = BEAT * 4;
 const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 /**
- * One mood of the band: its own faders, so it can fade away while the next one starts.
- * All players play into it. Everything is planned a little ahead, `t` is the clock of the sound card.
+ * The band. All players play into it, `t` is the clock of the context.
  */
 export class Stand {
-  readonly fader: GainNode;
   private readonly dry: GainNode;
   private readonly keys: BiquadFilterNode;
   private readonly sway: GainNode;
-  private readonly always: AudioScheduledSourceNode[] = [];
 
-  constructor(readonly desk: Desk, readonly t: number, loud: number, wet: number) {
+  constructor(readonly desk: Hall, readonly t: number, loud: number, wet: number) {
     const { ctx } = desk;
-    this.fader = ctx.createGain();
-    this.fader.connect(desk.music);
     this.dry = ctx.createGain();
     this.dry.gain.value = loud;
-    this.dry.connect(this.fader);
+    this.dry.connect(desk.music);
     const send = ctx.createGain();
     send.gain.value = wet;
-    this.dry.connect(send);
-    // The room hangs on the fader too, or a mood would live on in its echo.
-    const gate = ctx.createGain();
-    send.connect(gate).connect(desk.room);
-    this.gates = [this.fader.gain, gate.gain];
-    this.ends = [this.fader, gate];
+    this.dry.connect(send).connect(desk.room);
 
     // The electric piano: soft on top, and slowly from ear to ear, like the old ones.
     this.keys = ctx.createBiquadFilter();
@@ -47,38 +47,24 @@ export class Stand {
     this.slow(5.1, 1.2, this.sway);
   }
 
-  private readonly gates: AudioParam[];
-  private readonly ends: AudioNode[];
   get rand() { return this.desk.rand; }
+
+  /** Moves a speed a tiny bit, so that whole turns fit into the piece. Then its end meets its start, and nobody hears where. */
+  private fit(speed: number) { return Math.max(1, Math.round(speed * this.desk.long)) / this.desk.long; }
 
   private slow(speed: number, deep: number, to: AudioParam | AudioNode) {
     const wave = this.desk.ctx.createOscillator();
-    wave.frequency.value = speed;
+    wave.frequency.value = this.fit(speed);
     const gain = this.desk.ctx.createGain();
     gain.gain.value = deep;
     wave.connect(gain);
     if (to instanceof AudioParam) gain.connect(to); else gain.connect(to);
     wave.start(this.t);
-    this.always.push(wave);
-  }
-
-  /** Fades to `value` from a moment on. Asking again forgets what was asked before. */
-  fade(value: number, at: number, seconds: number) {
-    for (const gate of this.gates) {
-      gate.cancelScheduledValues(0);
-      gate.setTargetAtTime(value, at, Math.max(0.005, seconds / 4));
-    }
-  }
-
-  from(value: number) { for (const gate of this.gates) gate.value = value; }
-
-  end() {
-    for (const wave of this.always) wave.stop();
-    for (const node of this.ends) node.disconnect();
   }
 
   private env(t: number, peak: number, up: number, hold: number, down: number, to: AudioNode) {
     const gain = this.desk.ctx.createGain(), g = gain.gain;
+    g.value = 0;
     g.setValueAtTime(0, t);
     g.linearRampToValueAtTime(peak, t + up);
     if (hold) g.setValueAtTime(peak, t + up + hold);
@@ -126,6 +112,7 @@ export class Stand {
     // A held note dies by itself, a short one is stopped by the felt.
     const ring = Math.min(long, 3.2 - (note - 50) * 0.02);
     const gain = ctx.createGain(), g = gain.gain;
+    g.value = 0;
     g.setValueAtTime(0, t);
     g.linearRampToValueAtTime(loud, t + 0.006);
     g.exponentialRampToValueAtTime(loud * 0.42, t + 0.34);
@@ -268,6 +255,7 @@ export class Stand {
   shiver(t: number, notes: number[], loud: number, long: number) {
     const { ctx } = this.desk;
     const gain = ctx.createGain(), g = gain.gain;
+    g.value = 0;
     g.setValueAtTime(0, t);
     g.linearRampToValueAtTime(loud, t + long * 0.75);
     g.linearRampToValueAtTime(0, t + long);
@@ -299,6 +287,7 @@ export class Stand {
   cricket(t: number, freq: number, loud: number, side: number, times = 3) {
     const to = this.at(side);
     const gain = this.desk.ctx.createGain(), g = gain.gain;
+    g.value = 0;
     g.setValueAtTime(0, t);
     for (let n = 0; n < times; n++) {
       const at = t + n * 0.037;
@@ -314,14 +303,14 @@ export class Stand {
     this.osc('sine', freq * 1.98, t, end, thin);
   }
 
-  /** The sea behind the houses. It plays until the mood ends. */
+  /** The sea behind the houses. It never stops. */
   sea(loud: number) {
     const { ctx, pink } = this.desk;
     for (const [side, speed, freq] of [[-0.6, 0.083, 520], [0.6, 0.061, 760]]) {
       const source = ctx.createBufferSource();
       source.buffer = pink;
       source.loop = true;
-      source.playbackRate.value = side < 0 ? 0.8 : 0.93;
+      source.playbackRate.value = this.fit((side < 0 ? 0.8 : 0.93) / pink.duration) * pink.duration;
       const soft = ctx.createBiquadFilter();
       soft.type = 'lowpass';
       soft.frequency.value = freq;
@@ -332,7 +321,6 @@ export class Stand {
       this.slow(speed, loud * 0.62, swell.gain);
       this.slow(speed, freq * 0.4, soft.frequency);
       source.start(this.t, this.rand() * 2);
-      this.always.push(source);
     }
   }
 
@@ -345,16 +333,16 @@ export class Stand {
     all.connect(this.dry);
     for (const [freq, part] of [[55, 0.8], [55.35, 0.5], [82.6, 0.34], [110.2, 0.7], [110.6, 0.5], [165.4, 0.34], [220.7, 0.36], [331, 0.16], [441.5, 0.07]]) {
       const wave = ctx.createOscillator();
-      wave.frequency.value = freq;
+      wave.frequency.value = this.fit(freq);
       const gain = ctx.createGain();
       gain.gain.value = part;
       wave.connect(gain).connect(all);
       wave.start(this.t);
-      this.always.push(wave);
     }
     const air = ctx.createBufferSource();
     air.buffer = this.desk.pink;
     air.loop = true;
+    air.playbackRate.value = this.fit(1 / this.desk.pink.duration) * this.desk.pink.duration;
     const soft = ctx.createBiquadFilter();
     soft.type = 'bandpass';
     soft.frequency.value = 240;
@@ -363,6 +351,5 @@ export class Stand {
     quiet.gain.value = 0.5;
     air.connect(soft).connect(quiet).connect(all);
     air.start(this.t);
-    this.always.push(air);
   }
 }

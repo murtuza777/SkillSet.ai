@@ -111,7 +111,7 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuza
 | `ui/`, `app/` | Everything made of words: talk, choices, papers, sound, styles |
 | `server/` | The API: Azure model, prompts, limits, results |
 | `d1/migrations/` | The database |
-| `dev/` | The pretend AI, the model test, the live-site test, and `pack-models.mjs`, which packs the 3D models |
+| `dev/` | The pretend AI, the model test, the live-site test, `pack-models.mjs`, which packs the 3D models, and `make-music.mjs`, which plays the music once and saves it for the game |
 | `test/` | Tests, with robot players |
 | `public/models/` | The packed 3D models, about 1 MB together |
 | `public/world/` | Photos of the 3D world, for people whose browser has no 3D |
