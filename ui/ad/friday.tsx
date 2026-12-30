@@ -51,7 +51,7 @@ export const Decide = ({ run }: { run: AdRun }) => {
   return (
     <div className={`scene end press ad-decide at-${step}`}>
       <Heading key={step} className="sr">{step === 'board' ? 'Write the big board over the door' : 'The heating is broken. Do you say it in the ad?'}</Heading>
-      <Talk key={step} className="end-say" lines={lines} onEnd={() => { setHeard(true); if (step === 'told') setTimeout(() => setStep('board'), 1300); }} />
+      <Talk key={step} className="end-say" lines={lines} onEnd={() => setHeard(true)} onSaid={() => { if (step === 'told') setStep('board'); }} />
       {step !== 'board' ? (
         <div className="end-side">
           <motion.div className="held-up" initial={{ y: 160, rotate: 14 }} animate={{ y: 0, rotate: 2, transition: { duration: 0.45, ease: OUT } }}><Bill key={run.lines.length} style={styleOf(run)} lines={run.lines} /></motion.div>
@@ -151,7 +151,7 @@ export const Later = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void
 const Street = ({ lines, onEnd }: { lines: ReturnType<typeof says>; onEnd: () => void }) => {
   const [talks, setTalks] = useState(false);
   useEffect(() => { const timer = setTimeout(() => setTalks(true), calm() ? 200 : 2600); return () => clearTimeout(timer); }, []);
-  return talks ? <Talk className="end-say" lines={lines} onEnd={() => setTimeout(onEnd, 1900)} /> : null;
+  return talks ? <Talk className="end-say" lines={lines} onSaid={() => setTimeout(onEnd, 700)} /> : null;
 };
 
 const HOW = { out: 'It went out.', cut: 'You struck it out.', sent: 'You sent it back.' } as const;

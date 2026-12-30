@@ -76,12 +76,12 @@ export const Talk = ({ lines, onEnd, onSaid, stay = 200, className = '' }: { lin
     const key = (event: KeyboardEvent) => {
       if (event.key !== ' ' || (event.target as HTMLElement).closest?.('button, input, textarea, a, summary')) return;
       event.preventDefault();
-      if (said.current) go();
+      if (said.current && !last) go();
       else box.current?.querySelector<HTMLElement>('.say')?.click();
     };
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
-  }, [go]);
+  }, [go, last]);
   return <div ref={box} className={className} data-more={last ? undefined : ''} onClickCapture={() => { if (said.current) go(); }}><Say key={at} by={by} text={text} name={name} onDone={done} onSaid={next} /></div>;
 };
 

@@ -15,6 +15,7 @@ import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
 import { byKeys, Talk } from '../play/ending';
 import { sound } from '../sound';
+import { quiet } from '../sound/speech';
 import { Bill } from './bill';
 import { Papers } from './brief';
 import { calm, change, OUT, says } from './kit';
@@ -84,6 +85,7 @@ export const Check = ({ run }: { run: AdRun }) => {
     say('busy');
     const { known } = run;
     const [answer] = await Promise.all([live ? api.adLine({ line: line.text, note, facts: factsFor(line, note, run.lines, known), style }) : null, new Promise((done) => { setTimeout(done, calm() ? 200 : 900); })]);
+    await quiet();
     const made = answer?.live ? answer.line : mendLine(line, note, { lines: run.lines, style, known, seed: run.seed });
     sound('slam');
     drop(line, 'sent', made);

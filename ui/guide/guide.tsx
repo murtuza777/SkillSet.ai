@@ -7,6 +7,7 @@ import { pin } from '@/world/pins';
 import { hear, stage, steering } from '@/world/stage';
 
 import { Say } from '../kit/say';
+import { soon } from '../sound/speech';
 import { save, savedNow, useSaved } from '../store';
 import { RadioFace, ScoutFace } from './faces';
 import { freePlace, type Box, type Thing } from './free-place';
@@ -75,6 +76,10 @@ const Teach = ({ flow, scene, field }: GuideProps) => {
   const target = useRef<Element | null>(null);
   const newest = useRef<Now | null>(null);
   useEffect(() => { newest.current = now; }, [now]);
+  useEffect(() => {
+    const { taught } = savedNow();
+    soon(lessons.filter((lesson) => !taught.includes(wordsOf(lesson.id, field).key)).map((lesson) => wordsOf(lesson.id, field).say));
+  }, [lessons, field]);
 
   useEffect(() => {
     if (!lessons.length) return;

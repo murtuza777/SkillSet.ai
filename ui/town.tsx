@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 
+import { LINES } from '@/game/ad-lines';
 import { runChecks } from '@/game/box';
 import { FIELDS, fieldOf, OWN_DOORS, suggest, type Field, type Tip } from '@/game/fields';
 import { buildMission, FAMILIES } from '@/game/mission';
@@ -245,7 +246,7 @@ export const Town = ({ saved, fresh, choose = false, own, onPlay, onLevel }: { s
   useEffect(() => { music('town'); }, []);
 
   // At a door the first sentences are fetched, so the client talks at once.
-  useEffect(() => { if (skin) soon(soonIn(buildMission(skin, Object.keys(FAMILIES[skin.family].causes)[0]), 'door')); }, [skin]);
+  useEffect(() => { if (skin) soon(soonIn(buildMission(skin, Object.keys(FAMILIES[skin.family].causes)[0]), 'door')); else if (at === 'walt') soon(LINES.hello); }, [skin, at]);
 
   const drive = useCallback((to: StopId) => {
     setGoing(to);

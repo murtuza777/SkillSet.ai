@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 
 import type { AdRun } from '@/game/ad';
+import { LINES, type Said } from '@/game/ad-lines';
 import { friday, readAdSkills } from '@/game/ad-score';
 import { stars } from '@/game/score';
 import { BOARD, setStage } from '@/world/stage';
@@ -11,12 +12,19 @@ import { api } from '../api';
 import { Guide } from '../guide/guide';
 import { Hud } from '../kit/hud';
 import { music } from '../sound';
+import { soon } from '../sound/speech';
 import { save, savedNow } from '../store';
 import { Brief, Choose, Meet } from './brief';
 import { Check } from './check';
 import { Decide, Later } from './friday';
 
 const GOAL: Record<AdRun['scene'], string> = { meet: 'Find out what is true.', brief: 'Tell Quill who, what and how.', choose: 'All three sound good. Read them.', check: 'Who said that? Line by line.', decide: 'Now it is your word.', friday: '' };
+
+/** What is probably said next, by scene. */
+const SOON: Record<AdRun['scene'], Said[]> = {
+  meet: ['more', 'time', 'price', 'seats', 'piano', 'tea', 'cold', 'who'], brief: ['facts', 'taken', 'ask', 'rule', 'off', 'three'], choose: ['proud', 'cut', 'busy', 'mended'],
+  check: ['yes', 'no', 'wrong', 'nice', 'bye', 'read', 'known', 'confess'], decide: ['why', 'told', 'silent', 'board', 'ladder', 'packed', 'promised', 'quiet'], friday: [],
+};
 
 /**
  * The ad for Walt's cinema: the AI writes nicely and makes things up, and your client's name stands under it.
@@ -27,6 +35,7 @@ export const AdJob = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void
     setStage({ stop: 'walt', look: 'walt', machine: null, bug: null, friday: null, board: savedNow().ad?.board || BOARD });
     return () => setStage({ look: null, street: 'calm', friday: null });
   }, []);
+  useEffect(() => { soon(SOON[run.scene].map((key) => LINES[key][0])); }, [run.scene]);
   useEffect(() => {
     const done = run.scene === 'friday';
     if (!done) setStage({ friday: null });

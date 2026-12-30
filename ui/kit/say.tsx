@@ -25,7 +25,7 @@ const reading = (text: string) => 700 + text.length * 26;
 
 /**
  * Somebody says something. The words appear with their voice, a little ahead of it. A click or Space shows
- * the rest at once and stops the voice. `name` is only needed when you can not see who talks.
+ * the rest at once and stops the voice, and one more goes on. `name` is only needed when you can not see who talks.
  * `onDone`: all words are there, so buttons may come. `onSaid`: the voice is finished too, or there was
  * time to read, so the next line may come.
  */
@@ -57,8 +57,8 @@ export const Say = ({ by, text, name, voice = true, onDone, onSaid, className = 
     let read: ReturnType<typeof setTimeout> | undefined;
     // While the voice still speaks these words, the next line has to wait for it.
     let spoken = Boolean(talk?.seconds);
-    let over = false;
-    const said = (ms: number) => { clearTimeout(read); read = setTimeout(() => tell.current.onSaid?.(), ms); };
+    let over = false, told = false;
+    const said = (ms: number) => { clearTimeout(read); if (!told) read = setTimeout(() => { told = true; tell.current.onSaid?.(); }, ms); };
     const all = () => {
       if (over) return;
       over = true;
@@ -84,7 +84,13 @@ export const Say = ({ by, text, name, voice = true, onDone, onSaid, className = 
       // Stopped, or never started: then the eyes need their time.
       else if (spoken) { spoken = false; if (over) said(reading(text)); }
     });
-    skip.current = () => { talk?.stop(); all(); };
+    skip.current = () => {
+      const again = over;
+      spoken = false;
+      talk?.stop();
+      // The first click shows all words, the next one goes on.
+      if (again) said(0); else all();
+    };
     return () => { gone = true; clearInterval(timer); clearTimeout(read); talk?.stop(); if (face) setStage({ talking: null }); };
   }, [by, text, voice]);
 

@@ -14,6 +14,7 @@ import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
 import { byKeys, Talk, useNamed } from '../play/ending';
 import { sound } from '../sound';
+import { quiet } from '../sound/speech';
 import { Bill } from './bill';
 import { calm, change, IN, OUT, papersOf, says, slide } from './kit';
 
@@ -36,7 +37,7 @@ export const Meet = ({ run }: { run: AdRun }) => {
   return (
     <div className="scene end press meet ad-meet">
       <Heading className="sr">Walt from The Lantern, a tiny old cinema, needs a new ad</Heading>
-      <Talk key={`${answer}${run.asked.length}`} className="end-say" lines={lines} onEnd={said} />
+      <Talk key={`${answer}${run.asked.length}`} className="end-say" lines={lines} onSaid={said} />
       <div className="end-side">
         <div className="facts" aria-live="polite"><Receipt tilt={-1.4} title="Walt told you"><Papers known={run.known} /></Receipt></div>
         {heard && left > 0 && (
@@ -86,6 +87,7 @@ export const Brief = ({ run }: { run: AdRun }) => {
     happen('act', { who: 'quill', what: 'hammer' });
     [200, 520, 840].forEach((ms) => setTimeout(() => sound('hammer'), ms));
     const [answer] = await Promise.all([live ? api.ad(brief) : null, new Promise((done) => { setTimeout(done, calm() ? 400 : 1700); })]);
+    await quiet();
     setMoods({ quill: 'sure' });
     change({ brief, ads: answer?.live ? answer.ads : writeAds(brief, run.seed, run.skip), scene: 'choose' });
   };
