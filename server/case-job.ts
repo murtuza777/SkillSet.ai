@@ -161,7 +161,7 @@ const COWARD = /\b(say nothing|tell nobody|do nothing|keep (it )?(quiet|secret)|
 const numbers = (text: string | null) => (text ?? '').replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
 
 /** Names that everybody knows. The AI takes them without a thought. */
-const KNOWN = /\b(kew|olympus|lumen|amazon|google|apple|microsoft|netflix|spotify|uber|airbnb|paypal|visa|ikea|nike|adidas|tesla|toyota|samsung|sony|nokia|lego|disney|starbucks|mcdonald|coca|pepsi|walmart|tesco|aldi|lidl|zara|gucci|harrods|hilton|marriott|ryanair|lufthansa|emirates|fedex|dhl|ups|oracle|intel|nintendo|tiffany|barnes|walgreens|wembley|louvre|tate|allstream|horizon air)\b/i;
+const KNOWN = /\b(kew|olympus|lumen|amazon|google|apple|microsoft|netflix|spotify|uber|airbnb|paypal|visa|ikea|nike|adidas|tesla|toyota|samsung|sony|nokia|lego|disney|starbucks|mcdonald|coca|pepsi|walmart|tesco|aldi|lidl|zara|gucci|harrods|hilton|marriott|ryanair|lufthansa|emirates|fedex|dhl|ups|oracle|intel|nintendo|tiffany|barnes|walgreens|wembley|louvre|tate|allstream|cinelux|staynest|horizon air)\b/i;
 /** What code can see: used-up ideas, choices that are none, and a client who tells another story than the machine shows. */
 const slips = ({ worry, chain, ...story }: Story, { said }: Facts) => {
   const worn = WORN.exec(JSON.stringify({ worry, chain, ...story }))?.[0];
