@@ -11,12 +11,13 @@ const photoOf = ({ place, shot, stop, look, power, machine }: StageState) => {
     const usual = ({ rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt', june: 'june' } as Partial<Record<StopId, string>>)[stop];
     // The page writes the words onto the board in these two pictures.
     if (shot === 'marquee' || (shot === 'later' && stop === 'walt')) return innerWidth < innerHeight ? 'client-walt' : 'marquee';
-    return !usual || (look && look !== usual) ? 'street' : `client-${usual}`;
+    // Whoever calls stands at a door of that size, and the page says who it is.
+    const door = ({ shop: 'door-shop', mid: 'door-office', big: 'door-tower' } as Record<string, string>)[stop.replace(/\d$/, '')];
+    return door ?? (!usual || (look && look !== usual) ? 'street' : `client-${usual}`);
   }
   if (!power) return 'dark';
   if (shot === 'quill' || shot === 'ledger' || shot === 'press') return shot;
-  // There is no photo of the machine for made-up problems yet.
-  return machine && machine.family !== 'case' && shot !== 'room' && shot !== 'shelf' ? `machine-${machine.family}` : 'studio';
+  return machine && shot !== 'room' && shot !== 'shelf' ? `machine-${machine.family}` : 'studio';
 };
 
 type Box = [left: number, top: number, right: number, bottom: number];
@@ -81,7 +82,7 @@ export const WorldView = () => {
   }, [live]);
   return (
     <div className={`world ${live ? 'ready' : ''} ${works ? '' : 'flat'}`} aria-hidden="true">
-      {!live && <i className={`photo ${shaken ? 'shaken' : ''}`} key={photo} style={{ backgroundImage: `url(/world/${photo}.webp)`, backgroundPosition: `${photo.startsWith('client') ? 16 : { quill: 84, ledger: 64, marquee: 14 }[photo] ?? 50}% 50%` }} />}
+      {!live && <i className={`photo ${shaken ? 'shaken' : ''}`} key={photo} style={{ backgroundImage: `url(/world/${photo}.webp)`, backgroundPosition: `${photo.startsWith('client') ? 16 : photo.startsWith('door') ? 27 : { quill: 84, ledger: 64, marquee: 14 }[photo] ?? 50}% 50%` }} />}
       <canvas ref={canvas} />
     </div>
   );

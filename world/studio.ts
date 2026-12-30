@@ -15,6 +15,7 @@ import { spot } from './pins';
 import type { Kit, Place } from './place';
 import { Puffs } from './puffs';
 import { BIN, FLOOR, FLOOR_LAMP, PLACES, PRESS, SHELF, TABLE, WINDOW } from './room';
+import { growRoom } from './fame';
 import { RoomLife } from './room-life';
 import { Lights } from './room-light';
 import { makeSky } from './sky';
@@ -72,6 +73,8 @@ export class Studio implements Place {
   private glow = makeGlow();
   private lights: Lights;
   private life: RoomLife;
+  /** Cups, brass and a better view, for being known. */
+  private won: ReturnType<typeof growRoom>;
   private torch: Torch;
   private papers: Papers;
   private puffs = new Puffs(150);
@@ -106,6 +109,7 @@ export class Studio implements Place {
     scene.add(this.sky.sky);
     this.lights = new Lights(scene, quality.tier === 'high' ? 2048 : quality.shadows ? 1536 : 0);
     this.life = new RoomLife(kit, this.glow);
+    this.won = growRoom(this.glow, quality.shadows);
     this.torch = new Torch(this.glow);
     this.papers = new Papers(this.glow, quality.shadows);
     this.machine = new Machine(kit);
@@ -123,7 +127,7 @@ export class Studio implements Place {
       // It runs along the edge of the machine's board, where the fewest things stand.
       table: { x: TABLE.x, y: TABLE.y + 0.14, z: TABLE.z, wide: 6.4, deep: 2.9 },
     });
-    scene.add(this.life.group, this.torch.group, this.papers.group, this.puffs.mesh, this.blobs.mesh, this.machine.group, this.bugs.group, this.shelf.group);
+    scene.add(this.life.group, this.won.group, this.torch.group, this.papers.group, this.puffs.mesh, this.blobs.mesh, this.machine.group, this.bugs.group, this.shelf.group);
     for (const name of NAMES) {
       const { group } = this.crew[name];
       group.position.copy(PLACES[name].at);
@@ -297,6 +301,7 @@ export class Studio implements Place {
 
   update(dt: number, time: number, state: StageState) {
     if (!this.here) this.enter(state);
+    this.won.grow(state.fame);
     const { still } = state;
     this.papers.still = still;
     this.since += dt;

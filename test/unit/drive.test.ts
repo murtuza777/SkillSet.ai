@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { alongRoad, drive, newVan, Pilot } from '@/world/drive';
-import { isRoad, isWater, letter, MAP, middle, roadPiece, START, STOPS, tileAt, way, WIDE } from '@/world/town-map';
+import { isRoad, isWater, letter, MAP, middle, NORTH, roadPiece, START, STOPS, tileAt, way, WIDE } from '@/world/town-map';
 
 const step = 1 / 60;
 
@@ -17,6 +17,20 @@ describe('the town', () => {
 
   it('finds the tile it came from', () => {
     for (const tile of [[0, 0], [7, 9], [14, 12]] as [number, number][]) expect(tileAt(...middle(tile))).toEqual(tile);
+  });
+
+  it('has eight doors that look at the camera, the shops nearest to the studio and the towers at the edge', () => {
+    const far = (kind: string) => Object.values(STOPS).filter(({ id }) => id.startsWith(kind)).map(({ road, out }) => { expect(out).toEqual([0, 1]); return way(START, road).length; });
+    expect([far('shop').length, far('mid').length, far('big').length]).toEqual([3, 3, 2]);
+    expect(Math.max(...far('shop'))).toBeLessThan(Math.min(...far('mid')));
+    expect(Math.max(...far('mid'))).toBeLessThan(Math.min(...far('big')) + 1);
+    expect(Math.min(...far('big'))).toBeGreaterThan(Math.min(...far('mid')));
+  });
+
+  it('did not move the old town when it grew', () => {
+    expect(middle([7, 5])).toEqual([0, 0]);
+    expect(STOPS.rosa.tile).toEqual([2, 8]);
+    expect(START).toEqual([7, 9]);
   });
 
   it('uses the right road piece', () => {
@@ -36,6 +50,15 @@ describe('the van', () => {
     for (let i = 0; i < 90; i++) hit = Math.max(hit, drive(north, { x: 0, z: -1 }, step)?.hard ?? 0);
     expect(hit).toBeGreaterThan(1);
     expect(letter(...tileAt(north.x, north.z))).toBe('#');
+  });
+
+  it('cannot leave the town over the hills', () => {
+    for (const column of [3, 9]) {
+      const van = newVan(middle([column, -4]), Math.PI);
+      for (let i = 0; i < 300; i++) drive(van, { x: 0, z: -1 }, step);
+      expect(van.wet).toBe(0);
+      expect(tileAt(van.x, van.z)[1]).toBeGreaterThanOrEqual(-NORTH);
+    }
   });
 
   it('falls into the sea when you drive off the pier', () => {

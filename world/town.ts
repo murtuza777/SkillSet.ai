@@ -5,9 +5,11 @@ import { engine as motor, sound, type Sound } from '@/ui/sound';
 import { Blobs } from './blobs';
 import { BugShow } from './bug-show';
 import { bitsPaint } from './bits-paint';
+import { CALL_STOPS, Callers, isCall } from './callers';
 import { Cinema } from './cinema';
 import type { Frame } from './director';
 import { alongRoad, drive, newVan, Pilot, wrap, type Bump, type Van, type Want } from './drive';
+import { growHouse, PARKED } from './fame';
 import { live } from './live';
 import { toyPaint } from './paint';
 import { Figure } from './people';
@@ -16,16 +18,15 @@ import { Puffs } from './puffs';
 import { spot } from './pins';
 import { build, turned } from './shapes';
 import { makeSea, makeSky, NIGHT } from './sky';
-import { hear, setStage, steering, type Person, type StageState, type StopId } from './stage';
+import { hear, setStage, steering, type CallStop, type Person, type StageState, type StopId } from './stage';
 import { dice, isRoad, isWater, middle, STOPS, STUDIO, tileAt, way, type Spot, type Tile } from './town-map';
 import { buildScenery, houseOn, ROOF, shoreLine } from './town-scenery';
 import { makeBoat, makeCone, makeLighthouse, makeVan } from './van-model';
 
 export const TOWN_SIZE = 0.25;
-const USUAL: Record<StopId, Person> = {
-  rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt', june: 'june',
-  shop1: 'kofi', shop2: 'rosa', shop3: 'omar', mid1: 'ines', mid2: 'theo', mid3: 'mina', big1: 'omar', big2: 'ines',
-};
+const USUAL: Record<Exclude<StopId, CallStop>, Person> = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt', june: 'june' };
+/** Who stands at a door. At the doors without a name it is whoever calls. */
+const whoAt = (id: StopId, { stop, look, calls }: StageState): Person | null => (stop === id && look) || (isCall(id) ? calls[id]?.look ?? null : USUAL[id]);
 const CAR_TOYS = ['car_taxi', 'car_sedan', 'car_hatchback', 'car_stationwagon', 'car_police'] as const;
 const STEP = 1 / 60;
 const VIEW = { yaw: 0.24, pitch: 0.86 };
@@ -53,7 +54,7 @@ export class Town implements Place {
   private carMeshes: InstancedMesh[] = [];
   private wheels: InstancedMesh[] = [];
   private walkers: Walker[] = [];
-  private clients = new Map<string, Figure>();
+  private clients = new Map<StopId, Figure>();
   private crowd: Figure[] = [];
   private rings: Mesh[] = [];
   private beams: Mesh;
@@ -76,6 +77,9 @@ export class Town implements Place {
   private parked = 0;
   private bugs: BugShow;
   private cinema: Cinema;
+  private callers: Callers;
+  /** What our house has got for being known. */
+  private won: ReturnType<typeof growHouse>;
   /** A small barrel for the jar, a month later. */
   private barrel: Mesh;
   private jarAt = new Vector3();
@@ -88,7 +92,10 @@ export class Town implements Place {
     scene.fog = new Fog(NIGHT.haze, 24, 74);
     scene.background = new Color(NIGHT.haze);
     this.scenery = buildScenery(assets, glow);
-    scene.add(this.scenery.group);
+    this.callers = new Callers(glow, quality.shadows);
+    this.won = growHouse(glow, ROOF.building_D, quality.shadows);
+    this.won.group.position.set(middle(STUDIO)[0], 0, middle(STUDIO)[1]);
+    scene.add(this.scenery.group, this.callers.group, this.won.group);
     this.sky = makeSky(new Vector3(-0.55, 0.42, -0.72));
     scene.add(this.sky.sky, makeSea(glow, shoreLine()));
 
@@ -170,6 +177,7 @@ export class Town implements Place {
     for (const id of Object.keys(STOPS) as StopId[]) {
       const { tile, person } = STOPS[id];
       const [x, z] = middle(tile);
+      if (isCall(id)) { spot(`stop-${id}`, () => this.driver.set(x, this.callers.top(id), z + 0.7)); continue; }
       const roof = id === 'workshop' ? 1.4 : ROOF[houseOn(...tile)];
       spot(`stop-${id}`, () => this.driver.set(id === 'workshop' ? person[0] : x, roof + (id === 'workshop' ? 0.1 : 0.62), z + 0.4));
     }
@@ -184,6 +192,7 @@ export class Town implements Place {
       [[1, 1], [5, 1], [5, 5], [1, 5]],
       [[5, 5], [9, 5], [9, 9], [5, 9]],
       [[9, 1], [13, 1], [13, 9], [9, 9]],
+      [[5, -4], [9, -4], [9, -1], [5, -1]],
     ];
     const paths = loops.map((corners) => {
       const tiles = corners.flatMap((corner, n) => way(corner, corners[(n + 1) % corners.length]).slice(0, -1));
@@ -194,7 +203,7 @@ export class Town implements Place {
         return [x - dz * 0.42, z + dx * 0.42];
       });
     });
-    const plan: [number, number][] = [[0, 0], [1, 0.4], [2, 0.2], [2, 0.7], [0, 0.55]];
+    const plan: [number, number][] = [[0, 0], [1, 0.4], [2, 0.2], [2, 0.7], [3, 0.55]];
     const paint = toyPaint(glow, assets.toySheet, { roughness: 0.45 });
     plan.forEach(([loop, part], n) => {
       const path = paths[loop];
@@ -219,10 +228,22 @@ export class Town implements Place {
     return figure;
   }
 
+  /** Puts somebody in front of a door. Who stood there before goes home. */
+  private seat(id: StopId, who: Person) {
+    const { person, out } = STOPS[id];
+    const before = this.clients.get(id), figure = this.figure(who);
+    figure.group.position.set(person[0], 0.1, person[1]);
+    figure.group.rotation.y = Math.atan2(out[0], out[1]);
+    before?.group.removeFromParent();
+    before?.dispose();
+    this.clients.set(id, figure);
+    return figure;
+  }
+
   private buildPeople() {
     const { quality } = this.kit;
     for (const id of Object.keys(STOPS) as StopId[]) {
-      const { person, out } = STOPS[id];
+      const { out } = STOPS[id];
       const ring = new Mesh(new RingGeometry(0.62, 0.74, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#ffc83d', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 }));
       const [rx, rz] = middle(STOPS[id].road);
       ring.position.set(rx + (out[1] ? 0 : 0.3 * -out[0]), 0.115, rz - 0.3 * out[1]);
@@ -230,11 +251,7 @@ export class Town implements Place {
       ring.renderOrder = 3;
       this.rings.push(ring);
       this.scene.add(ring);
-      const figure = this.figure(USUAL[id]);
-      figure.group.position.set(person[0], 0.1, person[1]);
-      figure.group.rotation.y = Math.atan2(out[0], out[1]);
-      figure.group.visible = !/\d$/.test(id);
-      this.clients.set(id, figure);
+      if (!isCall(id)) this.seat(id, USUAL[id]);
     }
     const strollers: Person[] = ['guest1', 'kofi', 'guest2', 'guest4', 'guest3', 'guest1', 'guest4'];
     const walks: Tile[][] = [[[2, 4], [4, 4], [4, 2], [2, 2]], [[6, 8], [8, 8], [8, 6], [6, 6]], [[10, 8], [12, 8], [12, 6], [10, 6]], [[6, 4], [8, 4], [8, 2], [6, 2]], [[0, 10], [14, 10]], [[13, 10], [2, 10]], [[10, 4], [12, 4], [12, 2], [10, 2]]];
@@ -285,17 +302,8 @@ export class Town implements Place {
       this.pilot = new Pilot(this.van, road, [x + (out[1] ? 0 : -0.3 * out[0]), z - 0.3 * out[1]]);
     }
     if (state.stop !== before.stop || state.look !== before.look) {
-      const id = state.stop;
-      const who = state.look ?? USUAL[id];
-      const now = this.clients.get(id);
-      if (now && now.id !== who) {
-        const figure = this.figure(who);
-        figure.group.position.copy(now.group.position);
-        figure.group.rotation.copy(now.group.rotation);
-        now.group.removeFromParent();
-        now.dispose();
-        this.clients.set(id, figure);
-      }
+      const who = whoAt(state.stop, state);
+      if (who && (this.clients.get(state.stop)?.id ?? who) !== who) this.seat(state.stop, who);
     }
     if (state.place !== 'town') motor(null);
     if (state.stop !== before.stop || state.shot !== before.shot) {
@@ -373,7 +381,10 @@ export class Town implements Place {
     }
     this.moveVan(dt, time);
     this.moveCars(dt);
+    if (state.fame) this.push(middle(STUDIO)[0] + PARKED.x, middle(STUDIO)[1] + PARKED.z);
     this.moveWalkers(dt, time, state);
+    this.callers.update(dt, time, state, isCall(state.stop) && close(state) ? state.stop : null);
+    this.won.grow(state.fame);
     this.moveCones(dt);
     this.stops(dt, time, state);
     this.light(dt, time, state);
@@ -393,6 +404,7 @@ export class Town implements Place {
 
     this.blobs.begin();
     if (!this.van.wet) this.blobs.put(this.van.x, 0.105, this.van.z, 0.72, 1.24, this.van.turn);
+    if (state.fame) this.blobs.put(middle(STUDIO)[0] + PARKED.x, 0.105, middle(STUDIO)[1] + PARKED.z, 0.72, 1.24, PARKED.turn);
     for (const { x, z, turn } of this.cars) this.blobs.put(x, 0.105, z, 0.66, 1.2, turn);
     for (const { x, z, y, figure } of this.walkers) if (figure.group.visible) this.blobs.put(x, 0.105, z, 0.34 - (y - 0.1) * 0.2);
     for (const { group } of [...this.clients.values(), ...this.crowd, ...this.cinema.people]) if (group.visible) this.blobs.put(group.position.x, 0.105, group.position.z, 0.36);
@@ -469,6 +481,21 @@ export class Town implements Place {
   }
   private speedBefore = 0;
 
+  /** A bump with something as big as a car pushes the van away. True when it was a hard one. */
+  private push(x: number, z: number) {
+    const { van } = this;
+    const [dx, dz] = [van.x - x, van.z - z];
+    const near = Math.hypot(dx, dz);
+    if (near >= 0.62 || near < 0.01 || van.wet) return false;
+    van.x += (dx * (0.62 - near)) / near; van.z += (dz * (0.62 - near)) / near;
+    const hard = Math.hypot(van.vx, van.vz);
+    if (hard <= 1.2) return false;
+    this.noise('bump', hard);
+    this.kit.director.shake(0.25);
+    van.vx *= 0.4; van.vz *= 0.4;
+    return true;
+  }
+
   private moveCars(dt: number) {
     const { dummy, van } = this;
     // Nobody drives through the picture while people talk.
@@ -498,15 +525,9 @@ export class Town implements Place {
       if (car.wait > 1.4 && Math.hypot(van.x - car.x, van.z - car.z) < 2) { car.wait = -4; this.noise('horn', 0.4); }
       car.x += fx * car.speed * dt;
       car.z += fz * car.speed * dt;
-      // A bump with the van pushes the van away.
-      const [vx, vz] = [van.x - car.x, van.z - car.z];
-      const near = Math.hypot(vx, vz);
-      if (near < 0.62 && near > 0.01 && !van.wet) {
-        const push = (0.62 - near) / near;
-        van.x += vx * push; van.z += vz * push;
-        const hard = Math.hypot(van.vx, van.vz);
-        if (hard > 1.2) { this.noise('bump', hard); this.kit.director.shake(0.25); van.vx *= 0.4; van.vz *= 0.4; car.speed = 0; }
-      }
+      // Who is pushed from behind hurries out of the way, or our van would stand behind a slow car for ever.
+      const behind = (van.x - car.x) * fx + (van.z - car.z) * fz < -0.3;
+      if (this.push(car.x, car.z)) car.speed = behind ? 5 : 0;
       dummy.position.set(car.x, 0.1, car.z);
       dummy.rotation.set(0, car.turn, 0);
       dummy.scale.setScalar(1);
@@ -556,13 +577,21 @@ export class Town implements Place {
       figure.group.rotation.y = walker.turn;
       figure.update(dt, time);
     }
+    // Whoever calls comes to the door when the van is close. Until then nobody has to be drawn.
+    for (const id of CALL_STOPS) {
+      const { person } = STOPS[id], here = talking && state.stop === id;
+      const comes = here || (state.calls[id] && Math.hypot(van.x - person[0], van.z - person[1]) < 7.5);
+      const who = comes ? whoAt(id, state) : null, there = this.clients.get(id);
+      if (who && there?.id !== who) this.seat(id, who);
+      else if (there) there.group.visible = Boolean(comes);
+    }
     for (const [id, figure] of this.clients) {
-      const { person } = STOPS[id as StopId];
+      const { person } = STOPS[id];
       const talks = state.talking === figure.id && state.stop === id;
       figure.voice = talks ? live.voice : 0;
       const talk = close(state);
       const far = Math.hypot(van.x - person[0], van.z - person[1]);
-      figure.wave = !talk && state.open.includes(id as StopId) && far < 7;
+      figure.wave = !talk && openAt(id, state) && far < 7;
       figure.look = talk && state.stop === id ? this.eye : far < 4 ? this.seen.set(van.x, 0.5, van.z) : null;
       if (figure.group.visible) figure.update(dt, time);
     }
@@ -637,7 +666,7 @@ export class Town implements Place {
     let near: StopId | null = null;
     for (const ring of this.rings) {
       const id = ring.userData.id as StopId;
-      const open = state.open.includes(id);
+      const open = openAt(id, state);
       const paint = ring.material as MeshBasicMaterial;
       ring.visible = open && (state.shot === 'drive' || state.shot === 'title');
       const beat = (time * 0.9) % 1;
@@ -646,7 +675,7 @@ export class Town implements Place {
       const [x, z] = [ring.position.x, ring.position.z];
       const far = Math.hypot(this.van.x - x, this.van.z - z);
       // Who is there may roll on a little without leaving. Nobody is at a new door until somebody calls from there.
-      if ((open || !/\d$/.test(id)) && far < (state.near === id ? 1.5 : 0.85) && Math.hypot(this.van.vx, this.van.vz) < 2.6 && !(this.pilot && this.pilotTo !== id)) near = id;
+      if ((open || !isCall(id)) && far < (state.near === id ? 1.5 : 0.85) && Math.hypot(this.van.vx, this.van.vz) < 2.6 && !(this.pilot && this.pilotTo !== id)) near = id;
     }
     if (near !== state.near) { setStage({ near }); if (near) this.noise('arrive'); }
     void dt;
@@ -709,7 +738,7 @@ export class Town implements Place {
         this.lead.z += (this.van.vz * 0.32 - this.lead.z) * 0.06;
         const speed = Math.hypot(this.van.vx, this.van.vz);
         const t = this.parked, part = t * t * (3 - 2 * t);
-        const door: Frame = { at: new Vector3(this.van.x * 0.4 + person[0] * 0.6, 0.95, this.van.z * 0.4 + person[1] * 0.6), yaw: VIEW.yaw + Math.atan2(Math.sin(face - VIEW.yaw), Math.cos(face - VIEW.yaw)) * 0.55, pitch: 0.5, lens: 28, high: 4.4, across: 3.4, wide: [0.3, 0.5], tall: [0.5, 0.3], whole: [3.5, 4.1] };
+        const door: Frame = { at: new Vector3(this.van.x * 0.4 + person[0] * 0.6, 0.95, this.van.z * 0.4 + person[1] * 0.6), yaw: VIEW.yaw + Math.atan2(Math.sin(face - VIEW.yaw), Math.cos(face - VIEW.yaw)) * 0.55, pitch: STEEP[state.stop.slice(0, 3)] ?? 0.5, lens: 28, high: 4.4, across: 3.4, wide: [0.3, 0.5], tall: [0.5, 0.3], whole: [3.5, 4.1] };
         return { moves: true, frame: { toward: { frame: door, part }, at: new Vector3(this.van.x + this.lead.x, 0.2, this.van.z + this.lead.z), yaw: VIEW.yaw, pitch: VIEW.pitch, lens: 30 + speed * 0.35, high: 8.6, across: 6.6, wide: [0.52, 0.54], tall: [0.5, 0.48] } };
       }
       case 'client':
@@ -730,8 +759,12 @@ export class Town implements Place {
     }
   }
 }
+/** Houses across the street stand in the way of these doors, so the camera looks over them. */
+const STEEP: Record<string, number> = { sho: 0.62, mid: 0.62, big: 0.74 };
 /** Lamps and houses on the other side of the street begin right behind this. */
 const ACROSS = 2.3;
+/** Something is to do here. A door without a name is open as long as somebody calls from it. */
+const openAt = (id: StopId, { open, calls }: StageState) => (isCall(id) ? Boolean(calls[id]) : open.includes(id));
 /** The camera stands in front of somebody. */
 const close = ({ shot }: StageState) => shot === 'client' || shot === 'client-close' || shot === 'later' || shot === 'marquee';
 const CARMAT = new Matrix4();

@@ -1,4 +1,4 @@
-import { CanvasTexture, Color, LinearFilter, MeshStandardMaterial, NoColorSpace, Vector3, Vector4, type IUniform, type MeshStandardMaterialParameters, type Texture } from 'three';
+import { CanvasTexture, Color, LinearFilter, MathUtils, MeshStandardMaterial, NoColorSpace, Vector3, Vector4, type IUniform, type MeshStandardMaterialParameters, type Texture } from 'three';
 
 /**
  * One paint for every still thing. It adds what a plain material cannot do:
@@ -90,7 +90,7 @@ export const toyPaint = (glow: Glow, sheet: Texture | null, options: MeshStandar
           float screenBlue = step(0.94, dice);
           warm = mix(warm, vec3(0.35, 0.62, 1.0) * (0.7 + 0.3 * sin(uTime * 9.0 + dice * 60.0) * sin(uTime * 3.7)), screenBlue);
           diffuseColor.rgb = mix(vec3(0.05, 0.09, 0.14), diffuseColor.rgb, 0.12);
-          totalEmissiveRadiance += warm * lit * (1.1 + 0.5 * fract(dice * 7.0));
+          totalEmissiveRadiance += warm * lit * (1.1 + 0.5 * fract(dice * 7.0)) * smoothstep(0.7, 0.98, vInfo.b);
         } else if (vInfo.b > 0.25) {
           totalEmissiveRadiance += vec3(1.0, 0.72, 0.34) * 2.2 * wave;
         }
@@ -109,6 +109,15 @@ export const toyPaint = (glow: Glow, sheet: Texture | null, options: MeshStandar
   };
   paint.customProgramCacheKey = () => (house ? 'toy-paint-house' : 'toy-paint');
   return paint;
+};
+
+/** How low a house stands right now: 1 is as built. The same sum as in the paint, for the things on a house that are not painted with it. */
+export const lowered = ({ hero, duck }: Glow, x: number, z: number) => {
+  if (duck.value < 0.001) return 1;
+  const { x: hx, y: hz, z: ax, w: az } = hero.value;
+  const [dx, dz] = [x - hx, z - hz];
+  const along = dx * ax + dz * az, across = Math.abs(dz * ax - dx * az);
+  return 1 - 0.76 * duck.value * (1 - MathUtils.smoothstep(across, 1.15, 1.9)) * MathUtils.smoothstep(along, 0.35, 1.1) * (1 - MathUtils.smoothstep(along, 2.9, 4));
 };
 
 /** Draws all lamps of a place into one picture, seen from above. */
