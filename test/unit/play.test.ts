@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
+import { CAUSE } from '@/game/case';
+import { FIRST } from '@/game/cases/first';
+import { FORECAST } from '@/game/cases/forecast';
+import { NEWSLETTER } from '@/game/cases/newsletter';
 import { practiceQuill, sameCode, type Brief } from '@/game/crew';
 import { buildMission, FAMILIES, withFix } from '@/game/mission';
-import { activeChecks, clientReply, matchCheck, matchQuestion, newPlay, next, POWER, works, type Move, type Play } from '@/game/play';
+import { activeChecks, clientReply, matchCheck, matchQuestion, newPlay, next, POWER, works, type Move, type Part, type Play } from '@/game/play';
 import { oneMonthLater, readSkills, stars } from '@/game/score';
 import { SKINS } from '@/game/skins';
 import type { Mission } from '@/game/types';
 
 import { runInNode } from '../node-box';
 
-const everyMission = SKINS.flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)));
+const everyMission = [...SKINS.flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause))), ...[FIRST, NEWSLETTER, FORECAST].map((skin) => buildMission(skin, CAUSE))];
 const run = (mission: Mission, files: Record<string, string>, checks = mission.checks) =>
   runInNode({ files: withFix(mission.files, files), harness: mission.harness, mode: 'checks', checks });
 
@@ -20,9 +24,11 @@ const player = (mission: Mission) => {
     const build = practiceQuill(mission, brief);
     go({ type: 'built', brief, build, results: await run(mission, build.files, activeChecks(mission, play)) });
   };
-  const ship = async () => {
+  /** The biggest companies let it out step by step. `parts` says who gets it first. */
+  const ship = async (parts: Part[] = [1, 10, 100]) => {
     go({ type: 'go', scene: 'dark' }, { type: 'dark', ok: true, tries: 1 });
     go({ type: 'shipped', results: await run(mission, play.rounds.at(-1)!.build.files) });
+    if (mission.size === 'big') go(...parts.map((part) => ({ type: 'release' as const, part })), { type: 'released' });
   };
   return { go, send, ship, get play() { return play; } };
 };
@@ -54,7 +60,7 @@ describe.each(everyMission.map((m) => [`${m.id} / ${m.cause}`, m] as const))('ro
     const { build, results } = robot.play.rounds[0];
     expect(mission.fixes[build.fix!].kind).toBe('tempting');
     expect(works(results)).toBe(true);
-    await robot.ship();
+    await robot.ship([100]);
     robot.go({ type: 'decide', id: mission.decision.choices[0].id, why: '' }, { type: 'tell', cards: ['fix', 'never', 'blame'], text: '', reply: '' });
     const later = oneMonthLater(mission, robot.play);
     expect(later.good).toBe(false);

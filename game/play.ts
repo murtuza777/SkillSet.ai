@@ -1,4 +1,5 @@
 import type { Brief, Build } from './crew';
+import { hitIn } from './rollout';
 import { bestMatch } from './text';
 import type { Check, CheckResults, Level, Mission } from './types';
 
@@ -16,6 +17,17 @@ export interface Round {
   brief: Brief;
   build: Build;
   results: CheckResults;
+}
+
+/** One step of a release. */
+export interface Release {
+  part: Part;
+  /** How many people it went wrong for. */
+  hit: number;
+  /** Pulled back. */
+  back?: boolean;
+  /** The checks that people complained about, not found by the player. */
+  told?: string[];
 }
 
 export interface Play {
@@ -42,8 +54,8 @@ export interface Play {
   decision: { id: string; why: string } | null;
   told: { cards: string[]; text: string; reply: string; clear?: boolean } | null;
   usedIdeas: boolean;
-  /** Every step of the release, in order. `back` means it was pulled back in time. */
-  rollout?: { part: Part; back?: boolean }[];
+  /** Every step of the release, in order. */
+  rollout?: Release[];
 }
 
 export type Move =
@@ -59,7 +71,8 @@ export type Move =
   | { type: 'dark'; ok: boolean; tries: number }
   | { type: 'shipped'; results: CheckResults }
   | { type: 'release'; part: Part }
-  | { type: 'pull-back' }
+  /** `hit`: how many people had already seen it go wrong. Whoever is quick saves the rest. */
+  | { type: 'pull-back'; hit?: number }
   | { type: 'released' }
   | { type: 'decide'; id: string; why: string }
   | { type: 'tell'; cards: string[]; text: string; reply: string; clear?: boolean };
@@ -154,19 +167,22 @@ export const next = (mission: Mission, play: Play, move: Move): Play => {
       return play.scene === 'dark' ? { ...play, dark: { ok: move.ok, tries: move.tries }, minutes: play.minutes + 20 } : play;
     case 'shipped':
       return play.scene === 'dark' && play.dark ? { ...play, scene: mission.size === 'big' ? 'rollout' : 'decide', final: move.results } : play;
-    case 'release':
-      if (play.scene !== 'rollout' || move.part <= (play.rollout?.at(-1)?.part ?? 0) && !play.rollout?.at(-1)?.back) return play;
-      return { ...play, minutes: play.minutes + 10, rollout: [...(play.rollout ?? []), { part: move.part }] };
+    case 'release': {
+      const last = play.rollout?.at(-1);
+      if (play.scene !== 'rollout' || !play.final || (last && !last.back && move.part <= last.part)) return play;
+      return { ...play, minutes: play.minutes + 10, rollout: [...(play.rollout ?? []), { part: move.part, hit: hitIn(mission, play.final, move.part) }] };
+    }
     // Back to the studio, before more people get hurt. What they reported is on Ledger's list from now on.
     case 'pull-back': {
       const last = play.rollout?.at(-1);
       if (play.scene !== 'rollout' || !last || last.back) return play;
-      const reported = mission.checks.filter(({ id }) => play.final && !play.final[id]?.ok && !activeChecks(mission, play).some((check) => check.id === id));
+      const failing = mission.checks.filter(({ id }) => play.final && !play.final[id]?.ok);
+      const reported = failing.filter(({ id }) => !activeChecks(mission, play).some((check) => check.id === id));
       const round = lastRound(play)!;
       return {
-        ...play, scene: 'desk', dark: play.dark, minutes: play.minutes + 15, checks: [...play.checks, ...reported], final: null,
+        ...play, scene: 'desk', minutes: play.minutes + 15, checks: [...play.checks, ...reported], final: null,
         rounds: [...play.rounds.slice(0, -1), { ...round, results: { ...round.results, ...Object.fromEntries(reported.map(({ id }) => [id, play.final![id]])) } }],
-        rollout: [...play.rollout!.slice(0, -1), { ...last, back: true }],
+        rollout: [...play.rollout!.slice(0, -1), { ...last, hit: Math.max(0, Math.min(last.hit, Math.round(move.hit ?? last.hit))), back: true, told: reported.map(({ id }) => id) }],
       };
     }
     case 'released':
