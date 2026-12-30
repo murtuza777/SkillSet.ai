@@ -313,7 +313,7 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
       <Hud guide={{ flow: 'town', scene: at ? 'offer' : 'town' }} />
       <div className="yours">
         <button type="button" className="word" aria-expanded={asking === 'career'} aria-label={field ? `Your work: ${field.name}. Change it` : 'Choose your work'} onClick={() => ask('career')}>{field?.name ?? 'Choose your work'}</button>
-        {jars > 0 && <button type="button" className="word" onClick={() => travel('The shelf', () => setShelf(true))}>{jars === 1 ? '1 bug in a jar' : `${jars} bugs in jars`}</button>}
+        {jars > 0 && <button type="button" className="word" aria-label={`${jars === 1 ? '1 bug in a jar' : `${jars} bugs in jars`}. Look at the shelf`} onClick={() => travel('The shelf', () => setShelf(true))}>{jars === 1 ? '1 bug' : `${jars} bugs`}<span className="long">{jars === 1 ? ' in a jar' : ' in jars'}</span></button>}
         {(!field || field.id === 'code') && <button type="button" className="word" aria-expanded={asking === 'level'} aria-label={`How much code you see: ${LEVEL[saved.level ?? 'none']}. Change it`} onClick={() => ask('level')}>{LEVEL[saved.level ?? 'none']}</button>}
       </div>
 

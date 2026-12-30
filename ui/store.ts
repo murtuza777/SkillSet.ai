@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { AdRun } from '@/game/ad';
 import type { Call } from '@/game/calls';
+import { OWN_DOORS } from '@/game/fields';
 import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Level, Skin } from '@/game/types';
@@ -92,7 +93,7 @@ const wholeJob = (job?: Job | null) => (job?.skin?.id && job.play && job.cause ?
 /** The town and the jobs change between versions. A game saved by an older one must never stop this one. */
 export const healed = (old: Partial<Saved>): Partial<Saved> => ({
   ...old,
-  calls: Array.isArray(old.calls) ? old.calls.filter((call) => isDoor(call?.stop)) : [],
+  calls: Array.isArray(old.calls) ? old.calls.filter((call) => isDoor(call?.stop) && (call.skin ?? Object.hasOwn(OWN_DOORS, call.stop))) : [],
   job: wholeJob(old.job),
   parked: Object.fromEntries(Object.entries(old.parked ?? {}).flatMap(([id, job]) => { const whole = wholeJob(job); return whole ? [[id, whole]] : []; })),
   trust: { ...EMPTY.trust, ...old.trust },

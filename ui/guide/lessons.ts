@@ -41,7 +41,7 @@ const BUTTONS = '.hands .keys button:not(.over)';
 const LIST = { point: '.ad-job .end-side .slabs, .ad-job .end-side .lines', done: '.ad-job .end-side button, .ad-job .end-side input' };
 
 /** The phone that rings right now, or else the list of everybody who waits. */
-const WHO = { point: '.rings .slab.sun, .places ul', done: '.rings .slab.sun, .places button, .roof button' };
+const WHO = { point: '.rings, .places ul', done: '.rings .slab.sun, .places button, .roof button' };
 
 /** Works on every screen: listening comes first, and the yellow thing is always what comes next. */
 const ALWAYS = {

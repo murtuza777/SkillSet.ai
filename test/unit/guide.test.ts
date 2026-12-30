@@ -118,9 +118,9 @@ describe('a place for the sentence', () => {
 describe('a game that was saved by another version', () => {
   const job = { skin: { id: 'rosa' }, cause: 'lost-answer', play: { scene: 'meet' }, started: 1 } as unknown as Job;
   it('forgets calls from doors that are gone, and keeps the job', () => {
-    const calls = [{ id: 'a', stop: 'castle' }, { id: 'b', stop: 'rosa' }] as never;
+    const calls = [{ id: 'a', stop: 'castle' }, { id: 'b', stop: 'rosa', skin: {} }, { id: 'c', stop: 'theo', skin: null }, { id: 'd', stop: 'walt', skin: null }] as never;
     const back = healed({ calls, job: { ...job, stop: 'castle' as never }, parked: { rosa: job, theo: null as never } });
-    expect(back.calls?.map(({ id }) => id)).toEqual(['b']);
+    expect(back.calls?.map(({ id }) => id)).toEqual(['b', 'd']);
     expect(back.job).toMatchObject({ cause: 'lost-answer', stop: undefined });
     expect(Object.keys(back.parked ?? {})).toEqual(['rosa']);
   });
