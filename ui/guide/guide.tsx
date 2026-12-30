@@ -68,8 +68,9 @@ const things = (target: Element): Thing[] => {
   add('.ui .say .line, .ui .you-said, .ui .hook, .ui .how-it p, .ui .cutting', 5);
   add('.ui .plate, .ui .goal, .ui .shout, .ui .tape, .ui .bars, .ui .stops, .ui .time, .ui .fixed-sign', 4);
   add('.ui .sheet, .ui .phone, .ui .telling', 3);
-  const it = boxOf(target);
-  if (it.w * it.h < innerWidth * innerHeight * 0.5) list.push({ ...it, weight: 30 });
+  add('.ui .hang .sheet-on', 5);
+  const it = around(target);
+  if (it) list.push({ ...it, weight: 30 });
   const { shot, ready } = stage();
   const size = Math.min(innerWidth, innerHeight) * 0.26;
   const face = (x: number, y: number, weight: number) => list.push({ x: x - size / 2, y: y - size / 2, w: size, h: size * 1.15, weight });
@@ -240,7 +241,7 @@ const Teach = ({ flow, scene, size, led }: GuideProps & { led: boolean }) => {
     const put = () => {
       const element = tip.current;
       if (!element || !target.current?.isConnected) return;
-      const place = freePlace({ w: element.offsetWidth, h: element.offsetHeight }, boxOf(target.current), things(target.current), { w: innerWidth, h: innerHeight }, spot.current);
+      const place = freePlace({ w: element.offsetWidth, h: element.offsetHeight }, around(target.current) ?? boxOf(target.current), things(target.current), { w: innerWidth, h: innerHeight }, spot.current);
       spot.current = place;
       element.style.translate = `${place.x}px ${place.y}px`;
       element.dataset.on = 'yes';
