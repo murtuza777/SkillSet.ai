@@ -107,17 +107,23 @@ const STORY = `You write jobs for a game in which people learn to work with AI. 
 "tell": "cause" and "fix" in words for the client, true. "jargon": the same, true but in words nobody understands. "blame": a wrong and unkind guess.
 "decision.situation": who was already hurt, with a number, one or two sentences, no question. Three choices, and each of them helps somebody and costs somebody: who gets the money, the time, the truth, the next customer. A good person could choose any of them. Never one that lies, hides it, blames somebody or does nothing. "later": what came of it, one good thing and one price. "senior": how an experienced person sees it, 3 to 5 sentences, with one rule to remember. "allGood": a month later when all is well, one warm detail.
 
-THE WORDS. Short, plain English for a 13-year-old and for people who learn English. Warm, dry humour. No dashes, no emoji, no hard words. Everything is invented: no real companies, products, people or brands. Nothing about politics, religion, sex, weapons, drugs, gambling or death.
+THE WORDS. Short, plain English for a 13-year-old and for people who learn English. Warm, dry humour. No dashes, no emoji, no hard words. Do not use what everybody writes: no cats, no nephews, no hackers or burglars, nobody turns anything off and on, and no "Twice." as a joke. Everything is invented: no real companies, products, people or brands. Nothing about politics, religion, sex, weapons, drugs, gambling or death.
 At most this many letters, count them: title 40, hook 70, company 28, clientJob 45 (fits after "who", like "sells umbrellas"), hello 100, worry 230, ask 120, it one word, button 14, thing and who one simple word each, label 70, say 200, plain 170, ifFails 150, guess 110, story 150, clue 180, question label 50, question say 190, scout label 45, report 230, table cell 30, chain 90, gapHint 150, cause 190, fix 150, jargon 120, blame 100, situation 190, choice 70, later 190, otherSays 140, senior 400, allGood 170.
 
 FORM: {"title","hook","company","clientJob","hello","worry","ask","it","button","thing":{"one","many"},"who":{"one","many"},"right":{"label","say","plain"},"quick":{"label","say","plain"},"over":{"label","say","plain"},"tries":[{"n","ifFails","share"}],"guess","story","clue","questions":[{"label","say","words":[]}],"scout":[{"label","report","rows":[[]]}],"chain":[5 texts],"breaksAt":0-4,"gapHint","tell":{"cause","fix","jargon","blame"},"decision":{"situation","choices":[{"label","later"}]},"otherSays","senior","allGood"}`;
 
+/** The lines in which two texts of a step differ. A description can be wrong, this can't. */
+const difference = (before: string, after: string) => {
+  const lines = (code: string, other: string) => code.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('//') && !other.includes(line));
+  return `today ${lines(before, after).join(' ') || '(nothing)'}, right ${lines(after, before).join(' ') || '(nothing)'}`;
+};
 const facts = (draft: Draft, { pick, quick: n, said, gap }: Facts) => {
   const at = draft.steps.findIndex(({ name }) => name === draft.broken) + 1, quick = draft.quick[n];
   return `The inputs: ${draft.inputs.map(({ key, label }) => `${key} = ${label}`).join(', ')}
 ${draft.steps.map(({ name, about, code }, i) => `Step ${i + 1}, ${name}: ${about}${name === draft.broken ? ` (WRONG TODAY)\n${draft.wrong.code}` : `\n${code}`}`).join('\n')}
 The true rule: ${draft.rule}
 What step ${at} does wrong today: ${draft.mistake}
+The code is the truth. If a sentence here says something else, believe the code. The whole difference: ${difference(draft.wrong.code, rightOf(draft))}
 "right", step ${at} repaired:\n${rightOf(draft)}
 "quick", step ${at}: ${quick.does}\n${quick.code}
 "over", step ${at}: ${draft.over.does}\n${draft.over.code}
@@ -125,11 +131,20 @@ The missing piece for "gapHint": ${gap}
 The situations, and what people see:
 ${outcomes(pick.map((i) => draft.tries[i]), said)}`;
 };
-const cast = ({ client, other, letter }: Order, wish: string) => `${wish ? '' : `Invent the name of the company, it starts with ${letter}. `}The client: ${client.name}.${other ? ` ${other.ai ? `The company's own AI is called ${other.name}. It is sure of a wrong reason, another one than the client.` : `${other.name}, who ${other.job}, is sure of another wrong reason than ${client.name}.`} "otherSays" is what ${other.name} says about it, in the first person.` : ' There is no "otherSays".'}`;
+const cast = ({ client, other, letter, mood }: Order, wish: string) => `${wish ? '' : `Invent the name of the company, it starts with ${letter}. `}The client: ${client.name}.${other ? ` ${other.ai ? `The company's own AI is called ${other.name}. It is sure of a wrong reason, another one than the client.` : `${other.name}, who ${other.job}, is sure of another wrong reason than ${client.name}.`} "otherSays" is what ${other.name} says about it, in the first person.` : ' There is no "otherSays".'}${mood ? ` "guess": ${client.name} thinks that ${mood.guess}, and "ask" follows from that. One of the questions is what ${client.name} has tried: ${mood.tried}. The third "scout" looks at this: ${mood.aside}.` : ''}`;
+
+/** The first problem of the game, told without the ideas that an AI copies at once. */
+const first = storyOf(FIRST);
+const TOLD = JSON.stringify({
+  ...first, ask: 'His phone must be a magic one. Can you keep that phone out of my shop?', guess: 'Omar thinks the man has a strange phone.',
+  questions: [...first.questions.slice(0, 3), { label: 'What have you tried?', say: 'I put a sign on the door: be honest. He read it and nodded.', words: ['tried', 'try', 'already'] }],
+  scout: [...first.scout.slice(0, 2), { label: 'Look at the calendar on the wall', report: 'Monday says: poster. Friday says: dentist. There is nothing about phones.' }],
+  senior: first.senior.replace('Nobody broke in. ', ''), allGood: 'The code worked once for everybody, all month. Omar sold 210 umbrellas and took the sign off the door.',
+});
 
 /** The second half. */
 export const storyJob = (order: Order, draft: Draft, found: Facts, wish = '') => ({
-  system: answerIn(`${STORY}\n\nAN EXAMPLE for a shop, only for form and tone. Never use its story, its numbers or its jokes again:\n${JSON.stringify(storyOf(FIRST))}`),
+  system: answerIn(`${STORY}\n\nAN EXAMPLE for a shop, only for form and tone. Never use its story, its numbers or its jokes again:\n${TOLD}`),
   user: `${scene(order, wish)}\n${cast(order, wish)}\n\n${facts(draft, found)}`,
   schema: anything, form: 'own', slow: true, maxTokens: 3600,
 }) satisfies Job<Record<string, unknown>>;
@@ -140,8 +155,27 @@ export const mendStory = (raw: object, order: Order, draft: Draft, found: Facts,
   schema: anything, form: 'own', slow: true, maxTokens: 2600,
 }) satisfies Job<Record<string, unknown>>;
 
+const WORN = /\b(cats?|nephew|hack(ed|er|ers|ing)?|burglars?|umbrellas?|broke into|break-in|off and on|on and off)\b/i;
+/** Saying nothing is no decision, it is the end of one. */
+const COWARD = /\b(say nothing|tell nobody|do nothing|keep (it )?(quiet|secret)|hide (it|the)|hope (that )?(nobody|no one)|pretend|blame|lie to|ignore (it|them|the))\b/i;
+const numbers = (text: string | null) => (text ?? '').replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
+
+/** What code can see: used-up ideas, choices that are none, and a client who tells another story than the machine shows. */
+const slips = ({ worry, chain, ...story }: Story, { said }: Facts) => {
+  const worn = WORN.exec(JSON.stringify({ worry, chain, ...story }))?.[0];
+  const cheap = story.decision.choices.findIndex(({ label }) => COWARD.test(label));
+  const [seen] = said, told = numbers(`${worry} ${chain.join(' ')}`);
+  const shown = numbers(seen?.broken ?? null).filter((n) => !numbers(seen.right).includes(n));
+  return [
+    ...(worn ? [`Everybody writes about "${worn}". Find something of your own instead, everywhere it is used`] : []),
+    ...(cheap >= 0 ? [`decision.choices[${cheap}] is no choice a good person would make. Find one that helps somebody and costs somebody`] : []),
+    ...(shown.length && !shown.some((n) => told.includes(n)) ? [`"worry" and "chain" have to tell situation 1, with the numbers from there: people see ${JSON.stringify(seen.broken)}. You tell another one`] : []),
+  ];
+};
+
 /** The form of a story, and that it has as many endings as there are situations. */
-export const readStory = (raw: unknown, { pick }: Facts, order: Order) => {
+export const readStory = (raw: unknown, found: Facts, order: Order) => {
+  const { pick } = found;
   const { value, problems } = readForm(storyRules, raw);
   if (!value) return { value, problems };
   const forgotten = pick.map((_, i) => i + 1).filter((n) => !value.tries.some((one) => one.n === n));
@@ -149,7 +183,8 @@ export const readStory = (raw: unknown, { pick }: Facts, order: Order) => {
     ...(forgotten.length ? [`"tries" has nothing for situation ${forgotten.join(' and ')}. Send all ${pick.length}, each with its number "n"`] : []),
     ...(order.other && !value.otherSays ? [`"otherSays" is missing: what ${order.other.name} says about it`] : []),
   ];
-  return more.length ? { value: null, problems: more } : { value, problems };
+  // A slip is worth one more try. A story that still has one can be played.
+  return more.length ? { value: null, problems: more } : { value, problems: slips(value, found) };
 };
 
 /** Somebody else reads it before anybody plays it. */

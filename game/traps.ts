@@ -180,6 +180,23 @@ const JOBS: Record<FieldId, string[]> = {
 const ROBOTS = ['Atlas', 'Minerva', 'Captain Count', 'Professor Plus', 'Doctor Data'];
 const PEOPLE: Record<Size, [number, number]> = { shop: [30, 400], mid: [3000, 60_000], big: [300_000, 9_000_000] };
 
+/** What people think went wrong when they have no idea. Without this an AI always thinks of burglars. */
+const GUESSES = [
+  'the new colleague pressed a wrong button', 'the customers read it wrong', 'the printer mixes things up', 'the internet is too slow at night', 'a rival down the road is behind it', 'the last update broke it', 'the phone company is to blame',
+  'it is the heat', 'the summer time confuses the computer', 'somebody typed too fast', 'the supplier sent wrong numbers', 'the computer is simply too old', 'it happens only when it rains', 'people make it up to get something for free', 'the tax office changed a rule',
+  'the battery is nearly empty', 'too many people use it at once', 'it is their own fault', 'the screen shows it wrong and the rest is fine', 'the person before them left it like that', 'it is a holiday somewhere', 'the numbers come from last year', 'the AI is tired', 'one customer has a strange phone',
+];
+/** What they have tried already. */
+const TRIED = [
+  'counted everything by hand, until midnight', 'wrote a sign for the door', 'called the hotline and heard music', 'read the manual up to page four', 'asked the AI, and it said all is well', 'made tea and waited', 'changed the colour of the page', 'asked everybody at lunch', 'printed it, and then printed it again',
+  'moved the computer to another table', 'gave the unhappy people a biscuit', 'did it with pen and paper for a day', 'watched it very closely', 'slept on it', 'deleted it and typed it in again', 'said sorry eleven times',
+];
+/** Where there is something to see that does not help. */
+const ASIDES = [
+  'the calendar on the wall', 'the printer', 'a photo from the opening day', 'the guest book', 'the phone bill', 'the coffee machine', 'the lost property box', 'the plan of the shifts', 'the weather that night', 'the sticky notes on the screen', 'the drawer with the cables', 'the list of birthdays',
+  'the delivery that came that day', 'the suggestion box', 'the plant next to the computer', 'the parking place', 'the key board by the door', 'the radio', 'the notice board', 'the bin with the paper',
+];
+
 type Dice = () => number;
 const pick = <T>(list: readonly T[], dice: Dice) => list[Math.floor(dice() * list.length)];
 /** 4 827 people would look made up. 4 800 looks like somebody counted. */
@@ -198,6 +215,7 @@ export const draw = (field: FieldId, size: Size, had: string[] = [], dice: Dice 
     client: { name: pick(NAMES[look], dice), look },
     ...(size === 'shop' ? {} : { other: size === 'mid' ? { name: pick(NAMES[second], dice), job: pick(JOBS[field], dice), look: second, ai: false } : { name: pick(ROBOTS, dice), job: 'is the AI of the company', look: second, ai: true } }),
     people: round(low * (high / low) ** dice()),
+    mood: { guess: pick(GUESSES, dice), tried: pick(TRIED, dice), aside: pick(ASIDES, dice) },
   };
 };
 

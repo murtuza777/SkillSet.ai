@@ -162,6 +162,8 @@ export interface Order {
   other?: { name: string; job: string; look: Look; ai: boolean };
   people: number;
   letter: string;
+  /** Drawn at random too, so that no two clients think and do the same. */
+  mood?: { guess: string; tried: string; aside: string };
 }
 
 /** Takes over what the AI changed. A part that was fine and comes back in a wrong form stays as it was. */

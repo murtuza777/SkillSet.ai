@@ -18,6 +18,10 @@ describe('the seeds of made-up problems', () => {
       expect(had).toContain(draw(field, size, had).trap);
     }
   });
+  it('lets people think and try different things', () => {
+    const moods = Array.from({ length: 60 }, () => draw('code', 'shop').mood!);
+    for (const key of ['guess', 'tried', 'aside'] as const) expect(new Set(moods.map((mood) => mood[key])).size).toBeGreaterThan(8);
+  });
   it('has a second voice only in bigger companies, and it is an AI in the biggest', () => {
     for (let i = 0; i < 40; i++) {
       expect(draw('code', 'shop').other).toBeUndefined();

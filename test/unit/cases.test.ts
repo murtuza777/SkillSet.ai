@@ -76,6 +76,11 @@ describe('a whole problem as data', () => {
     expect(readForm(storyRules, { ...story, tell, jargon, blame }).value?.tell).toEqual({ ...tell, jargon, blame });
     const facts = { pick: FIRST.case!.tries.map((_, i) => i), quick: 0, said: [], gap: 'x' };
     expect(readStory({ ...storyOf(FIRST), tries: storyOf(FIRST).tries.filter(({ n }) => n !== 3) }, facts, ORDER).problems[0]).toContain('nothing for situation 3');
+    // Used-up ideas, a coward's choice and another story than the machine shows go back once, and can be played if they stay.
+    const said = [{ right: 'You pay $6', broken: 'We pay you $2', quick: 'You pay $6', over: 'You pay $10' }];
+    const slips = readStory({ ...storyOf(FIRST), worry: 'It was too cheap.', chain: ['a', 'b', 'c', 'd', 'e'], decision: { situation: 'x', choices: [1, 2, 3].map((n) => ({ label: n === 2 ? 'Say nothing' : `Pay ${n}`, later: 'y' })) } }, { ...facts, said }, ORDER);
+    expect(slips.value).not.toBeNull();
+    expect(slips.problems).toEqual([expect.stringContaining('Everybody writes about'), expect.stringContaining('choices[1]'), expect.stringContaining('situation 1')]);
     // The reader may only talk about what has to be true.
     const all = [{ field: 'guess', why: 'is wrong', serious: true }, { field: 'worry', why: 'says 3, and the facts say 3, so this is consistent, fine', serious: true }, { field: 'tries[2].ifFails', why: 'names a wrong number', serious: true }, { field: 'tell.blame', why: 'is unkind', serious: true }];
     expect(heard(all).map(({ field }) => field)).toEqual(['tries[2].ifFails']);

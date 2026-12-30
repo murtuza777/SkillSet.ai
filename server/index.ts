@@ -160,9 +160,9 @@ interface Half { order: Order; draft: Draft; wish: string }
 const inForm = async <T>(c: Ctx, raw: Record<string, unknown>, rules: z.ZodType, read: (raw: unknown) => { value: T | null; problems: string[] }, mend: (raw: object, problems: string[]) => Job<Record<string, unknown>>) => {
   delete raw.plan;
   const { value, problems } = read(raw);
-  if (value) return value;
+  if (value && !problems.length) return value;
   const better = await asked(c, mend(raw, problems));
-  return better.live ? read(mendWith(rules, raw, better.value)).value : null;
+  return (better.live ? read(mendWith(rules, raw, better.value)).value : null) ?? value;
 };
 const readDraft = (raw: unknown) => readForm(draftRules, raw);
 

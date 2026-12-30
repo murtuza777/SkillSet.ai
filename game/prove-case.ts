@@ -26,7 +26,7 @@ const tryAll = async (order: Order, draft: Draft, run: RunBox): Promise<Said[][]
 };
 
 /** Pieces of a line of code that could go missing: a call, a comparison, a sum, a word, a number. */
-const PIECES = /[\w.]+\([^()]*\)|[\w.]+(?:\[\w+\])? (?:[<>]=?|[!=]==?|%|\*|\/|\+|-) [\w.'"]+|![\w.]+|'[^']+'|\b\d+(?:\.\d+)?\b/g;
+const PIECES = /[\w.]+\((?:[^()]|\([^()]*\))*\)|[\w.]+(?:\[\w+\])? (?:[<>]=?|[!=]==?|%|\*|\/|\+|-) [\w.'"]+(?![\w.(])|![\w.]+|'[^']+'|\b\d+(?:\.\d+)?\b/g;
 /** When nothing of that makes the difference: all that is compared, handed on or worked out in that line, or one value of a row. */
 const WHOLE = /(?<=if \()[^;{}]{3,46}(?=\) )|(?<==>? |return )(?![{(])[^;{}]{3,46}(?=[;)])/g;
 const VALUES = /!?\b[a-z]\w*\.[a-z]\w*\b(?!\()/g;

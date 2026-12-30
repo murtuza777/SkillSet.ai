@@ -98,10 +98,11 @@ const one = async (order: Order): Promise<void> => {
       const { value, problems } = readStory(words, found, order);
       story = value;
       if (story) {
+        const slips = problems.length;
         const more = heard((await ask(readerJob(draft, found, story))).problems);
-        read = more.filter(({ serious }) => serious).length;
+        read = slips + more.filter(({ serious }) => serious).length;
         // Small things are put right once, and nobody argues about them after that.
-        if (!more.length || (round && !read)) break;
+        if (!slips && (!more.length || (round && !read))) break;
         problems.push(...more.map(({ field, why }) => `${field}: ${why}`));
         log(`reader (${round}, ${read} serious): ${problems.join(' // ').slice(0, 700)}`);
       } else log(`story (${round}): ${problems.join(' // ').slice(0, 500)}`);
@@ -135,7 +136,7 @@ const kinds = FIELDS.flatMap((field) => SIZES.map((size) => ({ field, size }))).
 const had: string[] = [];
 let next = 0, over = false;
 const from = Date.now();
-await Promise.all(Array.from({ length: 6 }, async () => {
+await Promise.all(Array.from({ length: 8 }, async () => {
   while (!over && made.length < want && next < want * 4) {
     // Every career and size gets its turn, shops twice as often.
     const { field, size } = kinds[next++ % kinds.length];
