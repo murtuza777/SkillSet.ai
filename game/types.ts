@@ -146,4 +146,47 @@ export interface Screen {
   records: { head: string[]; rows: string[][] };
 }
 
+export type Stop = 'phone' | 'mast' | 'server' | 'card' | 'till' | 'night' | 'you' | 'ana' | 'desk' | 'table' | 'list' | 'diary' | 'press' | 'door' | 'here' | 'london';
+
+/** One thing that really happened in the client's app. Only the harness makes these. */
+export interface Trace {
+  n: number;
+  name: 'press' | 'lever' | 'tap' | 'shut' | 'go' | 'fall' | 'wait' | 'keep' | 'known' | 'coin' | 'skip' | 'look' | 'ring' | 'letgo' | 'write' | 'turn' | 'pin';
+  /** Pretend milliseconds since the app started, and how long it takes. */
+  at: number;
+  ms: number;
+  id?: string;
+  what?: 'parcel' | 'answer' | 'ask' | 'slip' | 'clerk' | 'person' | 'coin' | 'ok' | 'yes' | 'no' | 'card' | 'note';
+  from?: Stop;
+  to?: Stop;
+  where?: Stop;
+  who?: string;
+  wish?: number;
+  tag?: string;
+  day?: string;
+  want?: string;
+  hour?: number;
+  by?: number;
+  count?: number;
+  free?: boolean;
+  later?: boolean;
+  on?: boolean;
+  text?: string;
+}
+
+/** What lies on the table now. Events are the show, this is the truth. */
+export type Table =
+  | { kind: 'twice'; wanted: number; count: number; slow: boolean; rack: { wish: number; tag: string; later: boolean; paid: boolean }[]; till: { wish: number; by: 'card' | 'night' }[] }
+  | { kind: 'last-one'; a: string[]; b: string[]; list: string[]; notes: string[]; unpaid: string[]; photo: { you: boolean; ana: boolean } }
+  | { kind: 'wrong-day'; diary: string; hour: number; note: string; here: number; london: number; londonDay: string };
+
+export interface TraceBatch {
+  kind: 'trace';
+  now: number;
+  events: Trace[];
+  /** Events that were too many to send. */
+  cut: number;
+  table: Table | null;
+}
+
 export type CheckResults = Record<string, { ok: boolean; why?: string }>;

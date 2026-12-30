@@ -271,23 +271,47 @@ const makeWorld = (kit) => {
   const dayBefore = (day) => iso(Date.parse(day) - DAY);
   const moment = (day, hour) => Date.parse(day) + hour * HOUR + AHEAD;
   const text = (day) => DAYS[new Date(Date.parse(day)).getUTCDay()];
-  const visit = { at: null, reminder: '' };
+  let kept = null, pinned = '', shown = '', acting = false;
+  const three = (day) => String(text(day) || '?').slice(0, 3);
+  const short = (at) => { try { return three(localDay(at)); } catch { return '?'; } };
+  const clean = (note) => String(note || '').replace('See you on ', '');
+  // The app's code sees a plain object. We see every write.
+  const visit = {
+    get at() { return kept; },
+    set at(at) { kept = at; kit.trace('write', { where: 'diary', day: short(at), hour: localHour(at), ms: 350 }, true); },
+    get reminder() { return pinned; },
+    set reminder(note) { pinned = note; kit.trace('pin', { where: 'press', day: clean(note).slice(0, 3), ms: 300 }, true); },
+  };
+  const eyes = (who) => ({
+    localDay: (at) => { const day = localDay(at); kit.trace('look', { who, where: 'here', day: three(day), hour: localHour(at), ms: 600 }, true); return day; },
+    londonDay: (at) => { const day = londonDay(at); kit.trace('look', { who, where: 'london', day: three(day), hour: new Date(at).getUTCHours(), ms: 600 }, true); return day; },
+    localHour: (at) => { const hour = localHour(at); kit.trace('look', { who, where: 'here', day: short(at), hour, ms: 600 }, true); return hour; },
+    nextDay: (day) => { const next = nextDay(day); kit.trace('turn', { where: who, by: 1, day: three(next), ms: 350 }, true); return next; },
+    dayBefore: (day) => { const next = dayBefore(day); kit.trace('turn', { where: who, by: -1, day: three(next), ms: 350 }, true); return next; },
+  });
+  const card = (day, hour) => { kit.trace('go', { id: 'card', what: 'card', from: 'phone', to: 'diary', day: three(day), hour, ms: 450 }, true); };
   let want = null, log = [], said = '';
-  const { write } = kit.load('reminder.js').make({ localDay, londonDay, localHour, dayBefore, text });
+  const { write: print } = kit.load('reminder.js').make({ ...eyes('press'), text });
+  const write = (at) => { kit.trace('go', { id: 'copy', what: 'card', from: 'diary', to: 'press', day: short(at), hour: localHour(at), ms: 300 }, true); return print(at); };
   const diary = kit.load('diary.js').make({ visit, write, moment });
-  const form = kit.load('booking.js').make({ save: (day, hour) => diary.save(day, hour), now: () => clock, nextDay, localDay, londonDay });
+  const form = kit.load('booking.js').make({ save: (day, hour) => { card(day, hour); return diary.save(day, hour); }, now: () => clock, ...eyes('phone') });
   const clockText = (hour) => String(Math.floor(hour)).padStart(2, '0') + ':' + (hour % 1 ? '30' : '00');
-  const done = (day, hour, answer) => {
+  const done = async (day, hour, answer) => {
+    const note = clean(visit.reminder);
+    if (answer) kit.trace('fall', { id: 'card', where: 'phone', text: answer, ms: 400 }, true);
+    else kit.trace('go', { id: 'note', what: 'note', from: 'press', to: 'door', day: note.slice(0, 3), want: three(day), ms: 600 }, true);
+    await kit.settle();
+    shown = note;
     said = answer || '';
     want = { day, hour };
-    log.unshift([text(day) + ' ' + clockText(hour), (visit.reminder || '-').replace('See you on ', '')]);
+    log.unshift([text(day) + ' ' + clockText(hour), note || '-']);
   };
   const t = {
     FRIDAY, SATURDAY, THURSDAY,
     clock: (hour) => { clock = Date.parse(THURSDAY) + hour * HOUR + AHEAD; },
-    pick: async (day, hour) => { await kit.wait(10); done(day, hour, form.pick(day, hour)); },
-    tomorrow: async (hour) => { await kit.wait(10); done(FRIDAY, hour, form.tomorrow(hour)); },
-    move: async (day, hour) => { await kit.wait(10); done(day, hour, diary.move(day, hour)); },
+    pick: async (day, hour) => { await kit.wait(10); await done(day, hour, form.pick(day, hour)); },
+    tomorrow: async (hour) => { await kit.wait(10); await done(FRIDAY, hour, form.tomorrow(hour)); },
+    move: async (day, hour) => { await kit.wait(10); card(day, hour); await done(day, hour, diary.move(day, hour)); },
     reminder: () => visit.reminder.replace('See you on ', ''),
     wait: kit.wait,
   };
@@ -297,18 +321,19 @@ const makeWorld = (kit) => {
   };
   return {
     t,
-    press: (id) => act[id] && act[id](),
+    press: async (id) => { if (acting || !act[id]) return; acting = true; try { await act[id](); } finally { acting = false; } },
+    table: () => ({ kind: 'wrong-day', diary: kept === null ? '' : short(kept), hour: kept === null ? 0 : localHour(kept), note: clean(pinned).slice(0, 3), here: localHour(clock), london: new Date(clock).getUTCHours(), londonDay: three(londonDay(clock)) }),
     lever: (id, value) => { t.clock(value ? 20 : 11); },
     screen: () => {
       const right = want && text(want.day);
-      const got = t.reminder();
+      const got = shown;
       return {
         title: W.place,
         clock: 'Thu ' + clockText(localHour(clock)),
         lines: want
           ? [{ text: 'You want', right: right + ' ' + clockText(want.hour) }, { text: 'Reminder: See you on', right: got || '...', tone: got === right ? 'good' : 'bad' }, ...(said ? [{ text: said, tone: 'bad' }] : [])]
           : [{ text: 'Pick a day below.', tone: 'soft' }],
-        buttons: [{ id: 'morning', label: 'Friday 10:00' }, { id: 'afternoon', label: 'Friday 17:30' }, { id: 'evening', label: 'Friday 19:00' }, { id: 'tomorrow', label: 'Tomorrow 10:00' }, { id: 'move', label: 'Move it to Thursday', off: !visit.at }],
+        buttons: [{ id: 'morning', label: 'Friday 10:00', off: acting }, { id: 'afternoon', label: 'Friday 17:30', off: acting }, { id: 'evening', label: 'Friday 19:00', off: acting }, { id: 'tomorrow', label: 'Tomorrow 10:00', off: acting }, { id: 'move', label: 'Move it to Thursday', off: !visit.at || acting }],
         broken: said ? said + '.' : want && got !== right ? 'You want ' + right + '. The reminder says ' + (got || 'nothing') + '.' : null,
         records: { head: ['Wanted', 'Reminder says'], rows: log.slice(0, 6) },
       };

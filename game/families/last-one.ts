@@ -288,15 +288,41 @@ const makeWorld = (kit) => {
   const on = {}, list = [], callers = [], log = [];
   const A = W.spots[0], B = W.spots[1];
   const taken = () => list.map((one) => one[W.spot]);
-  const letGo = (spot, name) => { const i = list.findIndex((one) => one[W.spot] === spot && one.name === name); if (i >= 0) list.splice(i, 1); };
-  const pay = async (name) => { const refused = on.refuse; await kit.wait(4000); if (refused) unpaid.add(name); else unpaid.delete(name); return !refused; };
-  const server = kit.load('server.js').make({ list, pay, letGo });
-  const desk = kit.load('phone.js').make({ list, callers });
+  const photo = { you: true, ana: true }, asked = {};
+  let trips = 0;
+  const home = (name) => (name === 'Ana' ? 'ana' : name === 'Mr Hill' ? 'desk' : 'you');
+  const tags = (names) => names.slice(-6).map((name) => String(name).slice(0, 12));
+  const reads = /^(\d+|some|find|findIndex|filter|includes|every|forEach|map|reduce|length)$/;
+  // The same list, but we notice when somebody reads it.
+  const watched = (who) => new Proxy(list, { get: (all, key) => { if (key === Symbol.iterator || (key !== 'length' && reads.test(String(key)))) look(who); return all[key]; } });
+  let lastLook = '';
+  const look = (who) => { const free = !taken().includes(A), sign = who + free + kit.tick(); if (sign !== lastLook) { lastLook = sign; kit.trace('look', { who, where: 'list', free, ms: 350 }); } return free; };
+  const letGo = (spot, name) => { const i = list.findIndex((one) => one[W.spot] === spot && one.name === name); if (i >= 0) list.splice(i, 1); kit.trace('letgo', { who: name, where: 'table' }); };
+  const pay = async (name) => { const refused = on.refuse, id = 'c' + ++trips; kit.trace('go', { id, what: 'coin', who: name, from: 'server', to: 'card', ms: 2000 }); await kit.wait(2000); kit.trace('go', { id, what: refused ? 'no' : 'ok', who: name, from: 'card', to: 'server', ms: 2000 }); await kit.wait(2000); if (refused) unpaid.add(name); else unpaid.delete(name); return !refused; };
+  const server = kit.load('server.js').make({ list: watched('server'), pay, letGo });
+  const desk = kit.load('phone.js').make({ list: watched('desk'), callers });
   const note = (name, spot, answer) => { log.unshift([kit.time(kit.now()), spot, name + ': ' + answer]); return answer; };
-  const ask = async (spot, name) => { await kit.wait(200); const answer = await server.book(spot, name); await kit.wait(200); return answer; };
-  const openPage = (name) => { const page = kit.load('page.js').make({ taken, ask }); return { book: async (spot = A) => note(name, spot, await page.book(spot, name)) }; };
+  const reply = (id, name, from, answer) => { kit.trace('go', { id, what: answer === 'Booked' ? 'yes' : 'no', who: name, from, to: answer === 'Booked' ? 'table' : home(name), ms: 500, text: answer }); return kit.wait(500); };
+  const ask = async (spot, name) => {
+    const id = 'a' + ++trips;
+    asked[name] = true;
+    kit.trace('go', { id, what: 'person', who: name, from: home(name), to: 'server', ms: 500, text: spot });
+    await kit.wait(500);
+    const answer = await server.book(spot, name);
+    await reply(id, name, 'server', answer);
+    return answer;
+  };
+  const openPage = (name) => { const page = kit.load('page.js').make({ taken: () => { photo[home(name)] = look(home(name)); return taken(); }, ask });
+    return { book: async (spot = A) => { asked[name] = false; const answer = await page.book(spot, name); if (!asked[name]) kit.trace('shut', { where: home(name), who: name, text: answer }); return note(name, spot, answer); } };
+  };
   const holders = (spot) => [...list, ...callers].filter((one) => one[W.spot] === spot).map((one) => one.name);
-  const phone = async (spot = A, name = 'Mr Hill') => note(name, spot, await desk.book(spot, name));
+  const phone = async (spot = A, name = 'Mr Hill') => {
+    kit.trace('ring', { where: 'desk', who: name, ms: 700 });
+    await kit.wait(700);
+    const answer = await desk.book(spot, name);
+    await reply('h' + ++trips, name, 'desk', answer);
+    return note(name, spot, answer);
+  };
   const t = { open: openPage, phone, turn: (id, value = true) => { on[id] = value; }, wait: kit.wait, holders: (spot = A) => holders(spot).length, who: (spot = A) => holders(spot).join(' and '), A, B };
   const unpaid = new Set();
   let pages = { you: openPage('You'), ana: openPage('Ana') };
@@ -312,6 +338,7 @@ const makeWorld = (kit) => {
       return doing(() => [pages.you.book()]);
     },
     lever: (id, value) => { on[id] = value; },
+    table: () => ({ kind: 'last-one', a: tags(holders(A)), b: tags(holders(B)), list: tags(list.map((one) => one.name)), notes: tags(callers.map((one) => one.name)), unpaid: tags([...unpaid]), photo: { ...photo } }),
     screen: () => {
       const here = holders(A);
       const free = !busy && here.length === 1 && unpaid.has(here[0]);

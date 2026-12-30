@@ -1,5 +1,5 @@
 import { boxSource, type BoxJob } from './kit';
-import type { CheckResults, Mission, Screen } from './types';
+import type { CheckResults, Mission, Screen, TraceBatch } from './types';
 
 /**
  * The locked box, browser side. Code written by an AI, or by a player, runs in a
@@ -7,7 +7,7 @@ import type { CheckResults, Mission, Screen } from './types';
  * It can't see the game, the page, saved data or the internet.
  */
 const FRAME = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:"><script>
-let worker, timer;
+let worker, timer, seen = 0, second = 0;
 const stop = () => { clearTimeout(timer); if (worker) worker.terminate(); worker = null; };
 const up = (message) => parent.postMessage(message, '*');
 const beat = (ms) => { clearTimeout(timer); timer = setTimeout(() => { stop(); up({ kind: 'crash', why: 'It never finished, so I stopped it' }); }, ms); };
@@ -16,14 +16,19 @@ onmessage = ({ data }) => {
   if (data.kind === 'act') { if (worker) worker.postMessage(data.act); return; }
   stop();
   worker = new Worker(URL.createObjectURL(new Blob([data.source], { type: 'text/javascript' })));
-  worker.onmessage = (event) => { if (data.mode === 'checks') clearTimeout(timer); else beat(3000); up(event.data); if (data.mode === 'checks') stop(); };
+  worker.onmessage = (event) => {
+    const s = Math.floor(Date.now() / 1000);
+    if (s !== second) { second = s; seen = 0; }
+    if (++seen > 120) { stop(); return up({ kind: 'crash', why: 'It sent far too many messages, so I stopped it' }); }
+    if (!event.data || event.data.key !== data.key) return;
+    if (data.mode === 'checks') clearTimeout(timer); else beat(3000); up(event.data); if (data.mode === 'checks') stop(); };
   worker.onerror = (event) => { event.preventDefault(); stop(); up({ kind: 'crash', why: event.message || 'The code does not start' }); };
   beat(3000);
 };
 up({ kind: 'ready' });
 <\/script>`;
 
-type Message = { kind: 'ready' } | { kind: 'crash'; why: string } | { kind: 'checks'; results: CheckResults } | { kind: 'screen'; screen: Screen };
+type Message = { kind: 'ready' } | { kind: 'crash'; why: string } | { kind: 'checks'; results: CheckResults } | { kind: 'screen'; screen: Screen } | TraceBatch;
 
 const openBox = (onMessage: (message: Message) => void) => {
   const frame = document.createElement('iframe');
@@ -48,7 +53,7 @@ const openBox = (onMessage: (message: Message) => void) => {
   frame.srcdoc = FRAME;
   document.body.append(frame);
   return {
-    run: (job: BoxJob) => send({ kind: 'run', mode: job.mode, source: boxSource(job) }),
+    run: (job: BoxJob) => { const key = crypto.getRandomValues(new Uint32Array(4)).join('-'); send({ kind: 'run', mode: job.mode, key, source: boxSource({ ...job, key }) }); },
     act: (act: object) => send({ kind: 'act', act }),
     close: () => {
       window.removeEventListener('message', listen);
@@ -61,7 +66,7 @@ const openBox = (onMessage: (message: Message) => void) => {
 export const runChecks = (job: BoxJob): Promise<CheckResults> =>
   new Promise((resolve) => {
     const box = openBox((message) => {
-      if (message.kind === 'screen') return;
+      if (message.kind === 'screen' || message.kind === 'trace') return;
       const results =
         message.kind === 'checks'
           ? message.results
@@ -76,10 +81,11 @@ export const checkMission = (mission: Mission, files: Mission['files'], checks =
   runChecks({ files, harness: mission.harness, mode: 'checks', checks });
 
 /** The client's app, running on the phone. */
-export const openApp = (mission: Mission, files: Mission['files'], on: { screen: (screen: Screen) => void; crash: (why: string) => void }) => {
+export const openApp = (mission: Mission, files: Mission['files'], on: { screen: (screen: Screen) => void; crash: (why: string) => void; trace?: (batch: TraceBatch) => void }) => {
   const box = openBox((message) => {
     if (message.kind === 'screen') on.screen(message.screen);
     if (message.kind === 'crash') on.crash(message.why);
+    if (message.kind === 'trace') on.trace?.(message);
   });
   box.run({ files, harness: mission.harness, mode: 'live' });
   return {

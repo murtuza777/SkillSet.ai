@@ -324,35 +324,63 @@ const harness = (s: Skin) => {
 const makeWorld = (kit) => {
   const W = ${words};
   const on = {}, list = [], charges = [];
-  let note = '', ids = 0, messages = 0, wanted = 0, lastTap = -1e9, dropped = false, busy = 0, open = 0, slow = 0;
+  let note = '', ids = 0, messages = 0, wanted = 0, dropped = false, busy = 0, asking = 0, last = 0, open = 0, slow = 0, trips = 0;
+  // Every tap leaves a mark that copies of the order keep and the app's code never sees.
+  const TAP = Symbol('tap'), wishes = [0], went = new Set();
+  const mark = (thing) => { const n = thing && thing[TAP]; return { wish: n ? wishes[n] : wanted === 1 ? 1 : 0, tag: thing && thing.id !== undefined ? String(thing.id).slice(0, 8) : '' }; };
   const show = (text) => { note = String(text); };
-  const take = (thing) => { charges.push({ at: kit.now(), item: (thing && thing.item) || W.item, price: (thing && thing.price) || W.price }); };
-  const payments = kit.load('payments.js').make({ take });
-  const closing = kit.load('closing.js').make({ [W.many]: list, take });
-  const later = async (ms, go) => { await kit.wait(ms); go(); };
+  const take = (thing, by) => {
+    charges.push({ at: kit.now(), item: (thing && thing.item) || W.item, price: (thing && thing.price) || W.price, by, ...mark(thing) });
+    kit.trace('coin', { ...mark(thing), from: by, to: 'till', ms: 350, count: charges.length }, true);
+  };
+  const payments = kit.load('payments.js').make({ take: (thing) => take(thing, 'card') });
+  const closing = kit.load('closing.js').make({ [W.many]: list, take: (thing) => take(thing, 'night') });
+  const later = async (ms, go) => { await kit.wait(ms); await go(); };
   const askToPay = (thing) => {
     const message = { id: 'message-' + ++messages, [W.one]: thing };
-    later(700, () => payments.message(message));
-    if (on.card) { slow++; later(60700, () => { slow--; payments.message({ ...message }); }); }
+    const who = { ...mark(thing), tag: 'm' + messages };
+    const hear = async (copy, n) => {
+      const id = who.tag + '-' + n, had = charges.length;
+      kit.trace('go', { id, what: 'slip', from: 'card', to: 'till', ms: 500, ...who });
+      await kit.wait(500);
+      await payments.message(copy);
+      if (charges.length === had) kit.trace('known', { id, where: 'till' });
+    };
+    asking++;
+    kit.trace('go', { id: who.tag, what: 'ask', from: 'server', to: 'card', ms: 500, ...who });
+    later(500, () => hear(message, 1).finally(() => { asking--; last = kit.tick(); }));
+    if (on.card) { slow++; kit.far(60500).then(() => { slow--; return hear({ ...message }, 2); }); }
   };
   const server = kit.load('server.js').make({ [W.many]: list, askToPay });
   const post = async (thing) => {
-    await kit.wait(400);
-    if (on.sending && !dropped) { dropped = true; await kit.wait(2600); return { ok: false }; }
+    const id = 'p' + ++trips, who = mark(thing);
+    went.add(thing && thing[TAP]);
+    const hop = (what, from, to) => { kit.trace('go', { id, what, from, to, ms: 300, ...who }); return kit.wait(300); };
+    const lose = async (ms) => { dropped = true; kit.trace('fall', { id, where: 'mast', ms: 400 }); kit.trace('wait', { where: 'phone', ms }); await kit.wait(ms); return { ok: false }; };
+    await hop('parcel', 'phone', 'mast');
+    if (on.sending && !dropped) return lose(2700);
+    await hop('parcel', 'mast', 'server');
+    const had = list.length;
     const reply = await server.receive({ ...thing });
-    await kit.wait(300);
-    if (on.waiting && !dropped) { dropped = true; await kit.wait(2300); return { ok: false }; }
+    kit.trace(list.length > had ? 'keep' : 'known', { id, where: 'server' });
+    await hop('answer', 'server', 'mast');
+    if (on.waiting && !dropped) return lose(2100);
+    await hop('answer', 'mast', 'phone');
     return reply;
   };
   const sender = kit.load('send.js').make({ post });
   const app = kit.load('app.js').make({ send: (thing) => sender.send(thing), show, newId: () => 'n' + ++ids });
   const tap = async (payLater) => {
-    if (kit.now() - lastTap > 2000) { wanted++; if (payLater) open++; dropped = false; }
-    lastTap = kit.now();
+    // Tapping while it is still sending is impatience, not a second order.
+    if (!busy || kit.tick() - last > 10000) { wanted++; if (payLater) open++; dropped = false; }
+    last = kit.tick();
     busy++;
-    try { await app.tap({ from: 'you', item: W.item, price: W.price, ...(payLater ? { payLater: true } : {}) }); } finally { busy--; }
+    const n = wishes.push(wanted) - 1;
+    kit.trace('tap', { wish: wanted, later: payLater });
+    try { await app.tap({ [TAP]: n, from: 'you', item: W.item, price: W.price, ...(payLater ? { payLater: true } : {}) }); } finally { busy--; last = kit.tick(); if (!went.has(n)) kit.trace('shut', { where: 'phone', wish: wishes[n] }); }
   };
-  const closeUp = async () => { kit.skipTo(Date.UTC(2026, 2, 5, 23)); await closing.run(); open = 0; await kit.wait(1000); };
+  const walk = (from, to) => { kit.trace('go', { id: 'clerk', what: 'clerk', from, to, ms: 900 }); return kit.wait(900); };
+  const closeUp = async () => { kit.skipTo(Date.UTC(2026, 2, 5, 23)); await walk('night', 'server'); await closing.run(); open = 0; await kit.settle(); await walk('server', 'night'); };
   const paid = () => charges.reduce((sum, c) => sum + c.price, 0);
   const t = { tap: () => tap(false), tapLater: () => tap(true), turn: (id) => { on[id] = true; }, wait: kit.wait, closing: closeUp, charges: () => charges.length };
   const usd = (n) => '$' + n.toFixed(2);
@@ -360,8 +388,13 @@ const makeWorld = (kit) => {
     t,
     press: (id) => tap(id === 'later'),
     lever: (id, value) => { if (id === 'closing') return closeUp(); on[id] = value; },
+    table: () => ({
+      kind: 'twice', wanted, count: charges.length, slow: slow > 0,
+      rack: list.slice(-6).map((one) => ({ ...mark(one), later: Boolean(one && one.payLater), paid: Boolean(one && one.paid) })),
+      till: charges.slice(-12).map(({ wish, by }) => ({ wish, by })),
+    }),
     screen: () => {
-      const quiet = !busy && kit.now() - lastTap > 4000;
+      const quiet = !busy && !asking && kit.tick() - last > 500;
       const extra = charges.length > wanted;
       const lost = quiet && charges.length < wanted - open;
       return {
@@ -375,7 +408,7 @@ const makeWorld = (kit) => {
         ],
         buttons: [{ id: 'now', label: W.button }, { id: 'later', label: 'Pay later' }],
         broken: extra ? 'You wanted ' + wanted + ' and paid for ' + charges.length + '.' : lost ? 'You wanted ' + wanted + ' and got ' + charges.length + '.' : null,
-        records: { head: ['Time', 'What', 'Charged'], rows: charges.map((c) => [kit.time(c.at), c.item, usd(c.price)]) },
+        records: { head: ['Time', 'What', 'Charged'], rows: charges.slice(-8).map((c) => [kit.time(c.at), c.item, usd(c.price)]) },
       };
     },
   };
