@@ -49,7 +49,9 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
       add(crossing ? 'road_straight_crossing' : piece, moved(x, 0, z, turns * QUARTER));
       if (piece === 'road_straight' && (i + j) % 2 === 0) {
         const side = (i + j) % 4 === 0 ? 1 : -1;
-        lamps.push(turns ? { at: [x, z + side * 0.9], turn: side > 0 ? QUARTER : -QUARTER } : { at: [x + side * 0.9, z], turn: side > 0 ? Math.PI : 0 });
+        // In front of a door the lamp stands aside, or it hides the client from the camera.
+        const aside = Object.values(STOPS).some(({ road }) => road[0] === i && road[1] === j) ? 0.95 : 0;
+        lamps.push(turns ? { at: [x + aside, z + side * 0.9], turn: side > 0 ? QUARTER : -QUARTER } : { at: [x + side * 0.9, z + aside], turn: side > 0 ? Math.PI : 0 });
       }
       continue;
     }

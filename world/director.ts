@@ -19,6 +19,8 @@ export interface Frame {
   tall: [number, number];
   /** How wide and high the whole subject is from here. With this, all of it stays in the part of the screen that no words cover. */
   whole?: [number, number];
+  /** No further away than this, because something stands behind the camera. The lens gets wider instead. */
+  most?: number;
   /** On the way to another shot, 0 to 1. */
   toward?: { frame: Frame; part: number };
 }
@@ -48,6 +50,7 @@ export const poseFor = (shot: Frame, aspect: number, free: Free = ALL): Pose => 
     const fits = Math.max(shot.whole[0] / (2 * half * aspect * wide), shot.whole[1] / (2 * half * high), (shot.high * 0.72) / (2 * half));
     return { at: shot.at.clone(), yaw: shot.yaw, pitch: shot.pitch, lens, far: fits, x: (free.left + free.right) / 2, y: (free.top + free.bottom) / 2 };
   }
+  if (shot.most && far > shot.most) return { at: shot.at.clone(), yaw: shot.yaw, pitch: shot.pitch, lens: Math.min(90, MathUtils.radToDeg(2 * Math.atan((half * far) / shot.most))), far: shot.most, x, y };
   return { at: shot.at.clone(), yaw: shot.yaw, pitch: shot.pitch, lens, far, x, y };
 };
 

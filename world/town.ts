@@ -707,7 +707,7 @@ export class Town implements Place {
       case 'later':
         // First the whole street, then the jar.
         if (state.bug && (state.bug.state === 'caught' || state.bug.state === 'loose')) return { moves: true, frame: { at: new Vector3((person[0] + this.jarAt.x) / 2, 0.44, (person[1] + this.jarAt.z) / 2), yaw: face - 0.1, pitch: 0.12, lens: 26, high: 1.16, across: 1.02, wide: [0.4, 0.5], tall: [0.5, 0.33] } };
-        return { frame: { at: new Vector3(person[0] - 0.1 * out[1], 0.55, person[1]), yaw: face - 0.12, pitch: 0.16, lens: 28, high: 2.1, across: 2.1, wide: [0.42, 0.54], tall: [0.5, 0.34] }, moves: true };
+        return { frame: { at: new Vector3(person[0] - 0.1 * out[1], 0.55, person[1]), yaw: face - 0.12, pitch: 0.16, lens: 28, high: 2.1, across: 2.1, wide: [0.42, 0.54], tall: [0.5, 0.34], most: ACROSS }, moves: true };
       default: {
         const [x, z] = middle(STUDIO);
         return { frame: { at: new Vector3(x + 0.1, 1.6, z + 0.6), yaw: 0.36, pitch: 0.2, lens: 32, high: 4.7, across: 3.5, wide: [0.66, 0.46], tall: [0.5, 0.3] } };
@@ -715,6 +715,8 @@ export class Town implements Place {
     }
   }
 }
+/** Lamps and houses on the other side of the street begin right behind this. */
+const ACROSS = 2.3;
 /** The camera stands in front of somebody. */
 const close = ({ shot }: StageState) => shot === 'client' || shot === 'client-close' || shot === 'later';
 const CARMAT = new Matrix4();
