@@ -1,13 +1,16 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { fieldOf } from '@/game/fields';
 import { buildMission, withFix } from '@/game/mission';
 import { SKINS } from '@/game/skins';
 import type { Level, Skin } from '@/game/types';
 import { happen, hear, setMoods, setStage, stage, useStage, type Shot } from '@/world/stage';
 
+import { HelpWord } from './guide/help';
+import { Mark } from './guide/ring';
 import { Heading } from './kit/heading';
 import { SoundWord } from './kit/hud';
 import { Say } from './kit/say';
@@ -42,13 +45,19 @@ export const Shout = ({ lines, className = '', as: Tag = 'p' }: { lines: string[
   <Tag className={`shout slam ${className}`}>{lines.map((line, i) => <span key={line} style={{ '--n': i } as never}>{line} </span>)}</Tag>
 );
 
-const LEVELS: { id: Level; label: string }[] = [{ id: 'none', label: 'Plain words' }, { id: 'some', label: 'A little' }, { id: 'job', label: 'I write code' }];
+/** Who does not know what code looks like can see it here: the same thought three times. */
+const LEVELS: { id: Level; label: string; what: string; like: ReactNode }[] = [
+  { id: 'none', label: 'Plain words', what: 'Best for a start.', like: 'Already paid? Then stop.' },
+  { id: 'some', label: 'A little', what: 'You fill a small gap.', like: <code>if (paid) <u>____</u></code> },
+  { id: 'job', label: 'I write code', what: 'You change the code.', like: <code>{'if (order.paid) return order;'}</code> },
+];
 
 /** The one question about you. Asked after the first catch, and again whenever you like. */
 export const LevelQuestion = ({ now, onLevel }: { now?: Level | null; onLevel: (level: Level) => void }) => (
   <section className="level" data-over>
     <Heading level="h2" className="shout">How much code do you want to see?</Heading>
-    <Slabs label="How much code">{LEVELS.map(({ id, label }) => <Slab key={id} aria-pressed={now ? now === id : undefined} onClick={() => { sound('good'); onLevel(id); }}>{label}</Slab>)}</Slabs>
+    <p className="hook small">You need none. Change it any time.</p>
+    <Slabs label="How much code">{LEVELS.map(({ id, label, what, like }) => <Slab key={id} aria-pressed={now ? now === id : undefined} more={<><span>{what}</span> <span className="like">{like}</span></>} onClick={() => { sound('good'); onLevel(id); }}>{label}</Slab>)}</Slabs>
   </section>
 );
 
@@ -69,6 +78,7 @@ export const Title = ({ onPlay }: { onPlay: () => void }) => {
           <span className="sr">SkillSet. </span>
           {['The AI does', 'the work.', 'You make', 'the calls.'].map((line, i) => <span key={line} className={i > 1 ? 'you' : ''} style={{ '--n': i > 1 ? i + 1.6 : i } as never}>{line} </span>)}
         </h1>
+        <p className="what"><span className="hook">A free game: find the mistakes of the AI.</span><span className="hook small">For everyone from 13. You need no code.</span></p>
         <div className="start">
           <Slab tone="sun" onClick={onPlay}>Play</Slab>
           <a className="quiet" href="/about">How it works</a>
@@ -81,8 +91,8 @@ export const Title = ({ onPlay }: { onPlay: () => void }) => {
 type Beat = 'boast' | 'try' | 'alarm' | 'caught' | 'level' | 'ring';
 const SHOTS: Record<Beat, Shot> = { boast: 'machine', try: 'machine', alarm: 'machine', caught: 'jar', level: 'jar', ring: 'room' };
 
-/** The first forty seconds: the AI says "fixed", you pull a lever, it lied, you catch the bug. */
-export const ColdOpen = ({ caller, onLevel, onDrive }: { caller: Skin; onLevel: (level: Level, caught: boolean) => void; onDrive: () => void }) => {
+/** The first forty seconds: the AI says "fixed", you pull a lever, it lied, you catch the bug. `onLook` is for people who want to see what else there is. */
+export const ColdOpen = ({ caller, onLevel, onDrive, onLook }: { caller: Skin; onLevel: (level: Level, caught: boolean) => void; onDrive: () => void; onLook: () => void }) => {
   const [beat, setBeat] = useState<Beat>('boast');
   const [got, setGot] = useState(false);
   const works = useStage((state) => state.works);
@@ -153,18 +163,20 @@ export const ColdOpen = ({ caller, onLevel, onDrive }: { caller: Skin; onLevel: 
   useEnter(beat === 'alarm' ? grab : beat === 'ring' ? drive : null);
 
   const playing = beat === 'boast' || beat === 'try' || beat === 'alarm';
+  const help = beat === 'boast' ? 'try' : beat;
   return (
     <main className={`ui game cold is-${beat}`}>
-      <div className="top"><SoundWord />{playing && beat !== 'alarm' && <button type="button" className="word" onClick={() => { sound('back'); setBeat('level'); }}>Skip</button>}</div>
+      <div className="top"><HelpWord flow="open" scene={help} /><SoundWord />{playing && beat !== 'alarm' && <button type="button" className="word" onClick={() => { sound('back'); setBeat('level'); }}>Skip</button>}</div>
       <Heading className="sr">The studio at night</Heading>
 
       {playing && (
         <div className="claim" data-over>
+          {beat !== 'alarm' && <p className="hook case">In this app people paid twice. Quill, your AI, says:</p>}
           <p className="shout fixed"><b>FIXED!</b>{beat === 'alarm' && <em>NOT</em>}</p>
           {beat === 'boast' && <Say key="boast" by="quill" name text="Nobody pays twice now." />}
-          {beat === 'try' && <Shout key={step} className="todo" lines={[{ order: 'Order one.', wifi: 'Now cut the wifi.', again: 'Order again.' }[step]]} />}
+          {beat === 'try' && <Shout key={step} className="todo" lines={{ order: ['Is it? Try it.', 'Order one.'], wifi: ['Now cut the wifi.'], again: ['Order again.'] }[step]} />}
           {beat === 'alarm' && <Say key="oh" by="quill" name text="Oh." />}
-          <p className="sr" aria-live="polite">{beat === 'try' ? { order: 'Order one.', wifi: 'Now cut the wifi.', again: 'Order again.' }[step] : beat === 'alarm' ? 'It is not fixed. A bug climbs out. Catch it!' : ''}</p>
+          <p className="sr" aria-live="polite">{beat === 'try' ? { order: 'Is it? Try it. Order one.', wifi: 'Now cut the wifi.', again: 'Order again.' }[step] : beat === 'alarm' ? 'It is not fixed. A bug climbs out. Catch it!' : ''}</p>
         </div>
       )}
       {playing && (
@@ -181,14 +193,19 @@ export const ColdOpen = ({ caller, onLevel, onDrive }: { caller: Skin; onLevel: 
         )}
       </AnimatePresence>
 
-      {got && (beat === 'caught' || beat === 'level') && <div className="won" data-over><Shout as="h2" lines={['You caught it.', "The AI didn't."]} /><p className="sr" aria-live="polite">You caught it. The AI did not.</p></div>}
+      {beat === 'try' && <Mark at={step === 'wifi' ? '.rig .lever' : '.rig .keys button'} loud={Boolean(nudged)} />}
+
+      {got && (beat === 'caught' || beat === 'level') && <div className="won" data-over><Shout as="h2" lines={['You caught it.', "The AI didn't."]} /><p className="hook so">That is the game. The AI says it is done. You check.</p><p className="sr" aria-live="polite">You caught it. The AI did not.</p></div>}
       {beat === 'level' && <LevelQuestion onLevel={(level) => { onLevel(level, got); setBeat('ring'); }} />}
 
       {beat === 'ring' && (
         <div className="call-in">
           {!works && <div className="phone ringing" aria-hidden="true"><div className="glass"><b>{caller.client.name}</b></div></div>}
           <Say by={caller.client.look} name={caller.client.name} text="It happened again! Can you come?" />
-          <Slab tone="sun" size="big" onClick={drive}>{`Drive to ${caller.client.name}`}</Slab>
+          <div className="go-on">
+            <Slab tone="sun" size="big" onClick={drive} more={`${fieldOf(caller.id).name}, ${fieldOf(caller.id).minutes} minutes.${caller === ROSA ? ' A good first job.' : ''}`}>{`Drive to ${caller.client.name}`}</Slab>
+            <Slab size="small" onClick={onLook}>Show me other jobs</Slab>
+          </div>
         </div>
       )}
     </main>

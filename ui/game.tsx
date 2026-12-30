@@ -16,7 +16,7 @@ import { FrontPage } from './page/front-page';
 import { PlayMission, stopOf } from './play/play';
 import { sound } from './sound';
 import { save, savedNow, useSaved, type Saved } from './store';
-import { Town } from './town';
+import { Town, type Own } from './town';
 
 const seed = () => 1 + Math.floor(Math.random() * 1e9);
 
@@ -56,6 +56,8 @@ export const Game = () => {
   // Null: nobody has decided yet, so it follows from what is saved.
   const [view, setView] = useState<View | null>(null);
   const [fresh, setFresh] = useState(false);
+  /** The way into town for somebody who does not want the job that just called. */
+  const [browse, setBrowse] = useState(false);
   const [invite, setInvite] = useState<Invite | null>(null);
   const now: View = view ?? (saved?.level ? 'town' : 'title');
 
@@ -116,7 +118,9 @@ export const Game = () => {
   if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={toTown} onAgain={() => { const { skin } = savedNow().job!; const again = () => startJob(skin); if (stage().place === 'town') again(); else travel(skin.place, again); }} />;
   if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={toTown} onAgain={openPage} />;
   if (now === 'open')
-    return <ColdOpen caller={invite?.skin ?? SKINS[0]} onLevel={learned} onDrive={() => { if (invite) { const { skin, cause } = invite; setInvite(null); play(skin, cause); } else travel('The town', () => { setFresh(true); setView('town'); }); }} />;
+    return <ColdOpen caller={invite?.skin ?? SKINS[0]} onLevel={learned} onDrive={() => { if (invite) { const { skin, cause } = invite; setInvite(null); play(skin, cause); } else travel('The town', () => { setFresh(true); setView('town'); }); }} onLook={() => travel('The town', () => { setInvite(null); setBrowse(true); setView('town'); })} />;
   if (now === 'title' || !saved) return <Title onPlay={() => enterStudio(() => setView('open'))} />;
-  return <Town saved={saved} fresh={fresh} onPlay={play} onPage={openPage} onLevel={(level) => save({ level })} />;
+  /** Doors with a flow of their own. The rest of the town comes from `SKINS` and `FIELDS`. */
+  const own: Own = { post: { go: openPage, half: Boolean(saved.page && saved.page.scene !== 'later') } };
+  return <Town saved={saved} fresh={fresh} choose={browse} own={own} onPlay={play} onLevel={(level) => save({ level })} />;
 };
