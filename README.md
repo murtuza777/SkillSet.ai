@@ -23,6 +23,10 @@ A free 3D browser game about the skills that still matter when AI can do the wor
 | **Words** | Walt's cinema, The Lantern | A lovely ad that promises things nobody can keep |
 | **Design** | The Harbour Post | A page that looks good and fails its readers |
 
+| Numbers: June's kiosk | Words: Walt's cinema |
+|---|---|
+| ![June next to a giant ice cream](public/world/client-june.webp) | ![The Lantern with its letter board](public/world/marquee.webp) |
+
 New here? Sana and Scout show you what to do in your first job, and "What do I do?" (or "Help" on a phone) is always at the top.
 
 - **What it is and why:** [docs/IDEA.md](docs/IDEA.md)

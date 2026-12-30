@@ -111,7 +111,9 @@ flowchart LR
 
 **5. AI-written code runs in the player's browser, in a locked box.** It has no network and no access to the page or the saved game. Code that never ends is stopped after three seconds.
 
-**6. There is always a practice crew.** If the AI is off, broken, or has used its money for the day, a crew with fixed answers takes over. The game says so.
+**6. Voices are recorded, not generated while you play.** Every sentence we wrote is a small sound file, made once with the open model [Kokoro](https://github.com/hexgrad/kokoro). That costs nothing for each player. What the AI writes live has no recording, so there the person says a few fitting words ("Oh no.") and the screen shows the rest.
+
+**7. There is always a practice crew.** If the AI is off, broken, or has used its money for the day, a crew with fixed answers takes over. The game says so.
 
 ### What changed from the approved plan, and why
 
@@ -143,20 +145,22 @@ These are estimates from our real prompts at $0.30 in and $1.20 out for a millio
 
 | | Result |
 |---|---|
-| Rules, all nine puzzles in four different stories, robot players, driving, the packed models | 105 automatic tests |
-| API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics | 15 automatic tests |
+| Rules, all twelve puzzles, the ad, the guide, voices and sound, robot players, driving, the packed models | 216 automatic tests |
+| API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics | 20 automatic tests |
 | Full plays in a real browser, desktop and phone, all three levels, with and without a pretend AI | Work from start to end |
 | Hostile code in the locked box: page, storage, network, endless loops, endless memory, faked results | All blocked. Code that eats memory without end crashed the tab with the first, longer timer. With the shorter one it is stopped, but on a weak device it could still happen. A refresh brings the game back |
 | Every town job in a real browser: phone, small phone, desktop, keyboard only, reduced motion, without 3D, and lost on purpose | Work from start to end |
 | Keyboard only, refresh in the middle, broken save, nine screen widths | Work |
+| The real AI on the live site: talking, repairing, checking, ads, front page, new jobs | Works. Most questions take 1 to 4 seconds. A vague order often gets a wrong repair, a precise one mostly a right one, and that is the game |
+| Sound: 742 recorded lines, one voice at a time, music without drop-outs in our measurements | Works. A speech recogniser understood nearly all lines. Nobody has listened to all of them yet |
 | Accessibility scan of the screens (WCAG AA) | No known problems |
 
-**Not tested yet:** the real AI model, Safari and Firefox, how smooth the 3D runs on real phones and graphics cards, and real people.
+**Not tested yet:** Safari and Firefox, how smooth the 3D runs on real phones and graphics cards, and real people.
 
 ## Launch
 
 1. Go live with a low daily limit ($1 a day).
-2. Connect the Azure model and measure it with `npm run try-model`.
+2. The Azure model is connected and measured.
 3. Ten friends play first. We fix what confuses them.
 4. Small Reddit and Discord communities, then Show HN and Product Hunt.
 
@@ -176,7 +180,7 @@ We need about 100 starts before reading anything into them.
 
 ## Not in this version
 
-Accounts, payments, certificates, leaderboards, voice, playing with friends, more fields.
+Accounts, payments, certificates, leaderboards, talking to the crew with your own voice, playing with friends, more fields.
 
 ## Risks
 
