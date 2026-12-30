@@ -119,7 +119,12 @@ const Teach = ({ flow, scene, field }: GuideProps) => {
     const timer = setInterval(look, 160);
 
     // Who does the right thing knows it, also when nobody had said it yet.
-    const knows = (fits: (lesson: Lesson) => boolean) => { const { taught } = savedNow(); learn(...lessons.filter((lesson) => fits(lesson) && !taught.includes(key(lesson))).map(key)); };
+    // We hear a letter before the field does. Drawing the page again right then would wipe it out, so we wait until the field has it.
+    const knows = (fits: (lesson: Lesson) => boolean) => {
+      const { taught } = savedNow();
+      const keys = lessons.filter((lesson) => fits(lesson) && !taught.includes(key(lesson))).map(key);
+      if (keys.length) setTimeout(() => learn(...keys));
+    };
     const touch = () => { touched = performance.now(); };
     const click = ({ target: hit }: MouseEvent) => {
       if (!(hit instanceof Element) || hit.closest('.help, .hud, .top, .end-top')) return;
