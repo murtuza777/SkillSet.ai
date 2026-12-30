@@ -9,42 +9,53 @@ import type { StopId } from './stage';
  *   J                June's ice cream kiosk
  *   X                the phone box where new clients call
  *   1 2 3            shops that can call   4 5 6  offices   7 8  towers
+ *   o k              an office and a tower that never call
  */
 export const MAP = [
-  'tBBbBBBbBBBBbBt',
-  'b#############B',
-  'b#bb1#bb4#6bt#b',
-  'B#Bt7#BbB#8pB#b',
-  'b#Mpp#bPb#bJB#B',
+  // The street of the towers and the business quarter.
+  'ttktktktkttkttt',
+  'tks7sokpss8sktt',
   't#############t',
-  'b#bp2#psp#3bb#b',
-  'B#Bt5#Xsp#BtB#b',
-  'b#RbW#pSp#bTb#t',
+  'b#psp#pps#psp#b',
+  'o#s4s#o5s#s6o#b',
+  'b#############b',
+  // The old town. This is row 0.
+  'tBBbb#3bb#BbbBt',
+  'b#############B',
+  'b#bbb#bbb#bbt#b',
+  'B#Btb#BbB#BpB#b',
+  'b#Mp2#bPb#bJB#B',
+  't#############t',
+  'b#bpb#psp#bbb#b',
+  'B#BtB#Xsp#BtB#b',
+  'b#RbW#pSp#1Tb#t',
   't#############s',
   'ssssssssdssssss',
   '~~~~~~~~d~~~~~~',
   '~~~~~~~~d~~~~~~',
 ];
 export const TILE = 2;
+/** The town grew to the north. Rows up there count down from 0, so nothing old ever moves. */
+export const NORTH = 6;
 export const WIDE = MAP[0].length;
-export const DEEP = MAP.length;
+/** The rows from 0 to the end of the pier. */
+export const DEEP = MAP.length - NORTH;
 
 export type Tile = [column: number, row: number];
 export type Spot = [x: number, z: number];
 
-/** The middle of a tile. The town's middle is 0, 0. */
+/** The middle of a tile. The middle of the old town is 0, 0. */
 export const middle = ([i, j]: Tile): Spot => [(i - (WIDE - 1) / 2) * TILE, (j - (DEEP - 3) / 2) * TILE];
 export const tileAt = (x: number, z: number): Tile => [Math.round(x / TILE + (WIDE - 1) / 2), Math.round(z / TILE + (DEEP - 3) / 2)];
-export const letter = (i: number, j: number) => MAP[j]?.[i] ?? '~';
+export const TILES: Tile[] = MAP.flatMap((row, n) => [...row].map((_, i): Tile => [i, n - NORTH]));
+/** Around the old town lies the sea, around the new part there are only hills. */
+export const letter = (i: number, j: number) => MAP[j + NORTH]?.[i] ?? (j < 0 ? 'h' : '~');
 export const isRoad = (i: number, j: number) => letter(i, j) === '#';
 /** The van may go anywhere flat. Houses stop it. The sea does not, and that is its own problem. */
 export const isOpen = (i: number, j: number) => '#psd~'.includes(letter(i, j)) || letter(i, j) === 'X';
 export const isWater = (i: number, j: number) => letter(i, j) === '~';
 
-const find = (what: string): Tile => {
-  const j = MAP.findIndex((row) => row.includes(what));
-  return [MAP[j].indexOf(what), j];
-};
+const find = (what: string): Tile => TILES.find((tile) => letter(...tile) === what)!;
 
 export interface Stop {
   id: StopId;
@@ -71,14 +82,14 @@ export const STOPS: Record<StopId, Stop> = {
   june: stop('june', 'J', [0, 1]),
   workshop: stop('workshop', 'X', [-1, 0]),
   walt: stop('walt', 'W', [0, 1]),
-  shop1: stop('shop1', '1', [1, 0]),
-  shop2: stop('shop2', '2', [1, 0]),
-  shop3: stop('shop3', '3', [-1, 0]),
-  mid1: stop('mid1', '4', [1, 0]),
-  mid2: stop('mid2', '5', [1, 0]),
-  mid3: stop('mid3', '6', [-1, 0]),
-  big1: stop('big1', '7', [1, 0]),
-  big2: stop('big2', '8', [-1, 0]),
+  shop1: stop('shop1', '1', [0, 1]),
+  shop2: stop('shop2', '2', [0, 1]),
+  shop3: stop('shop3', '3', [0, 1]),
+  mid1: stop('mid1', '4', [0, 1]),
+  mid2: stop('mid2', '5', [0, 1]),
+  mid3: stop('mid3', '6', [0, 1]),
+  big1: stop('big1', '7', [0, 1]),
+  big2: stop('big2', '8', [0, 1]),
 };
 export const STUDIO = find('S');
 export const START: Tile = [STUDIO[0], STUDIO[1] + 1];
@@ -121,11 +132,11 @@ export const way = (from: Tile, to: Tile): Tile[] => {
 export const nearestRoad = (x: number, z: number): Tile => {
   let best: Tile = START;
   let least = Infinity;
-  for (let j = 0; j < DEEP; j++) for (let i = 0; i < WIDE; i++) {
-    if (!isRoad(i, j)) continue;
-    const [a, b] = middle([i, j]);
+  for (const tile of TILES) {
+    if (!isRoad(...tile)) continue;
+    const [a, b] = middle(tile);
     const far = (a - x) ** 2 + (b - z) ** 2;
-    if (far < least) { least = far; best = [i, j]; }
+    if (far < least) { least = far; best = tile; }
   }
   return best;
 };

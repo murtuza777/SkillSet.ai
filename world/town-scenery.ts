@@ -3,10 +3,11 @@ import { BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Me
 import type { Assets } from './assets';
 import { bitsPaint } from './bits-paint';
 import { makeKiosk } from './kiosk';
+import { NEW } from './offices';
 import { lampPicture, toyPaint, type Glow } from './paint';
 import { box, build, drawn, moved, signLetters, type Bit } from './shapes';
 import type { CallStop, StopId } from './stage';
-import { DEEP, dice, isRoad, isWater, letter, middle, roadPiece, STOPS, STUDIO, TILE, WIDE, type Spot } from './town-map';
+import { DEEP, dice, isRoad, isWater, letter, middle, NORTH, roadPiece, STOPS, STUDIO, TILE, TILES, WIDE, type Spot } from './town-map';
 import { makePhoneBox } from './van-model';
 
 const QUARTER = Math.PI / 2;
@@ -21,6 +22,8 @@ export const houseOn = (i: number, j: number) => {
   if (what === 'b') return dice(i, j) < 0.5 ? 'building_A' : 'building_B';
   return `building_${'CDEFGH'[Math.floor(dice(i, j) * 6)]}`;
 };
+/** The houses we built ourselves, by their letter. */
+const NEWER: Record<string, keyof typeof NEW> = { 1: 'shop', 2: 'shop', 3: 'shop', 4: 'office', 5: 'office', 6: 'office', o: 'office', 7: 'tower', 8: 'spire' };
 /** A house looks at the street, and at the camera when it can. */
 const facing = (i: number, j: number) => (isRoad(i, j + 1) ? 0 : isRoad(i + 1, j) ? 1 : isRoad(i - 1, j) ? 3 : isRoad(i, j - 1) ? 2 : 0);
 
@@ -41,7 +44,8 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
   const lamps: Lamp[] = [];
   const trees: Spot[] = [];
 
-  for (let j = 0; j < DEEP; j++) for (let i = 0; i < WIDE; i++) {
+  const built = new Map<keyof typeof NEW, Matrix4[]>();
+  for (const [i, j] of TILES) {
     const what = letter(i, j);
     const [x, z] = middle([i, j]);
     if (what === '~') continue;
@@ -78,6 +82,14 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
     if (what === 'X') continue;
     // June has no house, only her kiosk.
     if (what === 'J') continue;
+    const shape = NEWER[what] ?? (what === 'k' ? (dice(i, j) < 0.5 ? 'tower' : 'spire') : null);
+    if (shape) {
+      // Where nobody calls a house may be smaller, so the towers with a door stay the tallest.
+      const matrix = moved(x, 0, z).scale(what === 'k' ? new Vector3(0.94, 0.62 + dice(i, j, 6) * 0.26, 0.94) : what === 'o' ? new Vector3(1, 0.82 + dice(i, j, 6) * 0.3, 1) : new Vector3(1, 1, 1));
+      const list = built.get(shape);
+      if (list) list.push(matrix); else built.set(shape, [matrix]);
+      continue;
+    }
     const turn = facing(i, j);
     add(houseOn(i, j), moved(x, 0, z, turn * QUARTER));
     const [ox, oz] = [Math.round(Math.sin(turn * QUARTER)), Math.round(Math.cos(turn * QUARTER))];
@@ -109,13 +121,20 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
   };
   const flat = /^(road_|base$)/;
   for (const [toy, list] of many) place(assets.toy(toy), /^(building_|watertower)/.test(toy) ? house : plain, list, !flat.test(toy));
+  const own = toyPaint(glow, null, { color: '#b4c4cf', vertexColors: true }, true);
+  for (const [shape, list] of built) {
+    const mesh = place(NEW[shape](), own, list);
+    // The same house, but every one has its own colour of stone.
+    list.forEach((_, n) => mesh.setColorAt(n, new Color(['#ffffff', '#cfe3e0', '#ffdcc8', '#d9d6f2', '#f3e6c4'][n % 5])));
+  }
 
   // The heads of the street lamps, and the light they throw.
   const heads = lamps.map(({ at, turn }) => moved(at[0] + Math.cos(turn) * 0.21, 1.075, at[1] - Math.sin(turn) * 0.21, turn));
   const bulb = build([[box(0.13, 0.035, 0.062, 0.01), '#ffd79a', {}, 5]]);
   place(bulb, bitsPaint(glow), heads, false);
-  const corner: Spot = [middle([0, 0])[0] - 2, middle([0, 0])[1] - 2];
-  const wide = WIDE * TILE + 4;
+  const north = middle([0, -NORTH])[1];
+  const wide = Math.max(WIDE, DEEP + NORTH) * TILE + 4;
+  const corner: Spot = [-wide / 2, north - 2];
   const shops = (Object.keys(SIGNS) as (keyof typeof SIGNS)[]).map((id) => ({ at: [STOPS[id].person[0] - 0.2, STOPS[id].person[1]] as Spot, size: 2, color: { rosa: '#ff7a52', theo: '#5fb7ff', mina: '#5fe0b8', post: '#b98aff', june: '#6fe3ff' }[id], strength: 0.8 }));
   const [px, pz] = middle(STOPS.workshop.tile);
   glow.lamps.value = lampPicture([
@@ -258,8 +277,9 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
   place(build([[box(1.7, 0.07, 0.3, 0.02), '#8a5a3c']]), wood, planks);
   place(build([[new CylinderGeometry(0.07, 0.07, 0.8, 8), '#5e3a24']]), wood, posts);
 
-  const land = new Mesh(new BoxGeometry(WIDE * TILE + 0.5, 0.9, (DEEP - 2) * TILE + 0.5), new MeshStandardMaterial({ color: '#6a6f78', roughness: 1 }));
-  land.position.set(0, -0.46, 0);
+  const deep = (DEEP - 2 + NORTH) * TILE;
+  const land = new Mesh(new BoxGeometry(WIDE * TILE + 0.5, 0.9, deep + 0.5), new MeshStandardMaterial({ color: '#6a6f78', roughness: 1 }));
+  land.position.set(0, -0.46, north - TILE / 2 + deep / 2);
   land.receiveShadow = true;
   group.add(land);
 
@@ -267,7 +287,7 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
   const hills: Matrix4[] = [];
   for (let n = 0; n < 26; n++) {
     const angle = Math.PI * (0.96 + (n / 25) * 1.08), far = 34 + dice(n, 1) * 14;
-    const hill = moved(Math.cos(angle) * far * 1.25, -1.5, Math.sin(angle) * far * 0.9 - 2, dice(n, 2) * 6);
+    const hill = moved(Math.cos(angle) * far * 1.25, -1.5, Math.sin(angle) * far * 0.9 - 2 - NORTH * 1.6, dice(n, 2) * 6);
     hills.push(hill.scale(new Vector3(7 + dice(n, 3) * 6, 2.6 + dice(n, 4) * 3.4, 7 + dice(n, 5) * 4)));
   }
   place(new SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: '#1c4a4a', roughness: 1, flatShading: true }), hills, false);
@@ -278,7 +298,7 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
   return { group, trees, signs, roofSign, lamps, dog, moonAt: new Vector3(-16, 20, 9) };
 };
 
-const letterColumn = (what: string) => { for (let j = 0; j < DEEP; j++) for (let i = 0; i < WIDE; i++) if (letter(i, j) === what) return i; return 0; };
+const letterColumn = (what: string) => TILES.find((tile) => letter(...tile) === what)![0];
 export const shoreLine = () => middle([0, DEEP - 2])[1] - TILE / 2 + 0.25;
 export { isWater };
 

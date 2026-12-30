@@ -36,7 +36,8 @@ export const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angl
 export const newVan = ([x, z]: Spot, turn = Math.PI / 2): Van => ({ x, z, turn, vx: 0, vz: 0, spin: 0, drift: false, y: 0, vy: 0, wet: 0 });
 
 /** How big a house is on its tile, so the van can use the pavement. */
-const HALF: Record<string, [number, number]> = { b: [0.78, 0.78], B: [0.98, 0.82], R: [0.98, 0.8], T: [0.98, 0.78], M: [0.82, 0.74], P: [1, 0.82], S: [0.98, 0.86], t: [0.55, 0.55], X: [0.26, 0.26] };
+const SHOP: [number, number] = [0.88, 0.76], OFFICE: [number, number] = [0.9, 0.78], TOWER: [number, number] = [0.95, 0.8];
+const HALF: Record<string, [number, number]> = { b: [0.78, 0.78], B: [0.98, 0.82], R: [0.98, 0.8], T: [0.98, 0.78], M: [0.82, 0.74], P: [1, 0.82], S: [0.98, 0.86], t: [0.55, 0.55], X: [0.26, 0.26], 1: SHOP, 2: SHOP, 3: SHOP, 4: OFFICE, 5: OFFICE, 6: OFFICE, o: OFFICE, 7: TOWER, 8: TOWER, k: TOWER, h: [1, 1] };
 
 export interface Bump { x: number; z: number; hard: number; tile: Tile }
 
