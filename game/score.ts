@@ -1,4 +1,5 @@
 import { lastRound, works, type Play } from './play';
+import { howReleased, releaseNews } from './rollout';
 import type { Mission } from './types';
 
 export interface SkillNote {
@@ -21,13 +22,18 @@ const note = (ok: boolean, yes: string, no: string): SkillNote => ({ ok, text: o
  */
 export const readSkills = (mission: Mission, play: Play): Skill[] => {
   const name = mission.skin.client.name;
-  const guess = mission.clues[0].id;
+  // Somebody who disagrees has only a guess too.
+  const guesses = [mission.clues[0].id, 'other'];
   const key = mission.clues.find((clue) => clue.key)!;
   const first = play.rounds[0];
   const shipped = works(play.final);
+  // What people complained about after the release was found by them, not by the player.
+  const told = play.rollout?.flatMap((step) => step.told ?? []) ?? [];
   const hidden = mission.checks.filter(({ id }) => !mission.given.includes(id)).map(({ id }) => id);
-  const sawFail = play.broke.length > 0 || play.rounds.some(({ results }) => [...hidden, ...play.checks.map(({ id }) => id)].some((id) => results[id] && !results[id].ok));
-  const provenLast = Object.entries(lastRound(play)?.results ?? {}).filter(([id, { ok }]) => ok && !mission.given.includes(id)).length;
+  const sawFail = play.broke.length > 0 || play.rounds.some(({ results }) => [...hidden, ...play.checks.map(({ id }) => id)].some((id) => results[id] && !results[id].ok && !told.includes(id)));
+  const proven = Object.entries(lastRound(play)?.results ?? {}).filter(([id, { ok }]) => ok && !mission.given.includes(id)).map(([id]) => id);
+  const provenLast = proven.length;
+  const released = howReleased(play);
   const { cards = [], text = '', clear } = play.told ?? {};
   const wrote = text.length > 0;
 
@@ -36,7 +42,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       id: 'frame', name: 'Frame', about: 'Find the real problem',
       notes: [
         note(play.asked.length >= 2, `You asked ${name} ${play.asked.length} questions first`, `You asked ${name} ${play.asked.length ? 'only one question' : 'nothing'} before starting`),
-        note(play.clues.length > 1, `You looked past ${name}'s first guess`, `You only had ${name}'s guess to go on`),
+        note(play.clues.some((id) => !guesses.includes(id)), `You looked past ${name}'s first guess`, `You only had ${name}'s guess to go on`),
         note(play.clues.includes(key.id), 'You found the clue that explains it', 'The clue that explains it stayed hidden'),
       ],
     },
@@ -45,14 +51,14 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       notes: [
         note(Boolean(first?.brief.clues.includes(key.id)), 'Your first brief had the clue that matters', 'Your first brief missed the clue that matters'),
         note(Boolean(first?.brief.files.includes(mission.needs.file)), `You gave Quill the right file, ${mission.needs.file}`, `Quill never got ${mission.needs.file} in the first brief`),
-        note(Boolean(first) && !first.brief.clues.includes(guess), `You did not pass on ${name}'s guess as a fact`, `You passed on ${name}'s guess as if it were a fact`),
+        note(Boolean(first) && !first.brief.clues.some((id) => guesses.includes(id)), `You did not pass on ${mission.other ? 'a' : `${name}'s`} guess as a fact`, `You passed on ${mission.other ? 'a' : `${name}'s`} guess as if it were a fact`),
       ],
     },
     {
       id: 'check', name: 'Check', about: 'Prove it, do not trust it',
       notes: [
-        note(play.broke.length > 0 || provenLast > 0, 'You tried things nobody asked you to try', 'You only looked at the checks you were given'),
-        note(sawFail || (shipped && provenLast > 1), sawFail ? 'You found a hole before the client did' : 'You looked for holes, and there were none', 'You did not find the hole'),
+        note(play.broke.length > 0 || proven.some((id) => !told.includes(id)), 'You tried things nobody asked you to try', 'You only looked at the checks you were given'),
+        note(sawFail || (shipped && provenLast > 1 && !told.length), sawFail ? 'You found a hole before the client did' : 'You looked for holes, and there were none', told.length ? 'People found the hole, not you' : 'You did not find the hole'),
         note(provenLast >= 2, 'You proved the last version with extra checks', 'The last version went out with little proof'),
       ],
     },
@@ -60,7 +66,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       id: 'decide', name: 'Decide', about: 'Own the choice',
       notes: [
         note(shipped, 'What you shipped works', 'What you shipped still had a hole'),
-        note(play.power >= 0, 'You stayed within the crew power', 'You used more crew power than planned'),
+        released ?? note(play.power >= 0, 'You stayed within the crew power', 'You used more crew power than planned'),
         note((play.decision?.why.length ?? 0) >= 12, 'You said why', 'You did not say why'),
       ],
     },
@@ -97,10 +103,12 @@ export const oneMonthLater = (mission: Mission, play: Play): Later => {
   const failed = mission.checks.filter(({ id }) => play.final && !play.final[id]?.ok);
   const choice = mission.decision.choices.find(({ id }) => id === play.decision?.id);
   const good = failed.length === 0;
+  const release = releaseNews(mission, play);
   return {
     good,
     events: [
-      ...(good ? [{ good: true, text: mission.allGood }] : failed.slice(0, 3).map(({ ifFails }) => ({ good: false, text: ifFails }))),
+      ...release,
+      ...(good ? [{ good: true, text: mission.allGood }] : failed.slice(0, release.length ? 2 : 3).map(({ ifFails }) => ({ good: false, text: ifFails }))),
       ...(choice ? [{ good: true, text: choice.later }] : []),
       ...(!good && (play.told?.cards.includes('fix') || play.told?.text) ? [{ good: false, text: `${mission.skin.client.name} had told everyone it was fixed.` }] : []),
       ...(play.told?.cards.includes('never') ? [{ good: false, text: `Something else broke in week three. "You said never again," said ${mission.skin.client.name}.` }] : []),

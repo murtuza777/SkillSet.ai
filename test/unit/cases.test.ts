@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FIRST } from '@/game/cases/first';
+import { CASES } from '@/game/cases';
 import { CAUSE } from '@/game/case';
 import { draftRules, readForm, rightOf, storyRules, toCase, withLazy, type Order } from '@/game/case-rules';
 import { arrange, proveCase } from '@/game/prove-case';
@@ -14,8 +15,8 @@ const ORDER: Order = { field: 'code', size: 'shop', trap: 'x', place: 'y', clien
 const change = (skin: Skin, more: Partial<NonNullable<Skin['case']>>): Skin => ({ ...skin, case: { ...skin.case!, ...more } });
 
 describe('a whole problem as data', () => {
-  it('holds for the first one', async () => {
-    expect(await proveCase(FIRST, runInNode)).toEqual([]);
+  it.each(CASES.map((skin) => [skin.id, skin] as const))('holds for %s', async (_, skin) => {
+    expect(await proveCase(skin, runInNode)).toEqual([]);
   });
 
   it('tells Ledger what came out and what should have', async () => {
