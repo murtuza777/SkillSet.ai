@@ -68,7 +68,7 @@ export const FORECAST: Skin = {
         { label: 'Keep them there, and do not say why', later: 'It was quiet for three weeks. Then a cook asked about it in front of the whole company.' },
       ],
     },
-    other: { name: 'Atlas', job: 'the AI of Moon Noodles', look: 'theo', ai: true, says: 'Tokyo is our best shop. I am 99 percent sure. I am always 99 percent sure.' },
+    other: { name: 'Atlas', job: 'is the AI of Moon Noodles', look: 'theo', ai: true, says: 'Tokyo is our best shop. I am 99 percent sure. I am always 99 percent sure.' },
     senior: 'Atlas did not lie. It compared numbers and never asked what they were. A number without its unit is only half a number: yen, euros, grams, hours. When one number is a hundred times bigger than the others, do not ask who typed it wrong. Ask what it counts.',
     allGood: 'The new shops opened where the guests are, and people stood in line on the first day. The shop in Tokyo got a second chair.',
   },
