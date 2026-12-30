@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { FIRST } from '@/game/cases/first';
@@ -91,6 +93,16 @@ describe('a whole problem as data', () => {
     expect(badRule(heard([{ field: 'rule', why: 'pays people who bought nothing', serious: true }]))).toBe(true);
     expect(badRule(heard([{ field: 'rule', why: 'is very simple', serious: false }, { field: 'worry', why: 'wrong number', serious: true }]))).toBe(false);
   });
+  it('keeps the problems in the database whole, also where words were mended', async () => {
+    const lines = readFileSync('d1/migrations/0006_words.sql', 'utf8').split('\n').filter((line) => line.startsWith('INSERT'));
+    const skins = lines.map((line) => JSON.parse(line.slice(line.indexOf("'{\"") + 1, line.lastIndexOf("}'") + 1).replaceAll("''", "'")) as Skin);
+    expect(skins).toHaveLength(9);
+    for (const skin of skins) {
+      expect(await proveCase(skin, runInNode), skin.title).toEqual([]);
+      expect(skin.case!.decision.choices.map(({ label }) => label).join(), skin.title).not.toMatch(/quietly|only the .* who (ask|ring)/);
+    }
+  }, 30_000);
+
   it('wants real names, and no school book', () => {
     const draft = draftOf(FIRST), bare = draft.tries.map(({ label }, i) => ({ label, input: { price: ['A', 'B', 'C'][i % 3], codes: 1 } }));
     expect(readForm(draftRules, { ...draft, tries: bare }).problems.join()).toContain('real names');

@@ -166,7 +166,7 @@ These are estimates from our real prompts at $0.30 in and $1.20 out for a millio
 
 | | Result |
 |---|---|
-| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 415 automatic tests |
+| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 416 automatic tests |
 | API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics, a slow AI, missing files, inventing problems | 32 automatic tests |
 | Full plays in a real browser, desktop and phone, all three levels, with and without a pretend AI | Work from start to end |
 | Hostile code in the locked box: page, storage, network, endless loops, endless memory, faked results | All blocked. Code that eats memory without end crashed the tab with the first, longer timer. With the shorter one it is stopped, but on a weak device it could still happen. A refresh brings the game back |

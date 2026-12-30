@@ -1,5 +1,5 @@
 import { env as testEnv } from 'cloudflare:test';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { azureReply, fakeAzure } from '../../dev/fake-ai';
 import type { Draft, Facts } from '../../game/case-rules';
@@ -134,6 +134,8 @@ describe('ads for Walt', () => {
 });
 
 describe('problems that the AI invents', () => {
+  // The real database starts with some. Here every test brings its own.
+  beforeEach(async () => { await base.DB.prepare('DELETE FROM cases').run(); });
   const shop = { field: 'code', size: 'shop' };
   /** What a browser finds out when it tries the machine. Here all situations of the example hold in their order. */
   const found = (draft: Draft, change: Partial<Facts> = {}) => ({ pick: draft.tries.map((_, i) => i), said: draft.tries.map(() => ({ right: 'You pay $6', broken: 'You pay $2', quick: 'You pay $6', over: null })), quick: 0, gap: 'Math.min(codes, 1)', ...change });
