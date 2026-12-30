@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { COST, MAX_QUESTIONS } from '@/game/play';
+import { activeChecks, COST, foundBy, MAX_QUESTIONS } from '@/game/play';
 import { happen, useStage } from '@/world/stage';
 
 import { Heading } from '../kit/heading';
@@ -10,6 +10,7 @@ import { Receipt } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { music, sound } from '../sound';
+import { NOTED } from './desk';
 import { useNudge, useStuck } from './hints';
 import { bugIn, type SceneProps } from './kit';
 import { Clip, Cost, Print } from './papers';
@@ -23,7 +24,7 @@ import { useApp } from './use-app';
 const FINDS: Record<string, string> = { log: 'Facts. What was written down?', mail: 'What did people see?', compare: 'What was different then?' };
 
 /** The hunt. The client's own code runs on the table, and the player makes it go wrong. */
-export const Plan = ({ mission, play, move }: SceneProps) => {
+export const Plan = ({ mission, play, move, before }: SceneProps) => {
   const { client } = mission.skin;
   const trick = useTrick(play.id);
   const drawn = useStage(({ works, ready }) => works && ready);
@@ -34,12 +35,16 @@ export const Plan = ({ mission, play, move }: SceneProps) => {
   const [hand, setHand] = useState<'app' | 'scout'>('app');
   const { say, now, talk } = useTalk(play.jobs.length || trick ? [] : [{ by: 'quill', name: true, text: mission.wording.sure }, { by: 'scout', name: true, text: 'Go on. Make it go wrong.' }]);
 
-  const app = useApp(mission, mission.files, 'before', (what, _how, steps) => {
+  const app = useApp(mission, mission.files, 'before', (what, how, steps) => {
     keepTrick(play.id, steps, what);
     setHand('app');
     setReading(null);
-    say({ by: 'scout', name: true, text: what, stay: true });
     happen('act', { who: 'quill', what: 'hide' });
+    // What went wrong by hand is on Ledger's list from now on.
+    const found = foundBy(mission, steps.map(({ id }) => id), before);
+    const fresh = Object.keys(found).some((id) => !activeChecks(mission, play).some((check) => check.id === id));
+    say({ by: 'scout', name: true, text: what, stay: true }, ...(fresh ? [{ by: 'ledger' as const, name: true, text: NOTED }] : []));
+    move({ type: 'broke', what, how, found });
   });
   const { broken } = app;
   const nudge = useNudge(mission, app, play.seed, !away && !reading && !play.jobs.length);
