@@ -93,6 +93,8 @@ const Screens = () => {
 
   // A link from a friend: "?job=rosa&bug=2" opens that job with that bug. People without a level catch the first bug before.
   const asked = useRef(false);
+  // app/try-again.ts reads this: a page that runs needs no second try.
+  useEffect(() => { document.documentElement.setAttribute('data-runs', ''); }, []);
   useEffect(() => {
     const query = new URLSearchParams(location.search);
     const id = query.get('job');
