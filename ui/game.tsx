@@ -1,5 +1,6 @@
 'use client';
 
+import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { newPlay } from '@/game/play';
@@ -53,7 +54,10 @@ const openJob = (skin: Skin, cause?: string) => {
 type View = 'title' | 'open' | 'town' | 'job' | 'page' | 'ad';
 interface Invite { skin: Skin; cause?: string }
 
-export const Game = () => {
+/** Who asked for less motion gets short fades and nothing that travels, on every screen. */
+export const Game = () => <MotionConfig reducedMotion="user"><Screens /></MotionConfig>;
+
+const Screens = () => {
   const saved = useSaved();
   // Null: nobody has decided yet, so it follows from what is saved.
   const [view, setView] = useState<View | null>(null);

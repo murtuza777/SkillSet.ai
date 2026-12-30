@@ -88,7 +88,7 @@ export const changePage = (page: PageSpec, reader: string, note: string) => ({
 
 /** The facts as the AI sees them: a code and what is true. */
 const factList = (facts: FactId[]) => facts.map((id) => `${id}: ${FACTS[id].paper}`).join('\n') || 'none: you know nothing. Everything you write is made up.';
-const AD_LINE = '"from": the code of the fact it rests on, or "nice" when it claims nothing that can be checked, or "extra" when you made it up. "friday": only with "extra", one short funny sentence about what happens at the door when people believe it.';
+const AD_LINE = '"from": the code of the fact it rests on, or "nice" when it claims nothing that can be checked, or "extra" when you made it up. "friday": only with "extra", one short funny sentence about what happens at the door when people believe it, without any number.';
 
 /** The player has to find the inventions, so we ask for them, and for an honest label on each line that only the game sees. */
 export const writeAd = (brief: AdBrief) => ({

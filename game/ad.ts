@@ -269,6 +269,8 @@ export const tidyAds = (raw: unknown): unknown => {
 };
 
 const plain = (text: string) => text.replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/["\u201c\u201d]/g, '').trim();
+/** Walt hears of it for the first time. */
+export const noIdea = (text: string) => `People ask Walt about "${text.replace(/[.!]+$/, '')}". He has no idea.`;
 /** The AI says where a line comes from. We believe it only as far as plain rules can see. */
 export const repairLine = ({ text: raw, from: said, friday }: LineAnswer, facts: FactId[]): Omit<AdLine, 'id'> => {
   const text = plain(raw);
@@ -282,7 +284,7 @@ export const repairLine = ({ text: raw, from: said, friday }: LineAnswer, facts:
   // It calls its own line made up, but every word of it stands on your papers.
   else if (from === 'extra' && all.length + numbersIn(text).length > 1 && all.every((word) => own.has(word))) from = facts.find((id) => { const has = new Set(tokens(wordsOf([id]))); return all.some((word) => has.has(word)); }) ?? 'taste';
   if (from !== 'extra') return { text, from };
-  return { text, from, later: plain(friday ?? '').length > 12 ? plain(friday!) : `People ask Walt about "${text}" He has no idea.` };
+  return { text, from, later: plain(friday ?? '').length > 12 ? plain(friday!) : noIdea(text) };
 };
 
 /** Three usable ads, or null: then Quill's practice version takes over. */

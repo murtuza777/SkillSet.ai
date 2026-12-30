@@ -1,6 +1,5 @@
 'use client';
 
-import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 
 import type { AdRun } from '@/game/ad';
@@ -21,7 +20,6 @@ const GOAL: Record<AdRun['scene'], string> = { meet: 'Find out what is true.', b
 
 /**
  * The ad for Walt's cinema: the AI writes nicely and makes things up, and your client's name stands under it.
- * Who asked for less motion gets short fades and nothing that travels.
  */
 export const AdJob = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void; onAgain: () => void }) => {
   useEffect(() => {
@@ -46,17 +44,15 @@ export const AdJob = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.scene]);
   return (
-    <MotionConfig reducedMotion="user">
-      <main className={`ui game press-job ad-job at-${run.scene}`}>
-        {run.scene !== 'friday' && <Hud goal={GOAL[run.scene]} onTown={onTown} guide={{ flow: 'ad', scene: run.scene }} />}
-        {run.scene === 'meet' && <Meet run={run} />}
-        {run.scene === 'brief' && <Brief run={run} />}
-        {run.scene === 'choose' && <Choose run={run} />}
-        {run.scene === 'check' && <Check run={run} />}
-        {run.scene === 'decide' && <Decide run={run} />}
-        {run.scene === 'friday' && <Later run={run} onTown={onTown} onAgain={onAgain} />}
-        <Guide flow="ad" scene={run.scene} />
-      </main>
-    </MotionConfig>
+    <main className={`ui game press-job ad-job at-${run.scene}`}>
+      {run.scene !== 'friday' && <Hud goal={GOAL[run.scene]} onTown={onTown} guide={{ flow: 'ad', scene: run.scene }} />}
+      {run.scene === 'meet' && <Meet run={run} />}
+      {run.scene === 'brief' && <Brief run={run} />}
+      {run.scene === 'choose' && <Choose run={run} />}
+      {run.scene === 'check' && <Check run={run} />}
+      {run.scene === 'decide' && <Decide run={run} />}
+      {run.scene === 'friday' && <Later run={run} onTown={onTown} onAgain={onAgain} />}
+      <Guide flow="ad" scene={run.scene} />
+    </main>
   );
 };

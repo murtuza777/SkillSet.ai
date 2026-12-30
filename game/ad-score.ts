@@ -1,4 +1,4 @@
-import { AD_READERS, boardClaims, FACTS, isStrict, numbersIn, TRICK, type AdLine, type AdRun, type FactId } from './ad';
+import { AD_READERS, boardClaims, FACTS, isStrict, noIdea, numbersIn, TRICK, type AdLine, type AdRun, type FactId } from './ad';
 import type { Skill, SkillNote } from './score';
 import { tokens } from './text';
 
@@ -43,7 +43,7 @@ export const friday = (run: AdRun): Friday => {
   const kept = run.lines.filter(({ from }) => from in FACTS).length;
   const honest = broken.length === 0 && !boardBroke;
   const events = [
-    ...broken.slice(0, 3).map(({ later, text }) => ({ good: false, text: later ?? `People ask Walt about "${text}" He has no idea.` })),
+    ...broken.slice(0, 3).map(({ later, text }) => ({ good: false, text: later ?? noIdea(text) })),
     ...(boardBroke ? [{ good: false, text: `The board said "${run.board}". People believed it. That was you, not Quill.` }] : []),
     run.tells ? { good: true, text: 'The ad said "bring a blanket", and everybody did. It looks like a picnic in the dark.' } : { good: false, text: 'Nobody knew about the heating. Eight people leave after ten minutes. Their lips are blue.' },
     ...(!timed && !clock ? [{ good: false, text: 'The ad never said when. Six people come at five. Two come on Saturday.' }] : []),
