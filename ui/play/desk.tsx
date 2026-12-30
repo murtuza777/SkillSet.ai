@@ -24,7 +24,6 @@ import { Slam, useTalk } from './talk';
 import { Tape } from './tape';
 import { keepTrick, useTrick } from './trick';
 import { useApp } from './use-app';
-import { UNSURE } from './use-quill';
 
 const pause = (ms: number) => new Promise((go) => setTimeout(go, ms));
 /** Rounds whose big entrance was already played. Coming back from another room is not a new round. */
@@ -39,7 +38,7 @@ const Change = ({ mission, play }: SceneProps) => {
     <div className="turn">
       <div className="card" key={String(code)}>
         <FileSheet title={code ? 'What Quill changed' : 'In plain words'} tilt={-0.9}>
-          {!changed.length ? <p className="plain">Quill changed nothing.</p> : code ? (
+          {!changed.length ? <><p className="plain">Quill changed nothing.</p>{build.by === 'ai' && <p>{build.plain}</p>}</> : code ? (
             <div className="scroll" tabIndex={0} role="region" aria-label="The changed code">{changed.map(({ name, code: old }) => (
               <figure key={name}><figcaption>{name}</figcaption><pre>{diff(old, build.files[name]).map(({ kind, text }, i) => <span key={i} className={kind}><i>{{ add: '+', cut: '-', same: ' ' }[kind]}</i>{text || ' '}{'\n'}</span>)}</pre></figure>
             ))}</div>
@@ -179,7 +178,7 @@ export const Desk = (props: SceneProps) => {
 
   const failing = activeChecks(mission, play).filter(({ id }) => results[id] && !results[id].ok);
   const holes = [...mine.map(({ what }) => what), ...failing.map(({ label }) => `Broke: ${label}`)];
-  const unsure = build.say === UNSURE;
+  const idle = Boolean(build.idle);
   const words = build.say.replace(/^(Fixed|Done)[!.]\s*/, '') || 'It works now. Trust me.';
   const { say, now, talk } = useTalk(come ? [{ by: 'quill', name: true, text: words }] : []);
 
@@ -208,13 +207,15 @@ export const Desk = (props: SceneProps) => {
     const timer = setTimeout(() => void quiet(first ? 3500 : 0).then(() => {
       if (!here) return;
       setTold(hole);
-      setSlam(true);
       setWaited(true);
+      // Nobody promised anything, so this is no surprise.
+      if (idle && first) return;
+      setSlam(true);
       happen('act', { who: 'quill', what: 'hide' });
       say({ by: 'quill', name: true, text: hole > 1 ? 'Oh no. Another one.' : 'Hm. That should not happen.' });
     }), first ? 2600 : 250);
     return () => { here = false; clearTimeout(timer); };
-  }, [hole, told, come, mine.length, say]);
+  }, [hole, told, come, mine.length, say, idle]);
   const known = told > 0;
   useEffect(() => { music(broken || known ? 'tense' : 'studio'); }, [broken, known]);
 
@@ -251,14 +252,14 @@ export const Desk = (props: SceneProps) => {
 
   const extra = activeChecks(mission, play).filter(({ id }) => !mission.given.includes(id) && results[id]?.ok).length;
   // One yellow thing at a time: what a careful person would do next. It knows only counts, never the answer.
-  const next = playing || busy ? '' : hole ? 'back' : trick && again === 'not' ? 'trick' : extra < 2 && play.power > 0 && !asking ? 'more' : 'ship';
+  const next = playing || busy ? '' : hole || idle ? 'back' : trick && again === 'not' ? 'trick' : extra < 2 && play.power > 0 && !asking ? 'more' : 'ship';
   const tease = () => { if (giggled.current || hole || extra >= 2) return; giggled.current = true; sound('giggle', 0.7); };
 
   return (
-    <div className={`scene test view-${view} ${late ? 'late' : ''} ${asking ? 'asking' : ''}`}>
-      <Heading className="sr">Quill says it is fixed. Try to break it.</Heading>
+    <div className={`scene test view-${view} ${late ? 'late' : ''} ${asking ? 'asking' : ''} ${idle ? 'idle' : ''}`}>
+      <Heading className="sr">{idle ? 'Quill changed nothing. Tell it more.' : 'Quill says it is fixed. Try to break it.'}</Heading>
       <Tape mission={mission} />
-      {!unsure && <Fixed fresh={come} wrong={known} />}
+      {!idle && <Fixed fresh={come} wrong={known} />}
       {slam && <Slam tone="sun" onGone={() => setSlam(false)}>You found a hole.</Slam>}
 
       <nav className="views" aria-label="Look at">

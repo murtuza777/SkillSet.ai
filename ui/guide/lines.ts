@@ -32,6 +32,7 @@ export const LINES = {
   briefGo: { say: { by: 'scout', text: 'Enough papers? Press Go and Quill starts.' } },
   test: { say: { by: 'scout', text: 'Quill says fixed. Quill always says that. Try it!' }, hint: { by: 'scout', text: 'Do what broke it before. Does it hold now?' } },
   more: { say: { by: 'scout', text: 'Ledger can try more. What else could go wrong?' } },
+  stuck: { say: { by: 'scout', text: 'Quill changed nothing. Send it back and say more.' } },
   back: { say: { by: 'scout', text: 'You found a hole! Send it back to Quill.' } },
   ship: { say: { by: 'scout', text: 'Ship it means: now the client gets it. Sure?' } },
   order: { say: { by: 'scout', text: 'Quill builds exactly what you say. Word for word.' }, hint: { by: 'scout', text: 'Which plan would have stopped what you saw?' } },

@@ -1,4 +1,5 @@
 import type { Mission } from './types';
+import { withFix } from './mission';
 import { bestMatch } from './text';
 
 /** Everything Quill gets to see. If it is not in here, Quill does not know it. */
@@ -16,7 +17,15 @@ export interface Build {
   plain: string;
   fix: number | null;
   by: 'practice' | 'ai' | 'you';
+  /** Quill did not understand, or had not enough to work with, and changed nothing. Then nobody shouts "FIXED!". */
+  idle?: boolean;
 }
+
+/** Is this still the same code as before? */
+export const sameCode = (mission: Mission, before: Record<string, string>, after: Record<string, string>) => {
+  const now = withFix(mission.files, after);
+  return withFix(mission.files, before).every(({ code }, i) => code.trim() === now[i].code.trim());
+};
 
 const fromFix = (mission: Mission, index: number, say?: string): Build => {
   const { files, plain, ...fix } = mission.fixes[index];

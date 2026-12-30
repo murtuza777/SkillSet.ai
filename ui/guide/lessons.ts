@@ -44,8 +44,10 @@ export const LESSONS: Record<Flow, Lesson[]> = {
     { id: 'brief', scene: 'brief', point: '.my-notes', done: '.take' },
     { id: 'file', scene: 'brief', point: '.files', done: '.take.file', after: 2.5, needs: 'brief' },
     { id: 'briefGo', scene: 'brief', point: '.handover .go .slab:last-child', after: 6, needs: 'brief' },
-    { id: 'back', scene: 'desk', point: '.verdict .slab.sun.back', after: 1.5 },
-    { id: 'test', scene: 'desk', point: '.bench .lever.sun, .hands .keys', done: MACHINE, world: 'machine' },
+    // With a real AI this happens: it says what it still needs, and does nothing.
+    { id: 'stuck', scene: 'desk', point: '.test.idle .verdict .slab.sun.back', after: 1.5 },
+    { id: 'back', scene: 'desk', point: '.test:not(.idle) .verdict .slab.sun.back', after: 1.5 },
+    { id: 'test', scene: 'desk', point: '.test:not(.idle) .bench .lever.sun, .test:not(.idle) .hands .keys', done: MACHINE, world: 'machine' },
     { id: 'more', scene: 'desk', point: '.left .try-more, .views button:nth-child(2)', done: '.try-more, .views button', after: 7, needs: 'test' },
     { id: 'ship', scene: 'desk', point: '.verdict .slab.sun:not(.back)', after: 4, needs: 'test' },
     { id: 'order', scene: 'direct', point: '.orders .plans, .orders textarea', done: '.orders button' },

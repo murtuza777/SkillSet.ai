@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { practiceQuill, type Brief } from '@/game/crew';
+import { practiceQuill, sameCode, type Brief } from '@/game/crew';
 import { buildMission, FAMILIES, withFix } from '@/game/mission';
 import { activeChecks, clientReply, matchCheck, matchQuestion, newPlay, next, POWER, works, type Move, type Play } from '@/game/play';
 import { oneMonthLater, readSkills, stars } from '@/game/score';
@@ -96,6 +96,15 @@ describe('the rules', () => {
 
   it('tells you when the right file was missing', () => {
     expect(practiceQuill(mission, { text: '', clues: ['log'], files: ['app.js'] }).say).toContain('server.js');
+  });
+  it('knows when Quill changed nothing, also when it hands back the same file', () => {
+    const mission = buildMission(SKINS[0], 'lost-answer');
+    const { name, code } = mission.files[0], { files } = mission.fixes[0];
+    expect(sameCode(mission, {}, {})).toBe(true);
+    expect(sameCode(mission, {}, { [name]: `${code}\n` })).toBe(true);
+    expect(sameCode(mission, files, files)).toBe(true);
+    expect(sameCode(mission, {}, files)).toBe(false);
+    expect(sameCode(mission, files, {})).toBe(false);
   });
 
   it('understands simple typed questions and checks', () => {

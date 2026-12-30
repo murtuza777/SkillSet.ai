@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 
 import { checkMission } from '@/game/box';
-import { practiceQuill, type Brief, type Build } from '@/game/crew';
+import { practiceQuill, sameCode, type Brief, type Build } from '@/game/crew';
 import { withFix } from '@/game/mission';
 import { activeChecks, lastRound } from '@/game/play';
 
@@ -14,7 +14,7 @@ import type { Busy } from './working';
 
 const pause = (ms: number) => new Promise((go) => setTimeout(go, ms));
 
-/** What Quill says when it did not get it. The desk has to know, because then nothing is fixed. */
+/** What Quill says when it did not get it. */
 export const UNSURE = 'I was not sure what you meant, so I kept my first idea. Tell me what should happen, and when.';
 
 /** Hands an envelope to Quill, then lets Ledger run the checks on what comes back. */
@@ -43,6 +43,7 @@ export const useQuill = ({ mission, play, move, live }: SceneProps) => {
     await quiet(1800);
     build ??= practiceQuill(mission, brief);
     if (brief.fix === undefined && build.by === 'practice' && build.fix === lastRound(play)?.build.fix) build = { ...build, say: UNSURE };
+    build = { ...build, idle: brief.fix === undefined && sameCode(mission, lastRound(play)?.build.files ?? {}, build.files) };
 
     setBusy({ ...now, who: 'ledger' });
     const [results] = await Promise.all([checkMission(mission, withFix(mission.files, build.files), checks), pause(1700 * slow + checks.length * 160)]);

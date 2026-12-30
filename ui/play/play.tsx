@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { checkMission } from '@/game/box';
 import { fieldOf } from '@/game/fields';
 import { buildMission } from '@/game/mission';
-import { clock, next, POWER, works, type Move, type Scene } from '@/game/play';
+import { clock, lastRound, next, POWER, works, type Move, type Scene } from '@/game/play';
 import { readSkills, stars } from '@/game/score';
 import { SKINS } from '@/game/skins';
 import type { CheckResults } from '@/game/types';
@@ -115,7 +115,7 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
   return (
     <main className={`ui game at-${play.scene}`}>
       <Base street={STREET.includes(play.scene)} scene={play.scene} />
-      {play.scene !== 'later' && <Hud time={clock(play)} goal={out ? GOAL.dark : play.scene === 'dark' ? 'Your fix. Your call.' : GOAL[play.scene]} power={out ? 0 : play.power} of={POWER} onTown={onTown} guide={guide} />}
+      {play.scene !== 'later' && <Hud time={clock(play)} goal={out ? GOAL.dark : play.scene === 'dark' ? 'Your fix. Your call.' : play.scene === 'desk' && lastRound(play)?.build.idle ? 'Quill is stuck. Tell it more.' : GOAL[play.scene]} power={out ? 0 : play.power} of={POWER} onTown={onTown} guide={guide} />}
       {play.scene === 'meet' && <Meet {...props} />}
       {play.scene === 'plan' && <Plan {...props} />}
       {play.scene === 'brief' && <Brief {...props} />}
