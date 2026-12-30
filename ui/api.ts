@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import type { Ad, AdBrief, AdLine, FactId, Style } from '@/game/ad';
 import type { Draft, Facts, Order } from '@/game/case-rules';
+import type { Failed } from '@/game/crew';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Size, Skin } from '@/game/types';
 
@@ -29,7 +30,7 @@ interface Which {
 
 export const api = {
   talk: (body: Which & { text: string; before: { by: 'you' | 'client'; text: string }[] }) => post<{ say: string; clue?: string }>('talk', body),
-  build: (body: Which & { text: string; clues: string[]; files: string[]; current: Record<string, string> }) => post<{ say: string; plain: string; files: Record<string, string> }>('build', body),
+  build: (body: Which & { text: string; clues: string[]; files: string[]; current: Record<string, string>; failed: Failed[] }) => post<{ say: string; plain: string; files: Record<string, string>; needs?: string }>('build', body),
   check: (body: Which & { text: string }) => post<{ check: string | null }>('check', body),
   tell: (body: Which & { text: string }) => post<{ reply: string; clear: boolean }>('tell', body),
   page: (body: { page: PageSpec; reader: string; note: string }) => post<{ page: PageSpec; say: string }>('page', body),

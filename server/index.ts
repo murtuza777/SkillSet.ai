@@ -75,16 +75,19 @@ app.post('/api/talk', async (c) => {
 });
 
 app.post('/api/build', async (c) => {
-  const body = await read(c, which.extend({ text: z.string().trim().max(700), clues: names, files: names, current: z.record(z.string().max(30), z.string().max(4000)).refine((files) => Object.keys(files).length <= 6) }));
+  const body = await read(c, which.extend({ text: z.string().trim().max(700), clues: names, files: names, failed: z.array(z.object({ id, why: z.string().trim().max(160) })).max(4).default([]), current: z.record(z.string().max(30), z.string().max(4000)).refine((files) => Object.keys(files).length <= 6) }));
   if (body instanceof Response) return body;
   const mission = await findMission(c, body);
   if (!mission) return missing(c);
   const result = await asked(c, build(mission, body, body.current));
   if (!result.live) return c.json(result);
+  const { say, plain } = result.value;
   // Quill can only touch files that were in the envelope.
   const files = Object.fromEntries(result.value.files.filter(({ name }) => body.files.includes(name) && mission.files.some((file) => file.name === name)).map(({ name, code }) => [name, code]));
-  if (!Object.keys(files).length) return c.json({ live: false, why: 'error' });
-  return c.json({ live: true, say: result.value.say, plain: result.value.plain, files });
+  // Changing nothing is an honest answer. Then it helps to know which file it was looking for.
+  const missed = Object.keys(files).length ? [] : mission.files.map(({ name }) => name).filter((name) => !body.files.includes(name));
+  const needs = missed.find((name) => result.value.files.some((file) => file.name === name)) ?? missed.find((name) => say.includes(name));
+  return c.json({ live: true, say, plain, files, needs });
 });
 
 app.post('/api/check', async (c) => {
