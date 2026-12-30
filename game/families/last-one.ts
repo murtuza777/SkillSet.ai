@@ -316,7 +316,9 @@ const makeWorld = (kit) => {
   const openPage = (name) => { const page = kit.load('page.js').make({ taken: () => { photo[home(name)] = look(home(name)); return taken(); }, ask });
     return { book: async (spot = A) => { asked[name] = false; const answer = await page.book(spot, name); if (!asked[name]) kit.trace('shut', { where: home(name), who: name, text: answer }); return note(name, spot, answer); } };
   };
-  const holders = (spot) => [...list, ...callers].filter((one) => one[W.spot] === spot).map((one) => one.name);
+  // Whoever stands in both lists is still one guest.
+  const at = (all, spot) => all.filter((one) => one[W.spot] === spot).map((one) => one.name);
+  const holders = (spot) => [...at(list, spot), ...at(callers, spot).filter((name) => !at(list, spot).includes(name))];
   const phone = async (spot = A, name = 'Mr Hill') => {
     kit.trace('ring', { where: 'desk', who: name, ms: 700 });
     await kit.wait(700);

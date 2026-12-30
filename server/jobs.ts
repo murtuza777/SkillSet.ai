@@ -32,7 +32,7 @@ If one of the things above answers the caller's question, put its code in "fact"
 }) satisfies Job<unknown>;
 
 /**
- * What still goes wrong. The labels, what goes in and the words that should come out are ours.
+ * What still goes wrong. The labels, what people say, what goes in and the words that should come out are ours.
  * What the browser says it saw is only a quote, so nobody can slip an order in here.
  */
 const stillWrong = (mission: Mission, failed: Failed[]) => failed.map(({ id, why }) => {
@@ -40,7 +40,7 @@ const stillWrong = (mission: Mission, failed: Failed[]) => failed.map(({ id, why
   const one = mission.skin.case?.tries.find((_, i) => tryId(i) === id);
   // The words that should come out are already there.
   const seen = one ? why.replace(/ It should be .*$/s, '') : why;
-  return `- ${[check?.label, one && `In: ${JSON.stringify(one.input)} Out must be: ${JSON.stringify(one.want)}`, seen && `Seen: ${JSON.stringify(seen)}`].filter(Boolean).join('. ')}`;
+  return `- ${[check?.label, !one && check && `What people say: ${check.ifFails.replace(/\.$/, '')}`, one && `In: ${JSON.stringify(one.input)} Out must be: ${JSON.stringify(one.want)}`, seen && `Seen: ${JSON.stringify(seen)}`].filter(Boolean).join('. ')}`;
 }).join('\n');
 
 /** Sent back: what Quill did last time, that it was not the reason, and what still breaks. */

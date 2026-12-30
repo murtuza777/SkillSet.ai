@@ -24,6 +24,22 @@ describe('every story with every hidden cause', () => {
         });
 });
 
+describe('a repair that is not ours', () => {
+  it('may write a caller into both lists', async () => {
+    const mission = buildMission(SKINS.find(({ id }) => id === 'theo')!, 'phone-bookings');
+    const code = `exports.make = ({ list, callers }) => ({
+  book(table, name) {
+    if (list.some((old) => old.table === table)) return 'Sorry, gone';
+    list.push({ table, name });
+    callers.push({ table, name });
+    return 'Booked';
+  },
+});`;
+    const results = await runInNode({ files: withFix(mission.files, { 'phone.js': code }), harness: mission.harness, mode: 'checks', checks: mission.checks });
+    expect(Object.entries(results).filter(([, { ok }]) => !ok)).toEqual([]);
+  });
+});
+
 describe('the one file that holds the reason', () => {
   for (const skin of [...SKINS, FIRST]) for (const cause of Object.keys(FAMILIES[skin.family].causes)) it(`${skin.id} / ${cause}`, () => {
     const { files, fixes, needs } = buildMission(skin, cause);
