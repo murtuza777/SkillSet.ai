@@ -3,26 +3,25 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import type { FieldId } from '@/game/fields';
+import type { Size } from '@/game/types';
 
 import { Letter } from '../kit/paper';
 import { Slab } from '../kit/slab';
 import { sound } from '../sound';
-import { save, useSaved } from '../store';
 import { helpFor, stopAt, type HelpFlow } from './help-text';
+import { GuideWord } from './word';
 
 import '@/app/css/guide.css';
 
-export interface HelpAt { flow: HelpFlow; scene: string; field?: FieldId }
+export interface HelpAt { flow: HelpFlow; scene: string; size?: Size }
 
 /** What to do on this very screen, on a job slip. */
-const Slip = ({ flow, scene, field, onClose }: HelpAt & { onClose: () => void }) => {
+const Slip = ({ flow, scene, size, onClose }: HelpAt & { onClose: () => void }) => {
   const id = useId();
   const box = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const tips = useSaved()?.tips ?? true;
-  const help = helpFor(flow, scene, field)!;
-  const line = stopAt(flow, scene);
+  const help = helpFor(flow, scene)!;
+  const line = stopAt(flow, scene, size);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
 
@@ -57,7 +56,7 @@ const Slip = ({ flow, scene, field, onClose }: HelpAt & { onClose: () => void })
         </Letter>
         <div className="help-end">
           <Slab size="small" onClick={onClose}>Back to the game</Slab>
-          <button type="button" className="word" aria-pressed={tips} aria-label="Tips from Scout" onClick={() => { sound('tap'); save(tips ? { tips: false } : { tips: true, taught: [] }); }}><span className="strike">Tips</span></button>
+          <GuideWord />
           <a className="word" href="/about">About</a>
         </div>
       </section>
@@ -70,7 +69,7 @@ const Slip = ({ flow, scene, field, onClose }: HelpAt & { onClose: () => void })
 export const HelpWord = (at: HelpAt) => {
   const [open, setOpen] = useState(false);
   const word = useRef<HTMLButtonElement>(null);
-  if (!helpFor(at.flow, at.scene, at.field)) return null;
+  if (!helpFor(at.flow, at.scene)) return null;
   const close = () => { setOpen(false); sound('back'); word.current?.focus({ preventScroll: true }); };
   return (
     <>

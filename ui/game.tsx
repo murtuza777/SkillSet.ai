@@ -3,10 +3,11 @@
 import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { OWN_DOORS } from '@/game/fields';
 import { newPlay } from '@/game/play';
 import { buildMission, FAMILIES, pickCause } from '@/game/mission';
 import { pickReader } from '@/game/page';
-import type { Level, Skin } from '@/game/types';
+import type { FieldId, Level, Skin } from '@/game/types';
 import { SKINS } from '@/game/skins';
 import { setStage, stage, type StopId } from '@/world/stage';
 
@@ -53,6 +54,14 @@ const openJob = (skin: Skin, cause?: string, stop?: string) => {
   const half = job?.skin.id === skin.id && job.play.scene !== 'later' ? job : parked[skin.id];
   if (!half || (cause && half.cause !== cause)) startJob(skin, cause, stop);
   else if (half !== job) save((now) => ({ job: half, parked: park(now, skin.id) }));
+};
+
+/** Who calls first when no invented problem is there in time. Walt has a flow of his own, so he is no mission from `SKINS`. */
+const skinOf = (id: string) => SKINS.find((skin) => skin.id === id)!;
+const FIRST_CALLS: Record<FieldId, Skin> = {
+  code: skinOf('theo'),
+  marketing: { ...skinOf('rosa'), id: 'walt', place: OWN_DOORS.walt.name, client: { name: 'Walt', job: 'runs a tiny old cinema', look: 'walt' }, hello: 'Last week an AI wrote my ad.' },
+  business: skinOf('june'),
 };
 
 type View = 'title' | 'open' | 'town' | 'job' | 'page' | 'ad';
@@ -123,24 +132,21 @@ const Screens = () => {
   const board = saved?.ad?.board;
   useEffect(() => { if (board) setStage({ board }); }, [board]);
 
-  const learned = (level: Level, got: boolean) => save(({ seen, caught: jars }) => ({
-    level,
-    opened: true,
-    ...(got ? { caught: [...new Set([...jars, FIRST_JAR])], seen: { ...seen, rosa: [...new Set([...(seen.rosa ?? []), 'lost-answer'])] } } : {}),
-  }));
+  const learned = (level: Level, got: boolean) => save(({ caught: jars }) => ({ level, opened: true, ...(got ? { caught: [...new Set([...jars, FIRST_JAR])] } : {}) }));
 
   if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={toTown} onAgain={() => { const { skin } = savedNow().job!; const again = () => startJob(skin); if (stage().place === 'town') again(); else travel(skin.place, again); }} />;
   if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={toTown} onAgain={openPage} />;
   if (now === 'ad' && saved?.ad) return <AdJob key={saved.ad.id} run={saved.ad} onTown={toTown} onAgain={toAd} />;
   if (now === 'open') {
-    const caller = invite?.skin ?? callerFor(saved?.career ?? 'code');
-    const drive = () => {
+    const look = () => travel('The town', () => { setInvite(null); setView('town'); });
+    const drive = (caller: Skin) => {
       const cause = invite?.cause;
       setInvite(null);
-      if (!savedNow().career) save({ career: 'code' });
+      if (caller === FIRST_CALLS.marketing) return travel(caller.place, toAd);
       play(caller, cause, caller.case && atDoor(caller)?.stop);
     };
-    return <ColdOpen caller={caller} onLevel={learned} onDrive={drive} onLook={() => travel('The town', () => { setInvite(null); setView('town'); })} />;
+    // Somebody new gets a problem the AI has just made up. Without one the people from our own street call.
+    return <ColdOpen invited={invite?.skin} callerFor={(field) => callerFor(field) ?? FIRST_CALLS[field]} onCareer={(career) => save({ career })} onLevel={learned} onDrive={drive} onLook={look} />;
   }
   if (now === 'title' || !saved) return <Title onPlay={() => { warmUp(); enterStudio(() => setView('open')); }} />;
   /** Doors with a flow of their own. The rest of the town comes from `SKINS` and `FIELDS`. */

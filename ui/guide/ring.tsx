@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { Box } from './free-place';
 
@@ -31,14 +31,26 @@ export const Ring = ({ box, seed = 1, loud }: { box: Box; seed?: number; loud?: 
 
 const same = (a: Box, b: Box) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 2;
 
-/** The ring goes around the part you can see. */
+/** What to touch: the thing itself. When it fills the screen, like three posters on a line, only its buttons. */
+const core = (element: Element) => {
+  const all = element.getBoundingClientRect();
+  if (all.width * all.height < innerWidth * innerHeight * 0.45) return all;
+  const parts = [...element.querySelectorAll('button')].map((button) => button.getBoundingClientRect()).filter(({ left, right, top, bottom }) => right > 0 && left < innerWidth && bottom > 0 && top < innerHeight);
+  if (!parts.length) return all;
+  const edge = (side: 'left' | 'top' | 'right' | 'bottom', most: (...of: number[]) => number) => most(...parts.map((part) => part[side]));
+  return { left: edge('left', Math.min), top: edge('top', Math.min), right: edge('right', Math.max), bottom: edge('bottom', Math.max) };
+};
+
+/** The ring goes around the part you can see. In a list that scrolls, the rest hides behind its edge. */
 export const around = (element: Element): Box | null => {
-  const { x, y, width, height } = element.getBoundingClientRect();
+  let { left, top, right, bottom } = core(element);
   const wide = innerWidth < 720 ? 9 : 14;
-  const [left, top] = [Math.max(4, x - wide), Math.max(4, y - wide)];
-  const box = { x: Math.round(left), y: Math.round(top), w: Math.round(Math.min(innerWidth - 4, x + width + wide) - left), h: Math.round(Math.min(innerHeight - 4, y + height + wide) - top) };
+  const list = element.closest('.scroll');
+  if (list && list !== element) { const edge = list.getBoundingClientRect(); [top, bottom] = [Math.max(top, edge.top), Math.min(bottom, edge.bottom)]; }
+  [left, top, right, bottom] = [Math.max(4, left - wide), Math.max(4, top - wide), Math.min(innerWidth - 4, right + wide), Math.min(innerHeight - 4, bottom + wide)];
+  const box = { x: Math.round(left), y: Math.round(top), w: Math.round(right - left), h: Math.round(bottom - top) };
   // A ring around everything points at nothing.
-  return box.w < 20 || box.h < 20 || box.w * box.h > innerWidth * innerHeight * 0.5 ? null : box;
+  return box.w < 20 || box.h < 20 || box.w * box.h > innerWidth * innerHeight * 0.7 ? null : box;
 };
 
 /** Sticks to a thing on the page, also while the page moves. */
@@ -57,11 +69,4 @@ export const useAround = (find: (() => Element | null) | null) => {
     return () => cancelAnimationFrame(handle);
   }, [find]);
   return find ? box : null;
-};
-
-/** Only a ring, for a place where somebody else already says what to do. */
-export const Mark = ({ at, loud }: { at: string; loud?: boolean }) => {
-  const find = useCallback(() => document.querySelector(at), [at]);
-  const box = useAround(find);
-  return <div className="tip-layer">{box && <Ring key={at} box={box} seed={at.length} loud={loud} />}</div>;
 };

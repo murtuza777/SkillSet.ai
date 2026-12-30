@@ -350,7 +350,7 @@ export const Town = ({ saved, fresh, own, onPlay, onLevel }: { saved: Saved; fre
       </AnimatePresence>
       <p className="sr" role="status">{door ? `You are at ${door.name}` : ''}</p>
       <Steer />
-      {!at && !asking && <Guide flow="town" scene={!fresh ? 'free' : touch ? 'first-touch' : 'first-keys'} />}
+      {!asking && <Guide flow="town" scene={at ? 'offer' : !fresh ? 'free' : touch ? 'first-touch' : 'first-keys'} />}
     </main>
   );
 };

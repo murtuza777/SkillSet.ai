@@ -148,4 +148,4 @@ export const useCalls = (on: boolean, at: string | null) => {
 /** The first caller of a new player has to be there at once, so one of each career is looked for before anybody asks. */
 const warm: Partial<Record<FieldId, Skin>> = {};
 export const warmUp = () => FIELDS.forEach(({ id }) => { void findCase(id, 'shop', [...savedNow().met, 'first']).then((skin) => { if (skin) warm[id] = skin; }); });
-export const callerFor = (field: FieldId): Skin => warm[field] ?? SKINS.find(({ id }) => id === FIELDS.find((one) => one.id === field)!.jobs.find((job) => SKINS.some((skin) => skin.id === job))) ?? SKINS[0];
+export const callerFor = (field: FieldId): Skin | null => warm[field] ?? null;

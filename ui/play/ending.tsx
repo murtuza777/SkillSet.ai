@@ -14,6 +14,7 @@ import { api } from '../api';
 import { bugFor } from '../bugs';
 import { Feedback } from '../feedback';
 import { HelpWord } from '../guide/help';
+import { GuideWord } from '../guide/word';
 import { Heading } from '../kit/heading';
 import { SoundWord } from '../kit/hud';
 import { Letter, Mark, Note, Receipt } from '../kit/paper';
@@ -444,7 +445,7 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
   return (
     <div className={`scene end later-on ${step}`}>
       <Heading className="sr">{good ? 'One month later. It held.' : 'One month later. It came back.'}</Heading>
-      <div className="end-top"><HelpWord flow="job" scene="later" /><SoundWord />{step !== 'report' && <button type="button" className="word" onClick={() => { sound('swoosh'); report(); }}>Skip</button>}</div>
+      <div className="end-top"><HelpWord flow="job" scene="later" /><GuideWord /><SoundWord />{step !== 'report' && <button type="button" className="word" onClick={() => { sound('swoosh'); report(); }}>Skip</button>}</div>
       {!seen && <JarPicture family={family} cause={bugOf(mission)} state={state} />}
 
       {step === 'street' && (
