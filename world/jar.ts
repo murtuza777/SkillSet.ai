@@ -1,16 +1,19 @@
 import {
   AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, LatheGeometry, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, SphereGeometry, TorusGeometry, Vector2, Vector3, type IUniform, type Texture,
+  MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, SphereGeometry, Vector2, Vector3, type IUniform, type Texture,
 } from 'three';
 
 import type { FamilyId } from '@/game/types';
+import { bugName } from '@/ui/bugs';
 import { sound } from '@/ui/sound';
 
 import { live } from './live';
 import type { Kit } from './place';
 import { Puffs } from './puffs';
 import { happen, type StageState } from './stage';
-import { ball, box, bugPaint, BUGS, cap, clamp, cyl, familyOf, hump, INK, isBug, makeBug, makeNapkin, mix, outBack, outCubic, puppet, RED, ring, rod, smooth, span, stiff, TONES, tube, type BugPaint, type Napkin, type Part, type Puppet, type Rig } from './bugs';
+import { ball, box, bugPaint, BUGS, clamp, cyl, familyOf, hump, INK, makeNapkin, mix, outCubic, puppet, RED, ring, rod, smooth, span, stiff, TONES, tube, type BugPaint, type Napkin, type Part, type Puppet, type Rig } from './bugs';
+import { isBug, makeBug, tonesOf } from './grown';
+import type { Tones } from './recipe';
 
 /** A jar is 1.1 high and 0.92 wide at size 1. A bug lives in it at this size. */
 export const JAR_SCALE = 0.64;
@@ -224,12 +227,20 @@ const RACKS = [...new Set(BUGS.map(({ id }) => familyOf(id)))];
 const HIGH = FOOT + ROW * RACKS.length + 0.02;
 /** The wall is only so high. With more families the whole cabinet gets smaller, and never too small to see who is home. */
 const FIT = min(1, 3.16 / HIGH);
+/** A line for one name on the picture of the names. */
+const STRIP = 85;
+/** The low board under the cabinet: the newest bugs of the made-up problems, a smaller jar for each. */
+const NEW = { many: 12, across: 6, row: 0.53, size: 0.39, foot: -1.07 };
+const NARROW = WIDE / NEW.across;
 interface Slot {
-  id: string; name: string; family: FamilyId;
+  /** Empty as long as nobody lives in that place of the low board. */
+  id: string; name: string; colors: Tones;
+  /** How much room it has, and how big its jar is. */
+  cell: number; row: number; size: number;
   /** Where the jar stands. */
   stand: Object3D;
   home: Vector3;
-  living: Rig | null; dark: Napkin; mood: Puppet;
+  living: Rig | null; dark: Napkin | null; mood: Puppet;
   kick: number; strength: number; side: number;
   /** Seconds since its act began, or since it flew in. */
   act: number; fly: number;
@@ -239,6 +250,7 @@ interface Slot {
 /**
  * The bug hotel: a room for every bug, a row for every family. It stands with its back at z = 0 and looks to +z,
  * its foot is at y = 0 and its middle at x = 0. Caught bugs live in their jars, the others are only dark shapes.
+ * Under it is a low board for the bugs of the made-up problems. There the places stay empty until somebody moves in.
  */
 export class JarShelf {
   readonly group = new Group();
@@ -269,48 +281,60 @@ export class JarShelf {
     this.dark.shade.value = 0.16; this.dark.rim.value = 1.6; this.dark.shine.value = 1.4;
     const wood = new Mesh(shelfShape(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }));
     wood.castShadow = wood.receiveShadow = shadows;
-    this.glass = new InstancedMesh(glassShape(), glassPaint(this.paint.fade), BUGS.length);
+    const all = BUGS.length + NEW.many;
+    this.glass = new InstancedMesh(glassShape(), glassPaint(this.paint.fade), all);
     this.glass.renderOrder = 3;
-    this.lids = new InstancedMesh(plainLid(), this.paint.material, BUGS.length);
-    this.lids.instanceColor = new InstancedBufferAttribute(new Float32Array(BUGS.length * 3).fill(1), 3);
-    this.leaves = new InstancedMesh(nestShape(), this.paint.material, BUGS.length);
-    this.lights = new InstancedMesh(new PlaneGeometry(CELL * 0.98, ROW * 0.98), new MeshBasicMaterial({ map: softLight(), blending: AdditiveBlending, transparent: true, depthWrite: false }), BUGS.length);
-    this.lights.instanceColor = new InstancedBufferAttribute(new Float32Array(BUGS.length * 3), 3);
+    this.lids = new InstancedMesh(plainLid(), this.paint.material, all);
+    this.lids.instanceColor = new InstancedBufferAttribute(new Float32Array(all * 3).fill(1), 3);
+    this.leaves = new InstancedMesh(nestShape(), this.paint.material, all);
+    this.lights = new InstancedMesh(new PlaneGeometry(CELL * 0.98, ROW * 0.98), new MeshBasicMaterial({ map: softLight(), blending: AdditiveBlending, transparent: true, depthWrite: false }), all);
+    this.lights.instanceColor = new InstancedBufferAttribute(new Float32Array(all * 3), 3);
     this.group.scale.setScalar(FIT);
     this.group.add(wood, this.glass, this.lids, this.leaves, this.lights, this.puffs.mesh);
-    const hit = new BoxGeometry(CELL * 0.8, ROW * 0.98, 0.6);
-    this.slots = BUGS.map(({ id, name }, i) => {
-      const family = familyOf(id);
-      const home = new Vector3((i % 3 - 1) * (CELL - 0.03), FOOT + (RACKS.length - 1 - RACKS.indexOf(family)) * ROW, 0.38);
-      const slot: Slot = { id, name, family, stand: new Object3D(), home, living: null, dark: makeNapkin(family, this.dark), mood: puppet(), kick: 9, strength: 0, side: 1, act: 9, fly: 9, glow: 0, clock: i * 1.37, look: new Vector2(), dizzy: 0, near: 0 };
-      slot.stand.position.copy(home); slot.stand.scale.setScalar(SIZE);
-      slot.dark.group.scale.setScalar(JAR_SCALE); slot.dark.group.position.y = 0.05; slot.dark.mesh.castShadow = false;
-      slot.stand.add(slot.dark.group);
-      this.group.add(slot.stand);
+    const slot = (id: string, name: string, home: Vector3, cell: number, row: number, size: number, i: number): Slot => ({ id, name, colors: TONES.case, cell, row, size, stand: new Object3D(), home, living: null, dark: null, mood: puppet(), kick: 9, strength: 0, side: 1, act: 9, fly: 9, glow: 0, clock: i * 1.37, look: new Vector2(), dizzy: 0, near: 0 });
+    this.slots = [
+      ...BUGS.map(({ id, name }, i) => {
+        const family = familyOf(id), one = slot(id, name, new Vector3((i % 3 - 1) * (CELL - 0.03), FOOT + (RACKS.length - 1 - RACKS.indexOf(family)) * ROW, 0.38), CELL, ROW, SIZE, i);
+        one.colors = TONES[family];
+        one.dark = makeNapkin(family, this.dark);
+        one.dark.group.scale.setScalar(JAR_SCALE); one.dark.group.position.y = 0.05; one.dark.mesh.castShadow = false;
+        one.stand.add(one.dark.group);
+        return one;
+      }),
+      ...Array.from({ length: NEW.many }, (_, i) => slot('', '', new Vector3((i % NEW.across - (NEW.across - 1) / 2) * (NARROW - 0.01), NEW.foot + (i < NEW.across ? NEW.row : 0), 0.4), NARROW, NEW.row, NEW.size, i + 12)),
+    ];
+    const hit = new BoxGeometry(1, 1, 0.6);
+    this.slots.forEach((slot, i) => {
+      const { stand, home, cell, row } = slot;
+      stand.position.copy(home); stand.scale.setScalar(slot.size);
+      this.group.add(stand);
       // Drawn never, touched always: the ray does not care if a thing is visible.
       const touch = new Mesh(hit);
       touch.visible = false;
-      touch.position.copy(home).setY(home.y + ROW * 0.42);
-      touch.userData.touch = () => this.shake(slot);
+      touch.position.copy(home).setY(home.y + row * 0.42); touch.scale.set(cell * 0.8, row * 0.98, 1);
+      touch.userData.touch = () => { if (slot.id) this.shake(slot); };
       this.group.add(touch);
-      this.part.makeTranslation(home.x, home.y + ROW * 0.42, 0.055);
+      this.part.makeScale(cell / CELL, row / ROW, 1).setPosition(home.x, home.y + row * 0.42, 0.055);
       this.lights.setMatrixAt(i, this.part);
-      return slot;
     });
-    this.names = written(1024, 1024, '700 60px Kalam', (pen) => this.write(pen));
+    this.names = written(1024, STRIP * (BUGS.length + NEW.many / 2), '700 60px Kalam', (pen) => this.write(pen));
     this.group.add(this.strips());
     for (const child of this.group.children) if (child instanceof Mesh && child.visible) child.raycast = nothing;
   }
 
+  /** Where a name is on the picture: the twelve have a line each, two small ones share one. */
+  private strip(i: number) { const small = i - BUGS.length; return small < 0 ? { x: 0, y: i * STRIP, wide: 1024 } : { x: (small % 2) * 512, y: (BUGS.length + (small >> 1)) * STRIP, wide: 512 }; }
+
   /** Where a jar stands, in the world. For a camera that wants to look at one. */
-  jarAt(id: string, out: Vector3) { const slot = this.slots.find((one) => one.id === id) ?? this.slots[4]; return this.group.localToWorld(out.copy(slot.home).setY(slot.home.y + 0.36)); }
+  jarAt(id: string, out: Vector3) { const slot = this.slots.find((one) => one.id === id) ?? this.slots[4]; return this.group.localToWorld(out.copy(slot.home).setY(slot.home.y + slot.size * 0.55)); }
 
   private strips() {
-    const all = this.slots.map(({ home }, i): Part => {
-      const shape = new PlaneGeometry(CELL * 0.76, 0.152);
-      const { uv } = shape.attributes;
-      for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k), 1 - (i + 1 - uv.getY(k)) / this.slots.length);
-      return [shape, '#ffffff', [home.x, home.y - 0.075, DEEP + 0.012 + (i % 2) * 0.001], [0, 0, [0.012, -0.016, 0.02, -0.01][i % 4]]];
+    const high = STRIP * (BUGS.length + NEW.many / 2);
+    const all = this.slots.map(({ home, cell, size }, i): Part => {
+      const small = size === NEW.size, shape = new PlaneGeometry(cell * (small ? 0.9 : 0.76), small ? 0.1 : 0.152);
+      const { uv } = shape.attributes, { x, y, wide } = this.strip(i);
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, (x + uv.getX(k) * wide) / 1024, 1 - (y + (1 - uv.getY(k)) * STRIP) / high);
+      return [shape, '#ffffff', [home.x, home.y - (small ? 0.056 : 0.075), DEEP + 0.012 + (i % 2) * 0.001], [0, 0, [0.012, -0.016, 0.02, -0.01][i % 4]]];
     });
     // `stiff` drops the picture corners, so they are put back in the same order.
     const corners = all.flatMap(([shape]) => [...shape.attributes.uv.array]);
@@ -321,20 +345,21 @@ export class JarShelf {
   }
 
   private write(pen: CanvasRenderingContext2D) {
-    const high = 1024 / this.slots.length;
-    pen.textAlign = 'center'; pen.textBaseline = 'middle';
-    this.slots.forEach(({ id, name, family }, i) => {
-      const letters = this.letters.get(id) ?? (this.jars?.includes(id) ? 99 : 0), y = i * high;
-      pen.fillStyle = letters ? '#fff6e0' : '#a89d86'; pen.fillRect(0, y, 1024, high);
-      pen.fillStyle = letters ? TONES[family].main : '#8b8170'; pen.fillRect(0, y, 1024, 9);
+    pen.textAlign = 'left'; pen.textBaseline = 'middle';
+    this.slots.forEach(({ id, name, colors }, i) => {
+      const letters = this.letters.get(id) ?? (id && this.jars?.includes(id) ? 99 : 0), { x, y, wide } = this.strip(i);
+      pen.fillStyle = letters ? '#fff6e0' : id ? '#a89d86' : '#6d4527'; pen.fillRect(x, y, wide, STRIP);
+      if (!id) return;
+      pen.fillStyle = letters ? colors.main : '#8b8170'; pen.fillRect(x, y, wide, 9);
       // Pins at both ends.
-      pen.fillStyle = '#071d26'; for (const x of [28, 996]) { pen.beginPath(); pen.arc(x, y + high / 2 + 4, 9, 0, TAU); pen.fill(); }
+      if (wide > 512) { pen.fillStyle = '#071d26'; for (const pin of [28, wide - 28]) { pen.beginPath(); pen.arc(x + pin, y + STRIP / 2 + 4, 9, 0, TAU); pen.fill(); } }
       if (!letters) return;
+      pen.fillStyle = '#071d26';
       pen.font = '700 82px Kalam, cursive';
-      pen.save(); pen.translate(512, y + high / 2 + 12); pen.scale(1.12, 1);
-      const full = min(1, 800 / pen.measureText(name).width);
-      pen.scale(full, full); pen.textAlign = 'left'; pen.fillText(name.slice(0, letters), -pen.measureText(name).width / 2, 0);
-      pen.restore(); pen.textAlign = 'center';
+      pen.save(); pen.translate(x + wide / 2, y + STRIP / 2 + 12);
+      const long = pen.measureText(name).width, full = min(1, (wide - (wide > 512 ? 224 : 36)) / long);
+      if (wide > 512) pen.scale(full * 1.12, full); else pen.scale(full, min(1, full * 1.35)); pen.fillText(name.slice(0, letters), -long / 2, 0);
+      pen.restore();
     });
   }
 
@@ -351,11 +376,15 @@ export class JarShelf {
     const first = this.jars === null, old = new Set(this.jars ?? []);
     this.jars = jars;
     let late = 0.5;
+    // Whoever has a place on the low board keeps it. A new one takes a free place.
+    const newest = jars.filter((id) => familyOf(id) === 'case').slice(-NEW.many), waiting = newest.filter((id) => !this.slots.some((slot) => slot.id === id));
     for (const slot of this.slots) {
-      const has = jars.includes(slot.id);
-      if (!has && slot.living) { slot.stand.remove(slot.living.group); slot.living = null; this.letters.delete(slot.id); }
+      const small = slot.size === NEW.size, gone = small ? !newest.includes(slot.id) : !jars.includes(slot.id);
+      if (gone && slot.living) { slot.stand.remove(slot.living.group); slot.living = null; this.letters.delete(slot.id); }
+      if (gone && small) { const id = slot.id = waiting.shift() ?? ''; slot.name = id && bugName(id); slot.colors = id ? tonesOf(id) : TONES.case; }
+      const has = small ? slot.id !== '' : !gone;
       if (!has || slot.living || !isBug(slot.id)) continue;
-      const rig = slot.living = makeBug(slot.id, this.paint);
+      const rig = slot.living = makeBug(slot.id, this.paint, small ? 0.5 : this.kit.quality.shadows ? 1 : 0.65);
       rig.group.scale.setScalar(JAR_SCALE); rig.group.position.set(-rig.middle * JAR_SCALE, 0.05, 0); rig.mesh.castShadow = false;
       slot.stand.add(rig.group);
       if (first || still || old.has(slot.id)) { slot.glow = 1; continue; }
@@ -363,7 +392,7 @@ export class JarShelf {
       slot.fly = -late; late += 0.35; slot.glow = 0; this.letters.set(slot.id, 0);
     }
     this.names.again();
-    this.slots.forEach(({ family, living }, i) => { this.tint.set(TONES[family].main).multiplyScalar(living ? 1 : 0.42); this.lids.setColorAt(i, this.tint); });
+    this.slots.forEach(({ colors, living }, i) => { this.tint.set(colors.main).multiplyScalar(living ? 1 : 0.42); this.lids.setColorAt(i, this.tint); });
     this.lids.instanceColor!.needsUpdate = true;
   }
 
@@ -383,13 +412,13 @@ export class JarShelf {
     if (state.jars !== this.jars) this.fill(state.jars, state.still);
     this.point(dt);
     const { still } = state, { pointer, event } = this;
-    const watching = !still && pointer.seen < 3 && pointer.y > -0.4 && pointer.y < HIGH + 0.5 && abs(pointer.x) < WIDE * 0.75;
+    const watching = !still && pointer.seen < 3 && pointer.y > NEW.foot - 0.1 && pointer.y < HIGH + 0.5 && abs(pointer.x) < WIDE * 0.75;
     event.left -= dt;
     this.next -= dt;
     if (this.next < 0 && !still) {
       this.next = 6 + random() * 4;
       // Mostly somebody who lives here. Now and then something moves in the dark.
-      const living = this.slots.filter((slot) => slot.living), pool = living.length && random() < 0.8 ? living : this.slots;
+      const living = this.slots.filter((slot) => slot.living), pool = living.length && random() < 0.8 ? living : this.slots.filter((slot) => slot.id);
       const slot = pool[Math.floor(random() * pool.length)];
       this.kick(slot, 0.45); slot.act = -0.3;
       sound('jar', 0.4);
@@ -403,11 +432,18 @@ export class JarShelf {
     void time;
   }
 
+  /** A place where nobody lives yet. */
+  private none(i: number) {
+    this.part.makeScale(0, 0, 0);
+    this.glass.setMatrixAt(i, this.part); this.lids.setMatrixAt(i, this.part); this.leaves.setMatrixAt(i, this.part); this.lights.setColorAt(i, this.tint.set(0));
+  }
+
   private one(slot: Slot, i: number, dt: number, still: boolean, watching: boolean, power: boolean): boolean {
-    const { stand, home, living, dark, mood } = slot, { pointer, event } = this;
+    const { stand, home, living, dark, mood, cell, row } = slot, { pointer, event } = this;
+    if (!slot.id) { this.none(i); return false; }
     const before = slot.fly;
     slot.clock += still ? 0 : dt; slot.kick += dt; slot.act += dt; slot.fly = min(9, slot.fly + dt); slot.dizzy = max(0, slot.dizzy - dt * 0.7);
-    const close = watching && abs(pointer.x - home.x) < CELL * 0.42 && pointer.y > home.y - 0.12 && pointer.y < home.y + ROW * 0.86;
+    const close = watching && abs(pointer.x - home.x) < cell * 0.42 && pointer.y > home.y - 0.12 && pointer.y < home.y + row * 0.86;
     slot.near += ((close ? 1 : 0) - slot.near) * (1 - exp(-10 * dt));
     let changed = false;
 
@@ -424,7 +460,7 @@ export class JarShelf {
     if (before < 0.8 && slot.fly >= 0.8 && slot.fly < 2) {
       this.kick(slot, 1); slot.act = -0.5; slot.dizzy = 1;
       sound('jar'); sound('thump'); happen('shake', 0.35);
-      this.puffs.spray({ at: [home.x, home.y + 0.02, home.z + 0.2], count: 14, color: ['#ffe9c4', '#d9b98c', TONES[slot.family].light], speed: 1.1, up: 0.5, size: 0.035, grow: 1.2, fall: 1.2, long: 0.6, spread: 0.3 });
+      this.puffs.spray({ at: [home.x, home.y + 0.02, home.z + 0.2], count: 14, color: ['#ffe9c4', '#d9b98c', slot.colors.light], speed: 1.1, up: 0.5, size: 0.035, grow: 1.2, fall: 1.2, long: 0.6, spread: 0.3 });
       // All the others jump, the near ones first.
       for (const other of this.slots) if (other !== slot) { const way = other.home.distanceTo(home); other.kick = -way * 0.09; other.strength = 0.55 / (0.6 + way); other.side = other.home.x > home.x ? -1 : 1; other.act = min(other.act, 9); }
       event.at.copy(home); event.left = 2;
@@ -443,7 +479,7 @@ export class JarShelf {
     slot.look.y += ((interest ? clamp((home.y + 0.3 - ty) * 0.8, -0.6, 0.6) : 0) - slot.look.y) * turn;
 
     const isDark = !living || slot.fly < 0.5;
-    dark.group.visible = isDark;
+    if (dark) dark.group.visible = isDark;
     if (living) {
       living.group.visible = slot.fly > 0;
       const acting = !still && slot.act >= 0 && slot.act < 2.4;
@@ -454,7 +490,7 @@ export class JarShelf {
       living.group.position.set(-living.middle * JAR_SCALE - 0.16 * e * sin(34 * k + 1), 0.05 + 0.12 * e * abs(sin(17 * k + 0.6)), 0.06 * slot.near);
       living.group.rotation.z = -0.5 * e * sin(30 * k);
     }
-    if (isDark) {
+    if (isDark && dark) {
       const shut = 0.12 + 0.88 * max(slot.near, hump((slot.clock + i * 2.3) % 9, 6, 8.4), span(e, 0.05, 0.2));
       Object.assign(mood, { time: slot.clock, open: still ? 0.6 : shut, yaw: slot.look.x, pitch: slot.look.y, laugh: slot.near * 0.35 + span(e, 0.1, 0.4) * 0.6, swing: -0.8 * e * sin(34 * k - 0.6), dizzy: smooth(slot.dizzy) });
       dark.pose(mood);
@@ -464,14 +500,14 @@ export class JarShelf {
     const shown = living && slot.fly < 0 ? 0 : 1;
     stand.updateMatrix();
     this.matrix.copy(stand.matrix);
-    if (!shown) this.matrix.makeTranslation(home.x, home.y, home.z).scale(this.to.setScalar(SIZE));
+    if (!shown) this.matrix.makeTranslation(home.x, home.y, home.z).scale(this.to.setScalar(slot.size));
     this.glass.setMatrixAt(i, this.matrix);
     this.leaves.setMatrixAt(i, living && shown ? this.matrix : this.part.makeScale(0, 0, 0));
     this.lids.setMatrixAt(i, this.part.makeTranslation(0, LID_AT, 0).premultiply(this.matrix));
 
     const lit = living && slot.fly > 0.8 ? 1 : 0;
     slot.glow += (lit * (0.78 + 0.1 * sin(slot.clock * 1.7) + 0.35 * slot.near + 1.4 * e) * (power ? 1 : 0.3) - slot.glow) * (1 - exp(-7 * dt));
-    this.lights.setColorAt(i, this.tint.set(TONES[slot.family].main).multiplyScalar(slot.glow));
+    this.lights.setColorAt(i, this.tint.set(slot.colors.main).multiplyScalar(slot.glow));
     return changed;
   }
 }
@@ -495,6 +531,10 @@ const shelfShape = once(() => {
     [box(WIDE + 0.14, 0.09, DEEP + 0.06), wood, [0, HIGH + 0.03, (DEEP + 0.06) / 2]], [box(WIDE + 0.02, 0.06, DEEP + 0.02), light, [0, HIGH + 0.1, DEEP / 2]],
     ...[-1, 1].map((s): Part => [box(0.09, HIGH, DEEP), wood, [s * (WIDE / 2 - 0.02), HIGH / 2, DEEP / 2]]),
     ...[-1, 1].map((s): Part => [box(0.045, HIGH - 0.12, DEEP - 0.12), wood, [s * (CELL / 2 - 0.015), HIGH / 2, (DEEP - 0.12) / 2]]),
+    // The low board: a top, a floor, two sides, a wall behind it, and thin boards between the jars.
+    [box(WIDE + 0.1, 0.07, DEEP + 0.03), light, [0, -0.02, (DEEP + 0.03) / 2]], [box(WIDE + 0.12, 0.1, DEEP - 0.04), deep, [0, NEW.foot - 0.08, (DEEP - 0.04) / 2]], [box(WIDE - 0.06, 1.04, 0.05), '#33200f', [0, NEW.foot + 0.52, 0.02]],
+    ...[-1, 1].map((s): Part => [box(0.08, 1.1, DEEP), wood, [s * (WIDE / 2 - 0.02), NEW.foot + 0.5, DEEP / 2]]), ...[-2, -1, 0, 1, 2].map((k): Part => [box(0.03, 1.02, DEEP - 0.16), wood, [k * (NARROW - 0.01), NEW.foot + 0.51, (DEEP - 0.16) / 2]]),
+    ...[0, NEW.row].flatMap((y): Part[] => [[box(WIDE - 0.06, 0.035, DEEP - 0.02), light, [0, NEW.foot + y - 0.018, DEEP / 2]], [box(WIDE, 0.115, 0.04), wood, [0, NEW.foot + y - 0.056, DEEP - 0.012]]]),
     // Two round feet, and the head with its feelers on the roof.
     ...[-1, 1].map((s): Part => [ball(0.13, 14), deep, [s * (WIDE / 2 - 0.3), -0.02, DEEP * 0.6], undefined, [1, 0.8, 1]]),
     [new SphereGeometry(0.34, 24, 10, 0, TAU, 0, PI / 2), light, [0, HIGH + 0.12, DEEP * 0.55], undefined, [1.5, 0.62, 0.6]], [ring(0.5, 0.024), deep, [0, HIGH + 0.135, DEEP * 0.55], [PI / 2, 0, 0], [1.02, 0.42, 1]],
@@ -507,4 +547,3 @@ const shelfShape = once(() => {
   });
   return stiff(parts);
 });
-void cap; void TorusGeometry; void outBack;

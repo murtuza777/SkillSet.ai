@@ -5,6 +5,8 @@ import {
 
 import type { FamilyId } from '@/game/types';
 
+import type { Tones } from './recipe';
+
 /**
  * The bugs and the napkins they hide under. Made from simple shapes, joined into one mesh each and
  * moved by bones, so a living bug costs one draw call.
@@ -13,7 +15,6 @@ import type { FamilyId } from '@/game/types';
 
 // ---------------------------------------------------------------- colours and names
 export const INK = '#10222b', WHITE = '#fffbe8', SUN = '#ffc83d', RED = '#e4503a', PAPER = '#fff3d6', TONGUE = '#ff7f95';
-export interface Tones { main: string; dark: string; light: string }
 export const TONES: Record<FamilyId, Tones> = {
   twice: { main: '#ff5fa2', dark: '#b3246a', light: '#ffc2dc' },
   'last-one': { main: '#b9e82f', dark: '#55800f', light: '#ecffb0' },
@@ -44,8 +45,8 @@ export const smooth = (p: number) => p * p * (3 - 2 * p);
 export const hump = (t: number, a: number, b: number) => sin(PI * span(t, a, b));
 /** wrong-day moves like a second hand: still, then a jump that goes a little too far. */
 const tick = (t: number) => floor(t) + outBack(clamp((t % 1) / 0.22));
-const wave = (t: number, seconds: number, late = 0) => sin((TAU * (t - late)) / seconds);
-const blink = (t: number, every: number, late = 0) => 1 - hump((((t - late) % every) + every) % every, 0, 0.15);
+export const wave = (t: number, seconds: number, late = 0) => sin((TAU * (t - late)) / seconds);
+export const blink = (t: number, every: number, late = 0) => 1 - hump((((t - late) % every) + every) % every, 0, 0.15);
 
 // ---------------------------------------------------------------- paint
 export interface BugPaint {
@@ -87,13 +88,18 @@ export const bugPaint = (): BugPaint => {
 export type Point = [number, number, number];
 /** `[shape, colour, where, turned, size, light]` */
 export type Part = [shape: BufferGeometry, color: string, at?: Point, turn?: Point, size?: Point, light?: number];
-export const ball = (r: number, fine = 16) => new SphereGeometry(r, fine, max(6, Math.round(fine * 0.7)));
-export const cap = (r: number, long: number, fine = 10) => new CapsuleGeometry(r, long, max(4, fine / 3), fine);
-export const cone = (r: number, high: number) => new ConeGeometry(r, high, 14);
-export const cyl = (top: number, bottom: number, high: number, open = false, around = 22) => new CylinderGeometry(top, bottom, high, around, 1, open);
+let detail = 1;
+/** Makes shapes with fewer corners, for things that are small on the screen. */
+export const rougher = <T>(much: number, make: () => T): T => { detail = much; try { return make(); } finally { detail = 1; } };
+/** So many corners, or fewer when it is made rougher. */
+export const corners = (n: number, least = 5) => max(least, Math.round(n * detail));
+export const ball = (r: number, fine = 16) => new SphereGeometry(r, corners(fine, 6), max(corners(6, 4), corners(fine * 0.7, 4)));
+export const cap = (r: number, long: number, fine = 10) => new CapsuleGeometry(r, long, corners(max(4, fine / 3), 2), corners(fine));
+export const cone = (r: number, high: number) => new ConeGeometry(r, high, corners(14));
+export const cyl = (top: number, bottom: number, high: number, open = false, around = 22) => new CylinderGeometry(top, bottom, high, corners(around, 8), 1, open);
 export const box = (x: number, y: number, z: number) => new BoxGeometry(x, y, z);
-export const ring = (r: number, thick: number, arc = TAU) => new TorusGeometry(r, thick, 7, 24, arc);
-export const tube = (points: Point[], r: number, along = 18) => new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), along, r, 9);
+export const ring = (r: number, thick: number, arc = TAU) => new TorusGeometry(r, thick, corners(7, 4), corners(24, 10), arc);
+export const tube = (points: Point[], r: number, along = 18) => new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), corners(along), r, corners(9));
 export const rod = (from: Point, to: Point, r: number) => {
   const [a, b] = [new Vector3(...from), new Vector3(...to)];
   const way = b.clone().sub(a);
@@ -134,8 +140,8 @@ const joined = (pieces: { parts: Part[]; off: Vector3; bone: number; bend?: (p: 
 export const stiff = (parts: Part[]) => joined([{ parts, off: new Vector3(), bone: 0 }]).geometry;
 
 // ---------------------------------------------------------------- bodies with bones
-type Bones = Record<string, Bone>;
-interface Piece {
+export type Bones = Record<string, Bone>;
+export interface Piece {
   /** Where its joint is, seen from the piece it hangs on. */
   at?: Point;
   in?: string;
@@ -147,13 +153,13 @@ interface Piece {
 }
 /** `room` is how far it may travel: 1 outside, little in a jar. */
 type Clip = (n: Bones, t: number, room: number) => void;
-interface Body { pieces: Record<string, Piece>; idle: Clip; act: Clip; escape: Clip; hat: { on: string; at: Point; size?: number } }
+export interface Body { pieces: Record<string, Piece>; idle: Clip; act: Clip; escape: Clip; hat: { on: string; at: Point; size?: number } }
 export type ClipName = 'idle' | 'act' | 'escape';
 
 interface Shape { geometry: BufferGeometry; names: string[]; pieces: Record<string, Piece>; home: Vector3[]; middle: number }
 const shapes = new Map<string, Shape>();
 /** Every shape is made once, however many bugs wear it. */
-const shapeOf = (key: string, make: () => Record<string, Piece>): Shape => {
+export const shapeOf = (key: string, make: () => Record<string, Piece>): Shape => {
   const old = shapes.get(key);
   if (old) return old;
   const pieces: Record<string, Piece> = { root: {}, body: { in: 'root' }, ...make() };
@@ -252,20 +258,20 @@ export class Rig {
 
 // ---------------------------------------------------------------- faces
 const lid = (n: Bones, eye: string, open: number, tilt = 0) => n[`${eye}Lid`].rotation.set(1.3 - 2.1 * open, 0, tilt);
-const lids = (n: Bones, eyes: string[], open: number, tilt = 0) => { for (const eye of eyes) lid(n, eye, open, tilt); };
-const say = (n: Bones, mouth: string, open: number) => n[mouth].scale.set(1 + 0.25 * open, 0.16 + 0.84 * open, 1);
+export const lids = (n: Bones, eyes: string[], open: number, tilt = 0) => { for (const eye of eyes) lid(n, eye, open, tilt); };
+export const say = (n: Bones, mouth: string, open: number) => n[mouth].scale.set(1 + 0.25 * open, 0.16 + 0.84 * open, 1);
 /** Grows thinner when it grows taller, like anything soft. */
 export const squash = (bone: { scale: Vector3 }, k: number) => bone.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5);
 
 /** A white ball with a pupil, and a lid that can be sleepy, sly or shocked. */
-const eye = (name: string, r: number, at: Point, up: string, skin: string, edge: string): Record<string, Piece> => ({
+export const eye = (name: string, r: number, at: Point, up: string, skin: string, edge: string): Record<string, Piece> => ({
   [name]: { at, in: up, parts: [[ball(r), WHITE, undefined, undefined, undefined, 0.16]] },
   [`${name}In`]: { at: [0, 0, r * 0.7], in: name, parts: [[ball(r * 0.55, 14), INK], [ball(r * 0.17, 8), '#ffffff', [r * 0.2, r * 0.24, r * 0.46], undefined, undefined, 0.9], [ball(r * 0.08, 6), '#ffffff', [-r * 0.17, -r * 0.2, r * 0.48], undefined, undefined, 0.6]] },
-  [`${name}Lid`]: { at, in: up, parts: [[new SphereGeometry(r * 1.1, 16, 7, 0, TAU, 0, PI / 2), skin], [ring(r * 1.1, r * 0.085), edge, undefined, [PI / 2, 0, 0]]] },
+  [`${name}Lid`]: { at, in: up, parts: [[new SphereGeometry(r * 1.1, corners(16), corners(7, 4), 0, TAU, 0, PI / 2), skin], [ring(r * 1.1, r * 0.085), edge, undefined, [PI / 2, 0, 0]]] },
 });
 /** A half-round mouth. Closed it is a small smile. */
-const mouth = (name: string, r: number, at: Point, up: string): Record<string, Piece> => ({
-  [name]: { at, in: up, parts: [[new SphereGeometry(r, 14, 8, 0, TAU, PI / 2, PI / 2), INK, undefined, undefined, [1, 1.15, 0.45]], [cyl(r, r, 0.004), INK, undefined, undefined, [1, 1, 0.45]], [ball(r * 0.55, 10), TONGUE, [0, -r * 0.75, r * 0.12], undefined, [1, 0.6, 0.5]]] },
+export const mouth = (name: string, r: number, at: Point, up: string): Record<string, Piece> => ({
+  [name]: { at, in: up, parts: [[new SphereGeometry(r, corners(14), corners(8, 4), 0, TAU, PI / 2, PI / 2), INK, undefined, undefined, [1, 1.15, 0.45]], [cyl(r, r, 0.004), INK, undefined, undefined, [1, 1, 0.45]], [ball(r * 0.55, 10), TONGUE, [0, -r * 0.75, r * 0.12], undefined, [1, 0.6, 0.5]]] },
 });
 
 // ---------------------------------------------------------------- all of them
@@ -816,12 +822,8 @@ const crouch = (n: Bones, high: number, fly: number) => {
 };
 
 export const familyOf = (id: string) => id.split('/')[0] as FamilyId;
-export const isBug = (id: string) => id in BODIES;
-/** A living bug by its full name, such as `twice/lost-answer`. */
-export const makeBug = (id: string, paint: BugPaint) => {
-  const body = BODIES[id](TONES[familyOf(id)]);
-  return new Rig(shapeOf(id, () => body.pieces), paint.material, body);
-};
+/** One of the twelve by its full name, such as `twice/lost-answer`. All others grow by themselves, see `grown.ts`. */
+export const drawn = (id: string): Body | null => BODIES[id]?.(TONES[familyOf(id)]) ?? null;
 
 // ---------------------------------------------------------------- the napkin
 /** Everything a hidden bug can show. The napkin gets the family only, so it can never tell the cause. */
