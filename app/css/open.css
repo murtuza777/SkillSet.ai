@@ -23,7 +23,7 @@
 /* Quill's claim. It shrinks when you start to doubt it, and gets hit when it is wrong. */
 .claim { position: absolute; left: var(--edge); top: calc(var(--edge) * .7); display: grid; gap: 18px; justify-items: start; pointer-events: none; max-width: 56vw; }
 .claim .say { pointer-events: auto; }
-.fixed { position: relative; font-size: clamp(64px, 12.4vw, 190px); line-height: .86; rotate: -5deg; transform-origin: 0 50%; transition: font-size .3s var(--out); animation: o-fixed .24s .72s var(--out) both; margin: .1em 0 .06em; }
+.fixed { position: relative; font-size: clamp(64px, 12.4vw, 190px); line-height: .86; rotate: -5deg; transform-origin: 0 50%; transition: font-size .3s var(--out); animation: o-fixed .24s .3s var(--out) both; margin: .1em 0 .06em; }
 @keyframes o-fixed { 0% { opacity: 0; transform: scale(2.6) rotate(9deg); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 .fixed b { font-weight: 400; display: block; } .is-try .fixed { font-size: clamp(34px, 5vw, 74px); }
 .fixed b::after { content: ''; position: absolute; left: -.1em; top: 44%; width: calc(100% + .2em); height: .13em; background: var(--tomato); rotate: -3deg; scale: 0 1; transform-origin: 0 50%; } .is-alarm .fixed b::after { scale: 1; transition: scale .2s .1s var(--out); }
@@ -32,7 +32,7 @@
 .todo { font-size: clamp(30px, 4.2vw, 64px); color: var(--sun); }
 .claim .say .line { font-size: 1.1em; }
 
-.rig { position: absolute; right: calc(var(--edge) * 1.1); bottom: calc(var(--edge) * .8); display: grid; gap: 22px; justify-items: center; animation: o-shove .42s 1.25s var(--out) both; }
+.rig { position: absolute; right: calc(var(--edge) * 1.1); bottom: calc(var(--edge) * .8); display: grid; gap: 22px; justify-items: center; animation: o-shove .4s .45s var(--out) both; }
 .rig .phone .glass { min-height: 210px; } .rig .keys button { min-height: 62px; font-size: 26px; }
 .rig .lever { font-size: 20px; min-height: 64px; padding: 10px 26px 10px 18px; max-width: none; } .rig .lever i { scale: 1.3; margin-right: 6px; }
 /* Nobody touches it? Then it asks to be touched. */
@@ -63,7 +63,7 @@
   .title .pitch { right: var(--edge); bottom: calc(var(--edge) + env(safe-area-inset-bottom)); gap: 22px; rotate: -2deg; } .title h1 { font-size: min(11.9vw, 8.4vh); }
   .title .start { gap: 14px; } .title .start .slab { flex: 1; } .quiet { font-size: 17px; }
   .cold { display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 0 var(--edge) calc(14px + env(safe-area-inset-bottom)); }
-  .claim { position: static; max-width: none; gap: 10px; } .fixed { font-size: 21vw; } .is-try .fixed { font-size: 40px; } .is-alarm .fixed { font-size: 17vw; } .todo { font-size: 8.4vw; }
+  .claim { position: static; max-width: none; gap: 10px; margin: 58px 0 auto; } .fixed { font-size: 21vw; } .is-try .fixed { font-size: 40px; } .is-alarm .fixed { font-size: 17vw; } .todo { font-size: 8.4vw; }
   .rig { position: static; gap: 12px; } .rig .phone .glass { min-height: 0; } .rig .levers { width: 100%; max-width: 330px; } .rig .lever { width: 100%; font-size: 18px; min-height: 58px; }
   .grab { position: static; translate: none; } .grab .slab { width: 100%; } .grab .face { text-align: center; font-size: 14vw !important; }
   .won { top: 60px; } .won .shout { font-size: 11vw; } .cold .level { left: var(--edge); right: var(--edge); width: auto; bottom: var(--edge); gap: 16px; }

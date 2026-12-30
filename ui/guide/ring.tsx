@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { Box } from './free-place';
 
@@ -59,11 +59,4 @@ export const useAround = (find: (() => Element | null) | null) => {
     return () => cancelAnimationFrame(handle);
   }, [find]);
   return find ? box : null;
-};
-
-/** Only a ring, for a place where somebody else already says what to do. */
-export const Mark = ({ at, loud }: { at: string; loud?: boolean }) => {
-  const find = useCallback(() => document.querySelector(at), [at]);
-  const box = useAround(find);
-  return <div className="tip-layer">{box && <Ring key={at} box={box} seed={at.length} loud={loud} />}</div>;
 };

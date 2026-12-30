@@ -3,10 +3,11 @@
 import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { OWN_DOORS } from '@/game/fields';
 import { newPlay } from '@/game/play';
 import { buildMission, FAMILIES, pickCause } from '@/game/mission';
 import { pickReader } from '@/game/page';
-import type { Level, Skin } from '@/game/types';
+import type { FieldId, Level, Skin } from '@/game/types';
 import { SKINS } from '@/game/skins';
 import { setStage, stage } from '@/world/stage';
 
@@ -51,6 +52,14 @@ const openJob = (skin: Skin, cause?: string) => {
   else if (half !== job) save((now) => ({ job: half, parked: park(now, skin.id) }));
 };
 
+/** Who calls first, for every career. Walt has a flow of his own, so he is no mission from `SKINS`. */
+const skinOf = (id: string) => SKINS.find((skin) => skin.id === id)!;
+const FIRST_CALLS: Record<FieldId, Skin> = {
+  code: skinOf('theo'),
+  marketing: { ...skinOf('rosa'), id: 'walt', place: OWN_DOORS.walt.name, client: { name: 'Walt', job: 'runs a tiny old cinema', look: 'walt' }, hello: 'Last week an AI wrote my ad.' },
+  business: skinOf('june'),
+};
+
 type View = 'title' | 'open' | 'town' | 'job' | 'page' | 'ad';
 interface Invite { skin: Skin; cause?: string }
 
@@ -61,7 +70,6 @@ const Screens = () => {
   const saved = useSaved();
   // Null: nobody has decided yet, so it follows from what is saved.
   const [view, setView] = useState<View | null>(null);
-  const [fresh, setFresh] = useState(false);
   /** The way into town for somebody who does not want the job that just called. */
   const [browse, setBrowse] = useState(false);
   const [invite, setInvite] = useState<Invite | null>(null);
@@ -122,19 +130,22 @@ const Screens = () => {
   const board = saved?.ad?.board;
   useEffect(() => { if (board) setStage({ board }); }, [board]);
 
-  const learned = (level: Level, got: boolean) => save(({ seen, caught: jars }) => ({
-    level,
-    opened: true,
-    ...(got ? { caught: [...new Set([...jars, FIRST_JAR])], seen: { ...seen, rosa: [...new Set([...(seen.rosa ?? []), 'lost-answer'])] } } : {}),
-  }));
+  const learned = (level: Level, got: boolean) => save(({ caught: jars }) => ({ level, opened: true, ...(got ? { caught: [...new Set([...jars, FIRST_JAR])] } : {}) }));
 
   if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={toTown} onAgain={() => { const { skin } = savedNow().job!; const again = () => startJob(skin); if (stage().place === 'town') again(); else travel(skin.place, again); }} />;
   if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={toTown} onAgain={openPage} />;
   if (now === 'ad' && saved?.ad) return <AdJob key={saved.ad.id} run={saved.ad} onTown={toTown} onAgain={toAd} />;
-  if (now === 'open')
-    return <ColdOpen caller={invite?.skin ?? SKINS[0]} onLevel={learned} onDrive={() => { if (invite) { const { skin, cause } = invite; setInvite(null); play(skin, cause); } else travel('The town', () => { setFresh(true); setView('town'); }); }} onLook={() => travel('The town', () => { setInvite(null); setBrowse(true); setView('town'); })} />;
+  if (now === 'open') {
+    const look = () => travel('The town', () => { setInvite(null); setBrowse(true); setView('town'); });
+    const drive = (caller: Skin) => {
+      if (caller === FIRST_CALLS.marketing) return travel(caller.place, toAd);
+      play(caller, invite?.cause);
+      setInvite(null);
+    };
+    return <ColdOpen invited={invite?.skin} callerFor={(field) => FIRST_CALLS[field]} onCareer={(career) => save({ career })} onLevel={learned} onDrive={drive} onLook={look} />;
+  }
   if (now === 'title' || !saved) return <Title onPlay={() => enterStudio(() => setView('open'))} />;
   /** Doors with a flow of their own. The rest of the town comes from `SKINS` and `FIELDS`. */
   const own: Own = { post: { go: openPage, half: Boolean(saved.page && saved.page.scene !== 'later') }, walt: { go: toAd, half: adHalf(saved) } };
-  return <Town saved={saved} fresh={fresh} choose={browse} own={own} onPlay={play} onLevel={(level) => save({ level })} />;
+  return <Town saved={saved} fresh={false} choose={browse} own={own} onPlay={play} onLevel={(level) => save({ level })} />;
 };
