@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { FIELDS } from '@/game/fields';
 import { Letter, Note, Receipt } from '@/ui/kit/paper';
+import { STOPS } from '@/world/town-map';
+
+import '../css/guide.css';
 
 export const metadata: Metadata = { title: 'How it works and what we keep' };
 
@@ -14,11 +18,41 @@ const SKILLS = [
   ['On your own', 'Do one part with no AI at all.'],
 ];
 
+/** One evening in pictures. */
+const STEPS: [string, string, string][] = [
+  ['client-rosa', 'Ask', 'Somebody calls. Something the AI made went wrong. You ask what really happened.'],
+  ['machine-twice', 'Break it', 'The app on the table is real. Press the buttons until it goes wrong for you too.'],
+  ['quill', 'Tell Quill', 'Quill is your AI. It is fast and friendly, and it only knows what you tell it.'],
+  ['machine-last-one', 'Test it', 'Quill always says "Fixed!". Do not believe it. Try to break it again.'],
+  ['dark', 'No robots', 'The power goes out. Now you explain what went wrong, with no AI at all.'],
+  ['client-theo', 'Decide', 'You make the call and tell the client the truth. One month later you see if it held.'],
+];
+
+/** Only the kinds of work that somebody in town is waiting with. */
+const WORK = FIELDS.filter(({ jobs }) => jobs.some((job) => job in STOPS));
+
 export default function About() {
   return (
     <main className="text-page about">
       <Link className="word" href="/">Back to the studio</Link>
       <h1 className="shout">How it works</h1>
+      <p className="lead">This is a free detective game. Robots do the work, and you find out what they got wrong. You need no code and no training. One job takes about six minutes, and you can stop and go on later.</p>
+
+      <h2 className="shout how">How to play</h2>
+      <ol className="steps">
+        {STEPS.map(([picture, name, what], i) => (
+          <li key={name}>
+            <img src={`/world/${picture}.webp`} alt="" loading={i > 2 ? 'lazy' : undefined} width={640} height={360} />
+            <b>{name}</b><span>{what}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="lead">Not sure what to press? Tap &quot;What do I do?&quot; at the top, or &quot;Help&quot; on a phone. It tells you what to do on that very screen, and what a good choice looks like.</p>
+
+      <h2 className="shout how">What to choose</h2>
+      <ul className="six work-list">{WORK.map(({ id, name, ai, you, minutes }, i) => <li key={id}><b>{name}</b><span>{ai} {you} {minutes} minutes.{i === 0 && <em> Rosa has the easiest job. Start there.</em>}</span></li>)}</ul>
+
+      <h2 className="shout how">What you practise</h2>
       <p className="lead">AI can already do much of the work. What it can not do is decide what is worth doing, notice what nobody mentioned, or answer for the result. Schools rarely teach that. This game lets you practise it.</p>
       <ul className="six">{SKILLS.map(([name, what]) => <li key={name}><b>{name}</b><span>{what}</span></li>)}</ul>
       <div className="desk-papers">
