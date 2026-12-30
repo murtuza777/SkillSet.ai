@@ -1,0 +1,73 @@
+name: Make problems
+
+# Lets the AI invent new problems for the game. Only somebody who may write to this repository can start it.
+# All runs together never spend more than ALL_DOLLARS.
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: How many good problems
+        default: '3'
+      dollars:
+        description: Stop this run at this many dollars
+        default: '0.10'
+      only:
+        description: Only these, for example "marketing/mid,big". Empty means all
+        default: ''
+      keep:
+        description: Put them into the game (yes or no)
+        default: 'yes'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skillset-ai-problems
+
+env:
+  ALL_DOLLARS: '5'
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: How much money is left?
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WANTED: ${{ inputs.dollars }}
+        run: |
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
+          npm run db:remote
+          npx wrangler d1 execute skillset-ai-db --remote --json --command "SELECT COALESCE(SUM(micros), 0) AS micros FROM spend WHERE day = 'ahead'" > "$RUNNER_TEMP/spent.json"
+          left=$(jq -r --arg all "$ALL_DOLLARS" --arg want "$WANTED" '[(($all | tonumber) - (.[0].results[0].micros / 1000000)), ($want | tonumber)] | min' "$RUNNER_TEMP/spent.json")
+          echo "This run may spend $left dollars"
+          echo "DOLLARS=$left" >> "$GITHUB_ENV"
+      - name: Invent, prove and read them
+        # The only step that knows the AI key. Code written by the AI runs in a process of its own, without any key.
+        env:
+          AZURE_API_KEY: ${{ secrets.AZURE_API_KEY }}
+          COUNT: ${{ inputs.count }}
+          ONLY: ${{ inputs.only }}
+        run: npm run --silent problems
+      - name: Put them into the game
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KEEP: ${{ inputs.keep }}
+        run: |
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
+          [ -f .wrangler/problems.json ] || exit 0
+          node .wrangler/save-problems.cjs .wrangler/problems.json .wrangler/problems.sql
+          # What it cost is written down in any case.
+          if [ "$KEEP" != "yes" ]; then head -n 1 .wrangler/problems.sql > .wrangler/cost.sql && mv .wrangler/cost.sql .wrangler/problems.sql; fi
+          npx wrangler d1 execute skillset-ai-db --remote --yes --file .wrangler/problems.sql

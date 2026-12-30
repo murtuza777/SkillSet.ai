@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+
+import { allTraps, draw } from '@/game/traps';
+import type { FieldId, Size } from '@/game/types';
+
+const FIELDS: FieldId[] = ['code', 'marketing', 'business'], SIZES: Size[] = ['shop', 'mid', 'big'];
+
+describe('the seeds of made-up problems', () => {
+  it('has many different mistakes, each one only once', () => {
+    const all = allTraps();
+    expect(all.length).toBeGreaterThanOrEqual(120);
+    expect(new Set(all).size).toBe(all.length);
+  });
+  it('gives nobody a kind of mistake they had lately, as long as there are others', () => {
+    for (const field of FIELDS) for (const size of SIZES) {
+      const had: string[] = [];
+      for (let i = 0; i < 14; i++) { const { trap } = draw(field, size, had); expect(had).not.toContain(trap); had.push(trap); }
+      expect(had).toContain(draw(field, size, had).trap);
+    }
+  });
+  it('has a second voice only in bigger companies, and it is an AI in the biggest', () => {
+    for (let i = 0; i < 40; i++) {
+      expect(draw('code', 'shop').other).toBeUndefined();
+      const mid = draw('business', 'mid'), big = draw('marketing', 'big');
+      expect(mid.other!.ai).toBe(false);
+      expect(mid.other!.look).not.toBe(mid.client.look);
+      expect(big.other!.ai).toBe(true);
+      expect(big.people).toBeGreaterThan(mid.people);
+    }
+  });
+});

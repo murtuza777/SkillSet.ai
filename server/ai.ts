@@ -13,6 +13,10 @@ export interface Job<T> {
   /** Puts small slips in the form right before the schema looks at it. */
   tidy?: (raw: unknown) => unknown;
   maxTokens: number;
+  /** The prompt explains the form of the answer itself, so the JSON schema stays at home. */
+  form?: 'own';
+  /** Writes a whole problem. That takes long, and nobody stands there waiting for it, so there is no second try. */
+  slow?: boolean;
 }
 
 interface Reply {
@@ -23,7 +27,7 @@ interface Reply {
 /** Some models think before they answer, and that counts as output. This is the room for it. Unused room costs nothing. */
 const THINKING_ROOM = 1500;
 
-const shape = (job: Job<unknown>) => `${job.system}\n\nAnswer with one JSON object and nothing else. It must fit this JSON schema:\n${JSON.stringify(z.toJSONSchema(job.schema))}`;
+const shape = (job: Job<unknown>) => (job.form === 'own' ? job.system : `${job.system}\n\nAnswer with one JSON object and nothing else. It must fit this JSON schema:\n${JSON.stringify(z.toJSONSchema(job.schema))}`);
 
 /** Azure said no before doing any work, so it costs nothing. */
 class Unpaid extends Error {}
@@ -37,7 +41,7 @@ const patience = (job: Job<unknown>) => (job.maxTokens > 400 ? 7000 : 4000);
 /** One question to the Azure model, without the money rules. Only `ask` below and dev/try-model.ts use it. */
 export const complete = async <T>(env: Env, job: Job<T>) => {
   const done = new AbortController();
-  const signal = AbortSignal.any([AbortSignal.timeout(20_000), done.signal]);
+  const signal = AbortSignal.any([AbortSignal.timeout(job.slow ? 110_000 : 20_000), done.signal]);
   const post = (options: object) => (env.AI_FETCH ?? fetch)(chatUrl(env.AI_ENDPOINT), {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'api-key': env.AI_API_KEY ?? '' },
@@ -77,7 +81,7 @@ export const complete = async <T>(env: Env, job: Job<T>) => {
       });
     };
     start();
-    timer = setTimeout(start, patience(job));
+    if (!job.slow) timer = setTimeout(start, patience(job));
   }).finally(() => { clearTimeout(timer); done.abort(); });
   const text = choices?.[0]?.message?.content ?? '';
   return {
