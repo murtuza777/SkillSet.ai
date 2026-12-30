@@ -21,21 +21,29 @@
 
 **The hidden cause changes each time.** The client calls with the same words, but the fix that worked last time does not work now.
 
+### The first minute
+
+No menu and no explanation. Quill shouts "FIXED!", you order a burger, you cut the wifi, and the till charges twice. The bug climbs out and you drop a jar over it. Only then comes the one question: "How much code do you read?"
+
 ### One night, step by step
 
-1. **Meet.** The client has a guess. You can ask four questions, in your own words or from a list.
-2. **Look for clues.** Scout reads logs and messages for you.
-3. **Brief Quill.** You fill an envelope with clues, files and a wish. Quill knows only what is in it.
-4. **Check the work.** Quill says "Fixed!". You use the client's real app on a phone, with switches to drop the wifi or slow down the card company. Ledger runs any check you can describe.
-5. **You caught it.** Tell Quill what to build instead. Some answers sound smart and break something else.
-6. **Power cut.** The crew is off and you do one step alone.
-7. **Decide.** What about the people it already happened to? You choose and say why.
-8. **Tell the client** in words they understand.
-9. **One month later.** You see what followed, what you did for each skill, and how an experienced engineer sees it.
+1. **Drive.** Your van, the town at night, and people waving at their doors.
+2. **Meet.** The client has a guess. You can ask four questions, in your own words or from a list.
+3. **Make it go wrong.** The client's app runs on a machine you can watch: letters fly, coins fall, clocks turn. Scout flies out and reads logs and messages for you.
+4. **Brief Quill.** You hand over clues, files and your own words. Quill knows only what it has.
+5. **Check the work.** Quill says "Fixed!". You use the client's real app on a phone, with levers to drop the wifi or slow down the card company. Ledger runs any check you can describe.
+6. **Send it back.** Tell Quill what to build instead. Some answers sound smart and break something else.
+7. **Power cut.** The crew is asleep. You do one step alone, by torchlight.
+8. **You find out who it was.** Each of the nine causes is a bug with a name and a face.
+9. **Decide.** What about the people it already happened to? You choose and say why.
+10. **Tell the client** in words they understand. Your letter flies over as a paper plane.
+11. **One month later.** You open the jar in front of everybody. It is still in there, or it is not. Then you see what you did for each skill, and how an experienced engineer sees it.
+
+The bugs you keep stand on a shelf in your studio. There are nine.
 
 ### Three levels
 
-| | None yet | Some | It's my job |
+| | Plain words | A little | I write code |
 |---|---|---|---|
 | You see | The app, receipts, plain words | Plus the changed code and the files | Plus you can write your own checks in code |
 | Power cut | Put five steps in order and point at the broken one | Fill in one missing piece of code | Fix the original files by hand |
@@ -60,7 +68,8 @@ In the front-page mission, taste gets **no score**. Facts are measured, and you 
 ```mermaid
 flowchart LR
   subgraph Browser["Player's browser"]
-    UI["Screens: town, studio, desk, comic"]
+    UI["Words: talk, choices, papers"]
+    WORLD["Live 3D world: town, studio, machine, bugs"]
     RULES["Game rules: plain code"]
     BOX["Locked box: runs the client's app and the checks"]
     SAVE[("Saved game")]
@@ -73,6 +82,7 @@ flowchart LR
   end
   AI["One AI model on Azure"]
   FILES --> UI
+  UI -->|what to show| WORLD
   UI --- RULES
   RULES --- SAVE
   RULES --> BOX
@@ -101,7 +111,7 @@ flowchart LR
 
 | Plan | Built | Why |
 |---|---|---|
-| Live 3D scenes | The same 3D scenes as ready-made pictures, with moving characters | Same look. The first visit is about half a megabyte, and it runs on weak phones |
+| Live 3D scenes | Live 3D, in the whole game | The first version showed still pictures of the 3D scenes. They were dull, so now everything is live. Browsers without 3D still get photos |
 | A game room on the server for each player | The rules run in the browser | No server cost while playing, and it survives a refresh |
 | Quill works in up to 8 AI steps | One AI question for each brief | About 50 times cheaper. Ledger's checks cost nothing, because they are plain code |
 | $5 a month for hosting | Built for the free plan | Only the small API uses the server |
@@ -127,16 +137,15 @@ These are estimates from our real prompts at $0.15 in and $0.50 out for a millio
 
 | | Result |
 |---|---|
-| Rules, all nine puzzles in four different stories, robot players | 93 automatic tests |
+| Rules, all nine puzzles in four different stories, robot players, driving, the packed models | 105 automatic tests |
 | API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics | 15 automatic tests |
 | Full plays in a real browser, desktop and phone, all three levels, with and without a pretend AI | Work from start to end |
 | Hostile code in the locked box: page, storage, network, endless loops, endless memory, faked results | All blocked. Code that eats memory without end crashed the tab with the first, longer timer. With the shorter one it is stopped, but on a weak device it could still happen. A refresh brings the game back |
+| Every town job in a real browser: phone, small phone, desktop, keyboard only, reduced motion, without 3D, and lost on purpose | Work from start to end |
 | Keyboard only, refresh in the middle, broken save, nine screen widths | Work |
 | Accessibility scan of the screens (WCAG AA) | No known problems |
 
-**The live site** was played from start to end on desktop and phone sizes, with the practice crew.
-
-**Not tested yet:** the real AI model, Safari and Firefox, real phones, and real people.
+**Not tested yet:** the real AI model, Safari and Firefox, how smooth the 3D runs on real phones and graphics cards, and real people.
 
 ## Launch
 

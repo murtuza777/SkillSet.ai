@@ -78,7 +78,11 @@ The research report argued for a different start: graduates in India, business a
 
 ## The look
 
-You chose a mix: **the town (A), the pixel studio (B) and the desk (C), with some comic (D)**. The three `M` pictures in [design](design) show it. The 3D models are free for commercial use (KayKit, CC0) and the fonts are open licence. The three robots are original.
+The first version mixed a town, a pixel studio, a desk and comics (the pictures in [design](design)). You found it plain and still, and you were right. Now the whole game is one live 3D world at night, like a small animated film: you drive, the crew moves and talks, the app is a machine you can watch, and the bugs are creatures you catch.
+
+What keeps it from looking like every other AI-made site: no icon packs, no white cards, big hand-set words on the picture itself, papers you can pick up, and yellow always means you.
+
+People, houses and streets start from free models (KayKit, CC0). The robots, the machine, the bugs, the music and the sounds are original.
 
 ## What nobody knows yet
 

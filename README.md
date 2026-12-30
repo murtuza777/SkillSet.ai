@@ -2,13 +2,17 @@
 
 **The AI does the work. You make the calls.**
 
-A free browser game about the skills that still matter when AI can do the work: finding the real problem, briefing an AI well, catching its mistakes, deciding, and explaining it to people. You run a small software studio at night with three AI agents. They are fast, friendly and sometimes wrong. No code needed, no sign-up.
+A free 3D browser game about the skills that still matter when AI can do the work: finding the real problem, briefing an AI well, catching its mistakes, deciding, and explaining it to people. You drive through a town at night, visit people whose apps misbehave, and run a small software studio with three AI agents. They are fast, friendly and sometimes wrong. When you prove it, the bug climbs out of the machine and you put it in a jar. No code needed, no sign-up.
 
 ![The studio at night](docs/screens/start.webp)
 
-| The town | Checking the work | You caught it |
+| Drive to a job | Meet the client | Make it go wrong |
 |---|---|---|
-| ![The town](docs/screens/town.webp) | ![The desk](docs/screens/desk.webp) | ![Comic scene](docs/screens/caught.webp) |
+| ![The town at night](docs/screens/town.webp) | ![Mina and her dog](docs/screens/client.webp) | ![The machine](docs/screens/machine.webp) |
+
+| The power cut | You found it | Your bugs in jars |
+|---|---|---|
+| ![One step without AI](docs/screens/dark.webp) | ![The bug has a name](docs/screens/caught.webp) | ![The shelf](docs/screens/shelf.webp) |
 
 **Play it:** https://skillset-ai-web.mdmurtuzaali777.workers.dev
 
@@ -103,14 +107,20 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuza
 | `game/` | The rules, puzzles, scoring and the locked box. No React, no network |
 | `game/families/` | One file for each type of problem: the client's app, causes, fixes and checks |
 | `game/skins.ts` | The people and places of our own jobs |
-| `ui/`, `app/` | The screens and styles |
+| `world/` | The live 3D world: town, van, studio, crew, the machine, the bugs, the camera. Plain [three.js](https://threejs.org), no React inside |
+| `ui/`, `app/` | Everything made of words: talk, choices, papers, sound, styles |
 | `server/` | The API: Azure model, prompts, limits, results |
 | `d1/migrations/` | The database |
-| `dev/` | The pretend AI, the model test and the live-site test |
+| `dev/` | The pretend AI, the model test, the live-site test, and `pack-models.mjs`, which packs the 3D models |
 | `test/` | Tests, with robot players |
-| `public/art/` | Ready-made pictures. Sources are in `docs/design/source` |
+| `public/models/` | The packed 3D models, about 1 MB together |
+| `public/world/` | Photos of the 3D world, for people whose browser has no 3D |
 
 **To add a job:** add people and words to `game/skins.ts`. **To add a type of problem:** add a file to `game/families/`. The tests prove it before anyone plays it.
+
+**How the two halves talk:** the screens say what should be seen (`setStage({ place, shot, machine, bug })` in `world/stage.ts`), and the world shows it. The world never decides anything about the game.
+
+**The picture quality** follows the device, and goes down by itself when a device is slow. To look at one yourself, open the site with `?world=high`, `mid`, `low`, `still` or `off`.
 
 ## Privacy
 
@@ -118,4 +128,4 @@ The game is saved on the player's device. The server keeps anonymous results, th
 
 ## Licence
 
-Apache 2.0, see [LICENSE](LICENSE). The characters and buildings are based on [KayKit](https://github.com/KayKit-Game-Assets) models (CC0). The fonts are open licence.
+Apache 2.0, see [LICENSE](LICENSE). The people, houses and streets are based on [KayKit](https://github.com/KayKit-Game-Assets) models (CC0). The three robots, the machine, the bugs, the dog, the music and the sounds are made in code, in this repository. The fonts are open licence.
