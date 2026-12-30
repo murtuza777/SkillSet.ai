@@ -324,7 +324,7 @@ export const Town = ({ saved, fresh, choose = false, own, onPlay, onLevel }: { s
       </AnimatePresence>
       <p className="sr" role="status">{near ? `You are at ${nameOf(near)}` : ''}</p>
       <Steer />
-      {!at && !asking && <Guide flow="town" scene={!fresh ? 'free' : touch ? 'first-touch' : 'first-keys'} />}
+      {!asking && <Guide flow="town" scene={at ? 'offer' : !fresh ? 'free' : touch ? 'first-touch' : 'first-keys'} />}
     </main>
   );
 };

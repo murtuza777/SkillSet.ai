@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { checkMission } from '@/game/box';
-import { fieldOf } from '@/game/fields';
 import { buildMission } from '@/game/mission';
 import { clock, lastRound, next, POWER, works, type Move, type Scene } from '@/game/play';
 import { readSkills, stars } from '@/game/score';
-import { SKINS } from '@/game/skins';
 import type { CheckResults } from '@/game/types';
 import { setStage, type StopId } from '@/world/stage';
 
@@ -110,8 +108,8 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
   const props = { mission, play, move, live, before };
   // In a power cut nobody has any power. It comes back with the light.
   const out = play.scene === 'dark' && !play.dark;
-  // The guide knows three kinds of dark: the story, the code, and the light after it. A job somebody made is the same work as ours of its family.
-  const guide = { flow: 'job' as const, scene: play.scene !== 'dark' ? play.scene : play.dark ? 'light' : play.level === 'none' ? 'dark' : 'code', field: fieldOf(SKINS.find(({ family }) => family === mission.family)?.id ?? mission.id).id };
+  // The guide knows three kinds of dark: the story, the code, and the light after it.
+  const guide = { flow: 'job' as const, scene: play.scene !== 'dark' ? play.scene : play.dark ? 'light' : play.level === 'none' ? 'dark' : 'code', size: mission.size };
   return (
     <main className={`ui game at-${play.scene}`}>
       <Base street={STREET.includes(play.scene)} scene={play.scene} />

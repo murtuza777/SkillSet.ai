@@ -31,14 +31,16 @@ export const Ring = ({ box, seed = 1, loud }: { box: Box; seed?: number; loud?: 
 
 const same = (a: Box, b: Box) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 2;
 
-/** The ring goes around the part you can see. */
+/** The ring goes around the part you can see. In a list that scrolls, the rest hides behind its edge. */
 export const around = (element: Element): Box | null => {
-  const { x, y, width, height } = element.getBoundingClientRect();
+  let { left, top, right, bottom } = element.getBoundingClientRect();
   const wide = innerWidth < 720 ? 9 : 14;
-  const [left, top] = [Math.max(4, x - wide), Math.max(4, y - wide)];
-  const box = { x: Math.round(left), y: Math.round(top), w: Math.round(Math.min(innerWidth - 4, x + width + wide) - left), h: Math.round(Math.min(innerHeight - 4, y + height + wide) - top) };
+  const list = element.closest('.scroll');
+  if (list && list !== element) { const edge = list.getBoundingClientRect(); [top, bottom] = [Math.max(top, edge.top), Math.min(bottom, edge.bottom)]; }
+  [left, top, right, bottom] = [Math.max(4, left - wide), Math.max(4, top - wide), Math.min(innerWidth - 4, right + wide), Math.min(innerHeight - 4, bottom + wide)];
+  const box = { x: Math.round(left), y: Math.round(top), w: Math.round(right - left), h: Math.round(bottom - top) };
   // A ring around everything points at nothing.
-  return box.w < 20 || box.h < 20 || box.w * box.h > innerWidth * innerHeight * 0.5 ? null : box;
+  return box.w < 20 || box.h < 20 || box.w * box.h > innerWidth * innerHeight * 0.7 ? null : box;
 };
 
 /** Sticks to a thing on the page, also while the page moves. */

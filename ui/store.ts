@@ -8,8 +8,6 @@ import type { PageSpec } from '@/game/page';
 import type { FieldId, Level, Skin } from '@/game/types';
 import type { CallStop } from '@/world/stage';
 
-import { learnedBefore } from './guide/lessons';
-
 export interface Job {
   skin: Skin;
   cause: string;
@@ -58,10 +56,12 @@ export interface Saved {
   calls: Call[];
   voted: boolean;
   sound: boolean;
-  /** What the guide has shown already. It never says the same thing twice. */
+  /** What the guide has shown already. Something new gets help sooner. */
   taught: string[];
   /** The guide may speak. */
   tips: boolean;
+  /** Which guide this player has met, and the jobs finished with it. */
+  guide: { version: number; done: string[] };
 }
 
 export interface PageRun {
@@ -79,8 +79,14 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], voted: false, sound: true, taught: [], tips: true };
+/** The guide as it is now. A higher number brings it back once to everybody, also to people who know the game. */
+export const GUIDE = 2;
+
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], voted: false, sound: true, taught: [], tips: true, guide: { version: GUIDE, done: [] } };
 const KEY = 'skillset-1';
+
+/** Everybody sees a new guide once from the start, whatever they switched off or learned before. */
+export const guideFor = ({ guide }: Partial<Saved>): Partial<Saved> => (guide?.version === GUIDE ? {} : { taught: [], tips: true, guide: EMPTY.guide });
 
 let state: Saved | null = null;
 const listeners = new Set<() => void>();
@@ -89,8 +95,7 @@ const load = (): Saved => {
   if (state) return state;
   try {
     const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>;
-    // Whoever played before there was a guide does not need one now.
-    state = { ...EMPTY, taught: learnedBefore(old), ...old };
+    state = { ...EMPTY, ...old, ...guideFor(old) };
   } catch {
     state = EMPTY;
   }
