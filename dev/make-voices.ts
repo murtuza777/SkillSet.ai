@@ -24,8 +24,8 @@ import * as extra from 'spoken-modules';
 const found = new Map<string, Spoken & { from: string }>();
 const add = (from: string, by: string, ...texts: string[]) => texts.forEach((text) => { const line = { by, text }; if (text.trim() && !found.has(keyOf(line))) found.set(keyOf(line), { ...line, from }); });
 
-/** Whoever can stand at a door: the clients of the hand-made jobs. A job an AI invents may borrow any face. */
-const clients = [...new Set<string>(SKINS.map(({ client }) => client.look))];
+/** Whoever can be a client: a job that an AI invents may borrow any face, so everybody can say the sentences we wrote. */
+const clients = [...new Set<string>([...SKINS.map(({ client }) => client.look), ...LOOKS])];
 
 // 1. Fixed text, read from the source.
 const unread: string[] = [];
@@ -153,6 +153,14 @@ const broken = ({ family, skin }: Mission): string[] => {
   return ['Thursday', 'Friday'].flatMap((want) => days.filter((day) => day !== want).map((day) => `You want ${want}. The reminder says ${day}.`));
 };
 for (const skin of SKINS) for (const cause of Object.keys(FAMILIES[skin.family].causes)) job(buildMission(skin, cause));
+
+// What every client says in the same words, whatever happened. So the clients an AI invents have a voice there as well.
+const ENDS = [['blame'], ['jargon'], ['never'], [], ['cause'], ['cause', 'people'], ['cause', 'people', 'fix']];
+const hand = SKINS.flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)));
+const ending = (mission: Mission) => [...askWhatNow(mission), ...ENDS.flatMap((cards) => [true, false].flatMap((fixed) => answers(clientReply(mission, cards, fixed))))];
+const same = hand.map(ending).reduce((all, one) => all.filter((text) => one.includes(text)));
+const bugs = hand.filter(({ family }) => family !== 'bad-count').map(({ cause }) => `${BUG_NAMES[cause]}! So that is what it looks like.`);
+for (const client of clients) add('every client', client, ...same, ...bugs);
 
 add('desk', 'quill', UNSURE);
 add('later', 'bug', 'You changed something. It still goes wrong.', 'You covered me up. Now look at everyone else.');
