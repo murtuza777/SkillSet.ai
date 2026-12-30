@@ -4,7 +4,8 @@ import type { FamilyId } from '@/game/types';
 import { sound } from '@/ui/sound';
 
 import { Blobs } from './blobs';
-import { bugPaint, clamp, hump, inCubic, isBug, makeBug, makeNapkin, mix, outBack, outCubic, puppet, smooth, span, TONES, type Napkin, type Puppet, type Rig } from './bugs';
+import { bugPaint, clamp, hump, inCubic, makeNapkin, mix, outBack, outCubic, puppet, smooth, span, TONES, type Napkin, type Puppet, type Rig } from './bugs';
+import { isBug, makeBug } from './grown';
 import { Jar, JAR_SCALE, LID_AT } from './jar';
 import { live } from './live';
 import { spot } from './pins';

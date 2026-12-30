@@ -4,12 +4,11 @@ import ts from 'typescript';
 
 import { clientReply } from '@/game/play';
 import { buildMission, FAMILIES } from '@/game/mission';
-import { practiceQuill } from '@/game/crew';
+import { practiceQuill, STUCK } from '@/game/crew';
 import { READERS } from '@/game/page';
 import { SKINS } from '@/game/skins';
 import { LOOKS, type Mission } from '@/game/types';
 import { BUG_NAMES } from '@/ui/share';
-import { UNSURE } from '@/ui/play/use-quill';
 import { thoughts } from '@/ui/play/working';
 import { answers, askWhatNow, boastOf, breaths, keyOf, REACTIONS, type Spoken } from '@/ui/sound/spoken';
 import * as extra from 'spoken-modules';
@@ -129,7 +128,7 @@ const job = (mission: Mission) => {
   quill(`${client.name} said it? Then it must be true!`, `${client.name} sent me ${first}. I keep it.`);
   for (const name of names) if (name !== first) quill(`${name}. Crunchy.`, `${name}. Nice. What is wrong with it?`);
   // Everything Quill mutters while it works, for every way to brief it. Two lines fit into the time it takes.
-  const ways = [{ text: '', clues: [], files: [first] }, { text: 'x', clues: [], files: names }, { text: '', clues: ['a'], files: names }, { text: '', clues: ['a', 'b'], files: names }, { text: '', clues: ['a', 'b', 'c'], files: names }, { text: '', clues: [], files: [], fix: 0 }];
+  const ways = [{ text: '', clues: [], files: [first] }, { text: 'x', clues: [], files: names }, { text: '', clues: ['a'], files: names }, { text: '', clues: ['a', 'b'], files: names }, { text: '', clues: ['a', 'b', 'c'], files: names }, { text: '', clues: [], files: [], fix: 0 }, { text: '', clues: [mission.clues[0].id], files: [first] }, { text: '', clues: [], files: names, failed: [{ id: 'a', why: '' }] }];
   for (const way of ways) quill(...thoughts(mission, way));
   for (const name of names) quill(`Opening ${name}. It is short.`);
 
@@ -166,7 +165,7 @@ const free = SKINS.filter(({ family }) => family !== 'bad-count').flatMap((skin)
 const bugs = hand.filter(({ family }) => family !== 'bad-count').map(({ cause }) => `${BUG_NAMES[cause]}! So that is what it looks like.`);
 for (const client of clients) add('every client', client, ...same, ...bugs, ...free);
 
-add('desk', 'quill', UNSURE);
+add('desk', 'quill', ...Object.values(STUCK));
 add('later', 'bug', 'You changed something. It still goes wrong.', 'You covered me up. Now look at everyone else.');
 for (const { truth } of Object.values(READERS)) add('front page', 'ines', truth);
 for (const [mine, last] of [['Done!', ' One more?'], ['Done!', ''], ['Done, just like you said.', ' One more?'], ['Done, just like you said.', '']]) add('front page', 'quill', `${mine}${last}`);

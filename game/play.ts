@@ -1,4 +1,5 @@
-import type { Brief, Build } from './crew';
+import { GIVEN, tryId } from './case';
+import type { Brief, Build, Failed } from './crew';
 import { hitIn } from './rollout';
 import { bestMatch } from './text';
 import type { Check, CheckResults, Level, Mission } from './types';
@@ -11,12 +12,16 @@ export type Part = (typeof PARTS)[number];
 
 export interface PlayCheck extends Check {
   own?: boolean;
+  /** The player made it go wrong by hand, so Ledger wrote it down by itself. */
+  byHand?: boolean;
 }
 
 export interface Round {
   brief: Brief;
   build: Build;
   results: CheckResults;
+  /** The same checks on the version before this one. In the first round that is what the client had. */
+  before?: CheckResults;
 }
 
 /** One step of a release. */
@@ -49,7 +54,7 @@ export interface Play {
   /** Checks beyond the ones the client's story asks for. */
   checks: PlayCheck[];
   /** What the player saw go wrong with their own hands. */
-  broke: { round: number; what: string; how: string }[];
+  broke: { round: number; what: string; how: string; checks?: string[] }[];
   dark: { ok: boolean; tries: number } | null;
   /** Everything, checked at the end on what was really shipped. */
   final: CheckResults | null;
@@ -65,10 +70,11 @@ export type Move =
   | { type: 'said'; you: string; client: string; clue?: string }
   | { type: 'go'; scene: Scene }
   | { type: 'scout'; id: string }
-  | { type: 'built'; brief: Brief; build: Build; results: CheckResults }
+  | { type: 'built'; brief: Brief; build: Build; results: CheckResults; before?: CheckResults }
   | { type: 'add-check'; check: PlayCheck }
-  | { type: 'results'; results: CheckResults }
-  | { type: 'broke'; what: string; how: string }
+  | { type: 'results'; results: CheckResults; before?: CheckResults }
+  /** `found`: the checks that say the same, see `foundBy`. */
+  | { type: 'broke'; what: string; how: string; found?: CheckResults; before?: CheckResults }
   | { type: 'ideas' }
   | { type: 'dark'; ok: boolean; tries: number }
   | { type: 'shipped'; results: CheckResults }
@@ -112,6 +118,8 @@ export const lastRound = (play: Play) => play.rounds.at(-1);
 export const cameBack = ({ rollout, rounds, final }: Play) => { const last = rollout?.at(-1); return Boolean(last?.back && !final && last.round === rounds.length - 1); };
 
 export const activeChecks = (mission: Mission, play: Play): PlayCheck[] => [...mission.checks.filter(({ id }) => mission.given.includes(id)), ...play.checks];
+/** What Ledger found so far, and nothing about checks that are not on the list. */
+const known = (round: Round, results: CheckResults, before: CheckResults = {}): Round => ({ ...round, results: { ...round.results, ...results }, before: { ...round.before, ...before } });
 export const works = (results: CheckResults | null) => Boolean(results) && Object.values(results!).every(({ ok }) => ok);
 
 /** The whole game in one function: the same moves always give the same story. */
@@ -151,7 +159,7 @@ export const next = (mission: Mission, play: Play, move: Move): Play => {
         scene: 'desk',
         power: play.power - COST.quill,
         minutes: play.minutes + 35,
-        rounds: [...play.rounds, { brief: move.brief, build: move.build, results: move.results }],
+        rounds: [...play.rounds, { brief: move.brief, build: move.build, results: move.results, before: move.before }],
       };
     case 'add-check':
       if (play.scene !== 'desk' || activeChecks(mission, play).some(({ id }) => id === move.check.id)) return play;
@@ -159,12 +167,21 @@ export const next = (mission: Mission, play: Play, move: Move): Play => {
     case 'results': {
       const round = lastRound(play);
       if (!round) return play;
-      return { ...play, rounds: [...play.rounds.slice(0, -1), { ...round, results: { ...round.results, ...move.results } }] };
+      return { ...play, rounds: [...play.rounds.slice(0, -1), known(round, move.results, move.before)] };
     }
     case 'broke': {
+      // What went wrong by hand is on Ledger's list from now on, for free.
+      const { found = {} } = move;
+      const list = activeChecks(mission, play).map(({ id }) => id);
+      const checks = [...play.checks, ...mission.checks.filter(({ id }) => found[id] && !list.includes(id)).map((check) => ({ ...check, byHand: true }))];
+      if (play.scene === 'plan') return checks.length > play.checks.length ? { ...play, checks } : play;
       const round = play.rounds.length - 1;
       if (play.scene !== 'desk' || play.broke.some((old) => old.round === round && old.how === move.how)) return play;
-      return { ...play, broke: [...play.broke, { round, what: move.what, how: move.how }] };
+      return {
+        ...play, checks,
+        broke: [...play.broke, { round, what: move.what, how: move.how, checks: Object.keys(found) }],
+        rounds: [...play.rounds.slice(0, -1), known(play.rounds[round], found, move.before)],
+      };
     }
     case 'ideas':
       return play.usedIdeas ? play : { ...play, usedIdeas: true };
@@ -186,7 +203,7 @@ export const next = (mission: Mission, play: Play, move: Move): Play => {
       const round = lastRound(play)!;
       return {
         ...play, scene: 'desk', minutes: play.minutes + 15, checks: [...play.checks, ...reported], final: null,
-        rounds: [...play.rounds.slice(0, -1), { ...round, results: { ...round.results, ...Object.fromEntries(reported.map(({ id }) => [id, play.final![id]])) } }],
+        rounds: [...play.rounds.slice(0, -1), known(round, Object.fromEntries(reported.map(({ id }) => [id, play.final![id]])))],
         rollout: [...play.rollout!.slice(0, -1), { ...last, hit: Math.max(0, Math.min(last.hit, Math.round(move.hit ?? last.hit))), back: true, told: reported.map(({ id }) => id), round: play.rounds.length - 1 }],
       };
     }
@@ -215,6 +232,49 @@ export const matchQuestion = (mission: Mission, play: Play, text: string) => {
 export const matchCheck = (mission: Mission, play: Play, text: string) => {
   const running = activeChecks(mission, play).map(({ id }) => id);
   return bestMatch(text, mission.checks.filter(({ id }) => !running.includes(id)), ({ label, ifFails }) => `${label} ${ifFails}`, 2);
+};
+
+/** Buttons and levers that have another name than the check that does the same. */
+const ALSO: Record<string, string[]> = { now: ['again'], both: ['together'], phone: ['called'], refuse: ['refused'], move: ['moved'], report: ['plain'] };
+
+/** What the player did with their hands, as Ledger would write it down. Only checks that really fail now can say the same. */
+export const foundBy = (mission: Mission, touched: string[], results: CheckResults): CheckResults => {
+  const failing = (ids: string[]) => [...new Set(ids)].filter((id) => results[id] && !results[id].ok);
+  const pick = (): string[] => {
+    if (mission.family !== 'case') { const same = failing(touched); return same.length ? same : failing(touched.flatMap((id) => ALSO[id] ?? [])).slice(0, 1); }
+    // After somebody touched a line on the phone it is their own idea, and that is not on any list.
+    const last = touched.findLast((id) => id !== 'go');
+    return failing(last === undefined ? [GIVEN[1]] : /^s\d+$/.test(last) ? [tryId(Number(last.slice(1)))] : []);
+  };
+  return Object.fromEntries(pick().map((id) => [id, results[id]]));
+};
+
+/** What Quill hears when its work comes back: what the player saw first, then the rest of Ledger's list. The server reads four. */
+export const stillWrong = (mission: Mission, play: Play): Failed[] => {
+  const round = lastRound(play);
+  if (!round) return [];
+  const seen = play.broke.filter((one) => one.round === play.rounds.length - 1);
+  const list = activeChecks(mission, play).filter(({ id }) => round.results[id] && !round.results[id].ok);
+  const mine = seen.filter(({ checks }) => !checks?.length).map(({ what }, i) => ({ id: `seen-${i}`, why: what }));
+  const theirs = list.map(({ id, label, own }) => ({ id, why: [own ? label : '', round.results[id].why ?? seen.find(({ checks }) => checks?.includes(id))?.what ?? ''].filter(Boolean).join('. ') }));
+  const byHand = (id: string) => (seen.some(({ checks }) => checks?.includes(id)) ? 0 : 1);
+  return [...mine, ...theirs.sort((a, b) => byHand(a.id) - byHand(b.id))].slice(0, 4).map(({ id, why }) => ({ id, why: why.slice(0, 160) }));
+};
+
+/** What one round of work did to Ledger's list. */
+export type Turned = 'better' | 'worse' | 'same';
+export const turned = (id: string, { results, before = {} }: Round): Turned => (!results[id] || !before[id] || results[id].ok === before[id].ok ? 'same' : results[id].ok ? 'better' : 'worse');
+
+/** Ledger's one sentence about it. */
+export const summary = (mission: Mission, play: Play) => {
+  const round = lastRound(play)!;
+  const list = activeChecks(mission, play).filter(({ id }) => round.results[id]);
+  const count = (results: CheckResults) => list.filter(({ id }) => results[id]?.ok).length;
+  const now = `${count(round.results)} of ${list.length} ${count(round.results) === 1 ? 'holds' : 'hold'}`;
+  if (round.build.idle) return `Nothing changed. ${now}.`;
+  if (!round.before || list.some(({ id }) => !round.before![id])) return `${now} now.`;
+  if (list.every(({ id }) => turned(id, round) === 'same')) return `${now}. It was the same before.`;
+  return `${now} now. Before it was ${count(round.before)}.`;
 };
 
 /** What the client says back. Written answers are read by an AI, cards are read here. */

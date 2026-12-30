@@ -6,9 +6,10 @@ import { checkMission } from '@/game/box';
 import { cutGap, withFix } from '@/game/mission';
 import { lastRound } from '@/game/play';
 import { shuffle } from '@/game/text';
+import { cap } from '@/game/words';
 import { happen, setStage, stage, useStage } from '@/world/stage';
 
-import { bugFor } from '../bugs';
+import { bugAt } from '../bugs';
 import { Heading } from '../kit/heading';
 import { FileSheet, Receipt } from '../kit/paper';
 import { Say } from '../kit/say';
@@ -16,7 +17,7 @@ import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { music, sound } from '../sound';
 import { useStuck } from './hints';
-import { bugIn, type SceneProps } from './kit';
+import { bugIn, bugOf, type SceneProps } from './kit';
 
 interface Puzzle extends SceneProps {
   done: (ok: boolean, tries: number) => void;
@@ -203,7 +204,9 @@ export const Jar = () => {
 const Light = ({ mission, play, move }: SceneProps) => {
   const [shipping, setShipping] = useState(false);
   const { build } = lastRound(play)!;
-  const bug = bugFor(mission);
+  // The bug of a made-up problem has its own name, but the player learns what kind of mistake it was.
+  const { trap } = mission.skin.case ?? {}, real = trap ? mission.tell.find(({ truth }) => truth === 'true') : null;
+  const bug = { ...bugAt(`${mission.family}/${bugOf(mission)}`), ...(trap && { joke: `${cap(trap)}.` }), ...(real && { line: real.text }) };
   // In the biggest companies the jar has to wait until everybody has the new version.
   const jar = mission.size !== 'big';
   useShot({ place: 'studio', shot: shipping && jar ? 'jar' : 'machine', power: true, scoutAway: false, bug: bugIn(mission, play, shipping && jar ? 'boxed' : 'shown'), moods: { scout: 'sure', quill: 'sure', ledger: 'sure' } });

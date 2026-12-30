@@ -38,10 +38,12 @@ const SHOTS: Record<string, Frame> = {
   dark: shot(machineAt, 0.3, 0.55, 28, 7.9, 6.4, [0.31, 0.53], [0.5, 0.215], [7.0, 5.1]),
   scout: shot(up(PLACES.scout.at, 0.1, 1.25, 0), 0.04, 0.08, 36, 3.9, 3.3, [0.3, 0.56], [0.5, 0.245]),
   ledger: shot(up(PLACES.ledger.at, 0, 1.1, 0), 0.12, 0.12, 36, 3.4, 2.7, [0.6, 0.6], [0.5, 0.265]),
-  shelf: shot(up(SHELF, 0, 1.45, 0), 0.16, 0.06, 26, 4.6, 3.5, [0.56, 0.5], [0.5, 0.36]),
+  shelf: shot(up(SHELF, 0, 1.14, 0), 0.16, 0.06, 26, 5.1, 3.5, [0.65, 0.515], [0.5, 0.36]),
   jar: shot(up(OPEN, 0, 0.45, 0), 0.34, 0.2, 26, 2.7, 2.3, [0.5, 0.52], [0.5, 0.36], [1.9, 1.75]),
   press: shot(up(PRESS, 0, 0.85, 0), 0.62, 0.28, 26, 4.2, 3.4, [0.3, 0.54], [0.5, 0.25]),
 };
+/** On a phone the words lie over the lower half of the shelf. For a jar on the low board it has to go up. */
+const LOW = shot(up(SHELF, 0, 0.1, 0), 0.16, 0.06, 26, 5.1, 3.5, [0.65, 0.719], [0.5, 0.36]);
 const quillAt = up(PLACES.quill.at, 0, 1.12, 0);
 /** Before Quill has made anything you hand it papers from the left. After that you talk to it, and choose on the right. */
 const QUILL_BRIEF = shot(quillAt, 0.1, 0.12, 36, 3.2, 2.65, [0.74, 0.55], [0.5, 0.265]);
@@ -144,6 +146,7 @@ export class Studio implements Place {
 
   frame(state: StageState): { frame: Frame } {
     if (state.shot === 'quill') return { frame: state.stop !== 'post' && state.stop !== 'walt' && state.machine?.runs !== 'after' ? QUILL_BRIEF : QUILL_DIRECT };
+    if (state.shot === 'shelf' && (state.pick ?? state.jars.at(-1))?.startsWith('case/')) return { frame: LOW };
     return { frame: SHOTS[state.shot as Shot] ?? SHOTS.room };
   }
 

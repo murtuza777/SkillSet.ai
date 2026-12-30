@@ -4,20 +4,16 @@ import { FAMILIES } from '@/game/mission';
 import { clock, works, type Play } from '@/game/play';
 import { oneMonthLater } from '@/game/score';
 import type { FamilyId, Mission } from '@/game/types';
+import { recipeOf, SHAPES, type Outline, type Recipe } from '@/world/recipe';
 
-import { seedOf } from './bugs';
+import { BUGS } from './bugs';
 import { bugOf } from './play/kit';
 
 /** What a bug is called. Nobody may read this before the power cut is over. */
-export const BUG_NAMES: Record<string, string> = {
-  'lost-answer': 'Hello-Hello', 'repeat-message': 'Knock-Knock', 'closing-time': 'Gimme-Gimme',
-  'nobody-checks': 'Captain Yes', 'during-payment': 'Lady Squeeze-In', 'phone-bookings': 'Mister Two-Lists',
-  'evening-visits': 'Half-Past Tomorrow', 'moved-visits': "Yesterday's News", 'late-bookings': 'One Hop Too Far',
-  'empty-days': 'Zero Hero', 'two-lists': 'Count Double', 'giant-order': 'Heavy Betty',
-};
+export const BUG_NAMES: Record<string, string> = Object.fromEntries(Object.entries(BUGS).map(([cause, { name }]) => [cause, name]));
 
 /** How many bugs there are to catch. */
-export const ALL_BUGS = Object.keys(BUG_NAMES).length;
+export const ALL_BUGS = Object.keys(BUGS).length;
 
 const INK = '#071d26', PAPER = '#fff6e0', SUN = '#ffc83d', TOMATO = '#e4503a', WHITE = '#fffbe8';
 const SPECIES: Record<FamilyId, { main: string; dark: string; light: string }> = {
@@ -291,34 +287,105 @@ const DRAW: Record<string, (pen: Pen) => void> = {
   },
 };
 
-/** A bug from a made-up problem grows out of its own name: always the same one, and hardly ever the same as another. */
-const grown = (id: string) => (pen: Pen) => {
-  const { ball, shape, tube, arc, eye, turned } = shapes(pen);
-  const { main, dark, light } = SPECIES.case;
-  const one = <T,>(what: string, list: readonly T[]) => list[seedOf(`${what} ${id}`) % list.length];
-  const body = one('body', ['ball', 'pear', 'box', 'worm'] as const);
-  const [top, wide] = { ball: [0.72, 0.3], pear: [0.86, 0.2], box: [0.74, 0.27], worm: [0.8, 0.17] }[body];
-  for (const x of one('legs', [[-0.14, 0.14], [-0.2, -0.07, 0.07, 0.2], [-0.24, 0, 0.24]] as const)) { tube([[x * 0.8, 0.2], [x, 0.05]], 0.032, dark); ball(x * 1.1, 0.035, 0.06, 0.035, dark); }
-  const arms = one('arms', [[0.5, 0.72], [0.42, 0.24], [0.56, 0.5]] as const);
-  for (const side of [-1, 1]) { tube([[side * wide * 0.8, 0.42], [side * (wide + 0.1), 0.38], [side * arms[0], arms[1]]], 0.03, dark); ball(side * arms[0], arms[1], 0.055, 0.055, light); }
-  if (body === 'ball') ball(0, 0.42, 0.3, 0.3, main);
-  if (body === 'pear') { ball(0, 0.34, 0.29, 0.25, main); ball(0, 0.68, 0.2, 0.19, main); ball(0, 0.5, 0.17, 0.14, main, 0, false); }
-  if (body === 'box') shape([[-0.27, 0.13], [0.25, 0.1], [0.3, 0.71], [-0.24, 0.74]], main);
-  if (body === 'worm') tube([[-0.36, 0.14], [0.2, 0.12], [0.12, 0.4], [-0.08, 0.5], [0, 0.72]], 0.13, main);
-  if (one('coat', [true, false])) for (const [x, y] of [[-0.12, 0.24], [0.1, 0.2], [0.14, 0.34], [-0.05, 0.33]] as const) ball(x, y, 0.035, 0.035, dark, 0, false);
-  else ball(0, 0.27, 0.13, 0.1, light, 0, false);
-  const high = body === 'ball' ? 0.5 : top - 0.18, lid = one('lids', [0, 0.25, 0.5]);
-  const eyes = one('eyes', [[[0, 0.13]], [[-0.095, 0.085], [0.095, 0.085]], [[-0.13, 0.065], [0, 0.085], [0.13, 0.065]]] as const);
-  for (const [x, r] of eyes) eye(x, high, r, [0.25, 0.05], lid, '#d9772a');
-  arc(0, high - 0.13, 0.07, one('mouth', [Math.PI + 0.3, 0.2]), one('mouth', [Math.PI * 2 - 0.3, Math.PI - 0.2]));
-  const hat = one('hat', ['feelers', 'party', 'leaf', 'crown', 'pot'] as const);
-  if (hat === 'feelers') for (const side of [-1, 1]) { tube([[side * 0.07, top - 0.02], [side * 0.1, top + 0.14], [side * 0.22, top + 0.2]], 0.014, dark); ball(side * 0.23, top + 0.21, 0.045, 0.045, TOMATO); }
-  if (hat === 'party') turned(0.04, top - 0.04, -0.14, () => { shape([[-0.13, 0], [0.13, 0], [0, 0.32]], '#3f6fd8'); ball(0, 0.33, 0.045, 0.045, SUN); });
-  if (hat === 'leaf') { tube([[0, top - 0.02], [0.01, top + 0.13]], 0.014, '#2d7a3a'); ball(0.1, top + 0.17, 0.1, 0.045, '#5fbf5a', 0.5); ball(-0.08, top + 0.16, 0.08, 0.04, '#5fbf5a', -0.5); }
-  if (hat === 'crown') shape([[-0.15, top - 0.05], [0.15, top - 0.05], [0.18, top + 0.15], [0.07, top + 0.06], [0, top + 0.18], [-0.07, top + 0.06], [-0.18, top + 0.15]], SUN);
-  if (hat === 'pot') { shape([[-0.17, top - 0.06], [0.17, top - 0.06], [0.15, top + 0.14], [-0.15, top + 0.14]], '#8fa3ab'); tube([[0.16, top + 0.04], [0.38, top + 0.08]], 0.02, '#3d5661'); }
+/** Cuts the corners off an outline, again and again, until it is round. */
+const rounded = (spots: Spot[], times = 3): Spot[] => (times ? rounded(spots.flatMap(([x, y], n): Spot[] => { const [u, v] = spots[(n + 1) % spots.length]; return [[x * 0.75 + u * 0.25, y * 0.75 + v * 0.25], [x * 0.25 + u * 0.75, y * 0.25 + v * 0.75]]; }), times - 1) : spots);
+const LIFT: Record<Recipe['legs'], number> = { two: 0.13, boots: 0.16, stork: 0.27, four: 0.12, many: 0.09, spring: 0.23, wheels: 0.1, slug: 0.045 };
+const both = (draw: (side: number) => void) => { draw(-1); draw(1); };
+
+/** The bug of a made-up problem: the same recipe as in the world, drawn flat. */
+const grown = (pen: Pen, id: string) => {
+  const { ball, shape, tube, arc, eye } = shapes(pen);
+  const { tones: { main, dark, light }, trim, coat, eyes, mouth, legs, top, thing, dice, mood, shape: name } = recipeOf(id);
+  const form: Outline = SHAPES[name], lift = LIFT[legs], roof = form.roof, high = Math.max(...(roof ?? form.line).map(([, y]) => y)), big = Math.max(...form.line.map(([x]) => x));
+  const wide = (y: number) => { const n = form.line.findIndex(([, up]) => up >= y), [[a, p], [b, q]] = [form.line[Math.max(0, n - 1)], form.line[Math.max(0, n)]]; return a + ((b - a) * (y - p)) / (q - p || 1); };
+  const whole = (line: Spot[]) => rounded([...line.map(([x, y]): Spot => [x + (form.lean ?? 0) * (y / high) ** 3, lift + y]), ...[...line].reverse().map(([x, y]): Spot => [-x + (form.lean ?? 0) * (y / high) ** 3, lift + y])], form.boxy ? 2 : 3);
+  const crown = lift + high - 0.015, up = lift + form.face, size = form.eye, eyelid = mood === 'sleepy' ? 0.55 : 0.2;
+
+  // Behind it: long ears, antlers and horns.
+  if (top === 'ears') both((s) => { ball(s * 0.12, crown + 0.1, 0.055, 0.17, main, s * -0.2); ball(s * 0.122, crown + 0.1, 0.026, 0.12, light, s * -0.2, false); });
+  if (top === 'antlers') both((s) => { tube([[s * 0.07, crown - 0.03], [s * 0.13, crown + 0.12], [s * 0.19, crown + 0.23]], 0.017, '#8a5a36'); tube([[s * 0.12, crown + 0.1], [s * 0.21, crown + 0.15]], 0.014, '#8a5a36'); });
+  if (top === 'horns') both((s) => shape([[s * 0.05, crown - 0.03], [s * 0.13, crown - 0.05], [s * 0.2, crown + 0.15]], PAPER));
+  if (top === 'feelers') both((s) => { tube([[s * 0.05, crown - 0.02], [s * 0.08, crown + 0.16], [s * 0.2, crown + 0.17]], 0.013, dark); ball(s * 0.21, crown + 0.16, 0.04, 0.04, trim); });
+  if (top === 'tuft') for (const n of [-2, 2, -1, 1, 0]) shape([[n * 0.03 - 0.04, crown - 0.04], [n * 0.03 + 0.04, crown - 0.04], [n * 0.085, crown + 0.19 - 0.03 * Math.abs(n)]], n % 2 ? dark : trim);
+
+  if (legs === 'spring') { shape([[-0.12, 0], [0.12, 0], [0.1, 0.035], [-0.1, 0.035]], trim); for (const n of [0, 1, 2, 3]) tube([[-0.075, 0.05 + n * 0.045], [0.075, 0.075 + n * 0.045]], 0.016, '#c3d3da'); }
+  else if (legs === 'slug') shape(rounded([[-big * 1.5, 0.01], [big * 1.1, 0], [big * 1.1, 0.08], [-big, 0.09]]), dark);
+  else if (legs === 'wheels') both((s) => { ball(s * big * 0.72, 0.1, 0.055, 0.1, INK); ball(s * big * 0.72, 0.1, 0.028, 0.055, trim, 0, false); });
+  else if (legs === 'many') both((s) => [0, 1, 2].forEach((n) => tube([[s * big * 0.6, 0.14], [s * (big + 0.03 + n * 0.055), 0.17], [s * (big + 0.05 + n * 0.055), 0.01]], 0.017, dark)));
+  else for (const x of legs === 'four' ? [-0.7, -0.3, 0.3, 0.7] : [-0.42, 0.42]) {
+    const foot = x * big, boot = legs === 'boots' ? trim : legs === 'stork' ? '#ff9a3d' : dark;
+    tube([[foot, lift + 0.05], [foot, 0.04]], legs === 'stork' ? 0.016 : 0.034, dark);
+    if (legs === 'boots') shape([[foot - 0.055, 0.02], [foot + 0.055, 0.02], [foot + 0.055, 0.12], [foot - 0.055, 0.12]], boot);
+    ball(foot + Math.sign(x) * 0.02, 0.035, legs === 'four' ? 0.055 : 0.08, 0.04, boot);
+  }
+
+  tube([[-wide(form.arm) + 0.03, lift + form.arm], [-wide(form.arm) - 0.12, lift + form.arm - 0.04]], 0.026, dark);
+  shape(whole(form.line), main);
+  if (coat === 'stripes') for (const k of [0.12, 0.36, 0.6, 0.84]) { const y = high * k; if (Math.abs(y - form.face) > size * 0.95 && wide(y)) tube([[-wide(y) + 0.03, lift + y], [0, lift + y - 0.02], [wide(y) - 0.03, lift + y]], 0.02, dark); }
+  else if (coat === 'dipped') shape([[-wide(form.face * 0.5) + 0.02, lift + form.face * 0.5], ...[-0.6, -0.2, 0.2, 0.6].map((x, n): Spot => [x * big, lift + form.face * 0.5 + (n % 2 ? 0.03 : -0.03)]), [wide(form.face * 0.5) - 0.02, lift + form.face * 0.5], [big * 0.7, lift + 0.03], [-big * 0.7, lift + 0.03]], trim, false);
+  else if (name !== 'pumpkin') ball(0, lift + form.face * 0.4, big * 0.66, form.face * 0.36, light, 0, false);
+  if (name === 'pumpkin') both((s) => { arc(s * -0.12, lift + high / 2, 0.2, s < 0 ? -0.9 : Math.PI - 0.9, s < 0 ? 0.9 : Math.PI + 0.9, 0.016, dark); });
+  if (coat === 'spots') both((s) => [0, 1].forEach((n) => ball(s * big * 0.72, lift + high * (0.3 + 0.32 * n + 0.1 * dice[n]), 0.034, 0.034, n ? trim : dark, 0, false)));
+  if (coat === 'freckles') both((s) => [0, 1, 2].forEach((n) => ball(s * (0.13 + n * 0.035), up - size * 1.4 + 0.02 * (n % 2), 0.012, 0.012, dark, 0, false)));
+  if (roof) { shape(whole(roof), trim); [[-0.2, 0.42], [0.02, 0.5], [0.22, 0.4]].forEach(([x, y], n) => ball(x, lift + y, 0.045 + 0.01 * n, 0.038, WHITE, 0, false)); }
+
+  if (eyes === 'one') eye(0, up + size * 0.2, size * 1.6, [0.2, 0], eyelid, main);
+  else if (eyes === 'three') { both((s) => eye(s * size * 1.5, up, size * 0.76, [0.2, 0], eyelid, main)); eye(0, up + size * 0.85, size * 0.82, [0.2, 0], eyelid, main); }
+  else if (eyes === 'odd') { eye(-size * 1.3, up, size * 1.3, [0.25, 0], eyelid, main); eye(size, up, size * 0.84, [0.25, 0], eyelid, main); }
+  else if (eyes === 'stalks') both((s) => { tube([[s * size, up + size * 0.6], [s * (size + 0.05), up + 0.2]], 0.024, main); eye(s * (size + 0.05), up + 0.24, size, [0.2, 0], eyelid, main); });
+  else both((s) => { eye(s * size * 1.1, up, size, [0.2, 0], eyelid, main); if (eyes === 'glasses') arc(s * size * 1.1, up, size * 1.24, 0, Math.PI * 2, 0.03); });
+
+  const lip = up - size * (eyes === 'one' ? 1.8 : eyes === 'stalks' ? 0.4 : 1.7);
+  if (mouth === 'beak') shape([[-0.06, lip + 0.03], [0.06, lip + 0.03], [0.01, lip - 0.05]], '#ff9a3d');
+  else if (mouth === 'snout') { ball(0, lip + 0.01, 0.07, 0.048, light); both((s) => ball(s * 0.026, lip + 0.012, 0.011, 0.016, dark, 0, false)); arc(0, lip - 0.03, 0.045, Math.PI + 0.4, -0.4, 0.02); }
+  else {
+    arc(0, lip + 0.03, 0.06, Math.PI + 0.35, -0.35, 0.024);
+    if (mouth === 'fangs') both((s) => shape([[s * 0.022, lip - 0.02], [s * 0.05, lip - 0.012], [s * 0.034, lip - 0.06]], WHITE));
+    if (mouth === 'tooth') shape([[-0.005, lip - 0.028], [0.03, lip - 0.026], [0.03, lip - 0.065], [-0.004, lip - 0.066]], WHITE);
+    if (mouth === 'moustache') both((s) => shape([[0, lip + 0.045], [s * 0.08, lip + 0.055], [s * 0.15, lip + 0.09], [s * 0.1, lip + 0.005], [s * 0.03, lip + 0.005]], dark));
+  }
+
+  if (top === 'mohawk') for (const n of [-2, -1, 0, 1, 2]) shape([[n * 0.04 - 0.035, crown - 0.02], [n * 0.04 + 0.035, crown - 0.02], [n * 0.055, crown + 0.15 - 0.025 * Math.abs(n)]], trim);
+  if (top === 'sprout') { tube([[0, crown - 0.02], [0.02, crown + 0.13]], 0.012, '#3c8a4c'); both((s) => ball(s * 0.075, crown + 0.12, 0.07, 0.03, '#58b368', s * 0.5)); if (dice[9] < 0.5) { for (let n = 0; n < 5; n++) ball(0.02 + 0.04 * Math.cos(n * 1.257), crown + 0.18 + 0.04 * Math.sin(n * 1.257), 0.03, 0.03, '#ff9ec4', 0, false); ball(0.02, crown + 0.18, 0.025, 0.025, SUN, 0, false); } }
+  if (top === 'crown') shape([[-0.1, crown - 0.02], [0.1, crown - 0.02], [0.13, crown + 0.13], [0.055, crown + 0.06], [0, crown + 0.15], [-0.055, crown + 0.06], [-0.13, crown + 0.13]], SUN);
+  if (top === 'propeller') { shape(rounded([[-0.13, crown - 0.04], [0.13, crown - 0.04], [0.1, crown + 0.07], [-0.1, crown + 0.07]], 2), trim); both((s) => ball(s * 0.08, crown + 0.11, 0.08, 0.018, WHITE)); ball(0, crown + 0.11, 0.022, 0.022, TOMATO); }
+  if (top === 'bow') { both((s) => shape([[0, crown + 0.03], [s * 0.13, crown + 0.1], [s * 0.13, crown - 0.04]], trim)); ball(0, crown + 0.03, 0.035, 0.035, trim); }
+  if (top === 'bulb') { shape([[-0.035, crown - 0.02], [0.035, crown - 0.02], [0.03, crown + 0.04], [-0.03, crown + 0.04]], '#c3d3da'); ball(0, crown + 0.095, 0.065, 0.07, '#fff0b0'); }
+  if (top === 'hat') { shape([[-0.1, crown + 0.02], [0.1, crown + 0.02], [0.11, crown + 0.19], [-0.11, crown + 0.19]], INK); shape([[-0.1, crown + 0.03], [0.1, crown + 0.03], [0.102, crown + 0.065], [-0.102, crown + 0.065]], trim, false); shape([[-0.18, crown], [0.18, crown], [0.18, crown + 0.025], [-0.18, crown + 0.025]], INK); }
+
+  // The hands, and what is in the right one.
+  const [x, y] = [wide(form.arm) + 0.13, lift + form.arm + 0.05];
+  tube([[wide(form.arm) - 0.03, lift + form.arm], [x, y]], 0.026, dark);
+  const stick = (from: number, to: number, color = '#c98544', thick = 0.013) => tube([[x, y + from], [x, y + to]], thick, color);
+  switch (thing) {
+    case 'glass': stick(-0.06, 0.1); ball(x, y + 0.19, 0.09, 0.09, '#d9f2ff'); arc(x, y + 0.19, 0.088, 0, Math.PI * 2, 0.026, SUN); break;
+    case 'umbrella': stick(-0.1, 0.3, INK, 0.008); shape(rounded([[x - 0.25, y + 0.24], [x + 0.25, y + 0.24], [x + 0.16, y + 0.4], [x - 0.16, y + 0.4]], 2), trim); break;
+    case 'balloon': stick(0, 0.34, WHITE, 0.004); ball(x, y + 0.45, 0.115, 0.135, trim); ball(x - 0.04, y + 0.5, 0.02, 0.035, '#fff', 0.4, false); break;
+    case 'key': stick(-0.06, 0.26, SUN, 0.018); arc(x, y + 0.33, 0.06, 0, Math.PI * 2, 0.045, SUN); shape([[x + 0.02, y - 0.05], [x + 0.09, y - 0.05], [x + 0.09, y - 0.01], [x + 0.02, y - 0.01]], SUN); break;
+    case 'hammer': stick(-0.06, 0.24, undefined, 0.016); shape([[x - 0.13, y + 0.22], [x + 0.13, y + 0.22], [x + 0.13, y + 0.33], [x - 0.13, y + 0.33]], TOMATO); break;
+    case 'flag': stick(-0.08, 0.4); shape([[x, y + 0.26], [x + 0.22, y + 0.24], [x + 0.2, y + 0.38], [x, y + 0.4]], trim); break;
+    case 'sack': shape(rounded([[x - 0.12, y - 0.24], [x + 0.12, y - 0.24], [x + 0.08, y - 0.06], [x + 0.05, y], [x - 0.05, y], [x - 0.08, y - 0.06]], 2), '#c9a15c'); ball(x, y - 0.14, 0.04, 0.04, SUN); break;
+    case 'bell': shape([[x - 0.035, y + 0.05], [x + 0.035, y + 0.05], [x + 0.1, y + 0.2], [x - 0.1, y + 0.2]], SUN); stick(-0.04, 0.04); break;
+    case 'sandwich': [['#e0a860', 0.03], [TOMATO, 0.07], ['#7cc95f', 0.09], ['#e0a860', 0.12]].forEach(([color, at], n) => shape([[x - 0.11, y + +at], [x + 0.11, y + +at], [x + 0.11, y + +at + (n % 3 ? 0.02 : 0.04)], [x - 0.11, y + +at + (n % 3 ? 0.02 : 0.04)]], String(color))); break;
+    case 'fish': shape([[x, y + 0.04], [x - 0.07, y - 0.04], [x + 0.07, y - 0.04]], '#3f86c4'); ball(x, y + 0.17, 0.06, 0.13, '#6fb7e8'); ball(x - 0.02, y + 0.24, 0.012, 0.012, INK, 0, false); break;
+    case 'lantern': shape([[x - 0.055, y - 0.19], [x + 0.055, y - 0.19], [x + 0.055, y - 0.06], [x - 0.055, y - 0.06]], '#ffdf8a'); shape([[x - 0.065, y - 0.06], [x + 0.065, y - 0.06], [x, y - 0.01]], INK); shape([[x - 0.065, y - 0.22], [x + 0.065, y - 0.22], [x + 0.065, y - 0.19], [x - 0.065, y - 0.19]], INK); break;
+    case 'plunger': stick(-0.08, 0.26); shape(rounded([[x - 0.05, y + 0.25], [x + 0.05, y + 0.25], [x + 0.11, y + 0.35], [x - 0.11, y + 0.35]], 1), TOMATO); break;
+    case 'trumpet': tube([[x - 0.02, y + 0.03], [x + 0.14, y + 0.09]], 0.016, SUN); shape([[x + 0.13, y + 0.06], [x + 0.13, y + 0.12], [x + 0.25, y + 0.23], [x + 0.29, y + 0.04]], SUN); break;
+    case 'letter': shape([[x - 0.13, y + 0.02], [x + 0.13, y + 0.02], [x + 0.13, y + 0.2], [x - 0.13, y + 0.2]], '#fff3d6'); shape([[x - 0.12, y + 0.195], [x + 0.12, y + 0.195], [x, y + 0.1]], PAPER); ball(x, y + 0.1, 0.022, 0.022, TOMATO, 0, false); break;
+    case 'spoon': stick(-0.08, 0.24, '#c3d3da', 0.014); ball(x, y + 0.31, 0.065, 0.09, '#c3d3da'); break;
+    case 'lolly': stick(-0.08, 0.13, WHITE, 0.009); ball(x, y + 0.215, 0.09, 0.09, trim); arc(x, y + 0.215, 0.052, 0, Math.PI * 1.7, 0.02, WHITE); break;
+  }
+  const glove = dice[7] < 0.4 ? trim : dice[7] < 0.7 ? main : light;
+  ball(x, y, 0.05, 0.05, glove); ball(-wide(form.arm) - 0.13, lift + form.arm - 0.05, 0.05, 0.05, glove);
 };
-const portrait = (cause: string) => DRAW[cause] ?? grown(cause);
+/** One of the twelve by its cause, any other one by the id of its mission. */
+const draw = (pen: Pen, cause: string) => {
+  if (DRAW[cause]) return DRAW[cause](pen);
+  // What it holds sticks out on the right. A small step to the left, and both fit into the jar.
+  pen.translate(-0.05, 0);
+  pen.scale(0.95, 0.95);
+  grown(pen, `case/${cause}`);
+};
 
 export type JarState = 'boxed' | 'caught' | 'loose';
 
@@ -358,7 +425,7 @@ export const drawJar = (pen: Pen, { family, cause, state, at: [x, y], tall }: { 
       pen.save();
       pen.translate(cause === 'moved-visits' ? 0.03 : cause === 'closing-time' ? 0.13 : cause === 'during-payment' ? -0.1 : cause === 'nobody-checks' ? -0.06 : 0, 0.05);
       pen.scale(0.76, 0.76);
-      portrait(cause)(pen);
+      draw(pen, cause);
       pen.restore();
     } else {
       // It left its napkin behind.
@@ -383,7 +450,7 @@ export const drawBug = (pen: Pen, cause: string, [x, y]: Spot, tall: number, fli
   pen.save();
   pen.translate(x, y);
   pen.scale((flip ? -1 : 1) * tall, -tall);
-  portrait(cause)(pen);
+  draw(pen, cause);
   pen.restore();
 };
 
@@ -429,8 +496,7 @@ export const drawPoster = async (mission: Mission, play: Play, jars: number): Pr
   canvas.height = HIGH;
   const pen = canvas.getContext('2d')!;
   const good = works(play.final);
-  const { family } = mission;
-  const cause = bugOf(mission);
+  const { family } = mission, cause = bugOf(mission);
   const slab = (spots: Spot[], color: string) => { pen.beginPath(); spots.forEach(([x, y], n) => (n ? pen.lineTo(x, y) : pen.moveTo(x, y))); pen.closePath(); pen.fillStyle = color; pen.fill(); };
 
   pen.fillStyle = '#0a2433';
@@ -481,7 +547,7 @@ export const drawPoster = async (mission: Mission, play: Play, jars: number): Pr
   pen.rotate(-0.012);
   const tries = play.rounds.length;
   // The poster letters need wider gaps between words.
-  const facts = [clock(play), `${tries} ${tries === 1 ? 'try' : 'tries'}`, !good ? 'bug still loose' : family === 'case' ? 'bug in the jar' : `bug ${Math.max(1, jars)} of ${ALL_BUGS}`].join(' / ').replaceAll(' ', '\u2002');
+  const facts = [clock(play), `${tries} ${tries === 1 ? 'try' : 'tries'}`, good ? `bug ${Math.max(1, jars)}${family === 'case' ? ' in a jar' : ` of ${ALL_BUGS}`}` : 'bug still loose'].join(' / ').replaceAll(' ', '\u2002');
   pen.font = '400 42px "Dela Gothic One"';
   const wide = pen.measureText(facts).width;
   slab([[-60, -58], [wide + 52, -62], [wide + 28, 26], [-60, 22]], INK);

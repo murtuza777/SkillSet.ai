@@ -18,6 +18,8 @@ export interface Env {
   AI_DOLLARS_PER_DAY: string;
   AI_CALLS_PER_VISITOR: string;
   MISSIONS_PER_VISITOR: string;
+  /** New problems the AI invents for one visitor in a day. */
+  FRESH_PER_VISITOR: string;
   /** Opens /api/stats. Without it that page stays closed. */
   OWNER_KEY?: string;
 }

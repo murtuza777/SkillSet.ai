@@ -50,7 +50,7 @@ const Base = ({ street, scene }: { street: boolean; scene: Scene }) => {
 };
 
 /** The door where it happens: the one a call came from, or the client's own. */
-export const stopOf = (id: string, called?: StopId): StopId => called ?? (id === 'rosa' || id === 'theo' || id === 'mina' || id === 'june' ? id : 'workshop');
+export const stopOf = (id: string, called?: string): StopId => (called as StopId | undefined) ?? (id === 'rosa' || id === 'theo' || id === 'mina' || id === 'june' ? id : 'workshop');
 
 export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['job']>; onTown: () => void; onAgain: () => void }) => {
   const mission = useMemo(() => buildMission(job.skin, job.cause), [job.skin, job.cause]);

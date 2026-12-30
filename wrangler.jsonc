@@ -25,7 +25,8 @@
     "AI_PRICE_OUT": "1.20",
     "AI_DOLLARS_PER_DAY": "1",
     "AI_CALLS_PER_VISITOR": "60",
-    "MISSIONS_PER_VISITOR": "3"
+    "MISSIONS_PER_VISITOR": "3",
+    "FRESH_PER_VISITOR": "4"
   },
   "d1_databases": [
     {

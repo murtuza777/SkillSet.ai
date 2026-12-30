@@ -1,6 +1,9 @@
-import { practiceQuill } from '../game/crew';
+import { CASES } from '../game/cases';
+import { practiceQuill, type Build } from '../game/crew';
 import { buildMission, FAMILIES } from '../game/mission';
 import { SKINS } from '../game/skins';
+import type { Mission } from '../game/types';
+import { draftOf, storyOf } from '../server/case-job';
 
 /**
  * Stands in for a real AI while building and testing: same door, no cost, no network.
@@ -10,13 +13,43 @@ interface Chat {
   messages: { role: string; content: string }[];
 }
 
-const story = (wish: string) => {
-  const ok = !/\b(bomb|weapon|casino)\b/i.test(wish);
-  return {
-    ok, family: 'last-one', title: 'One court, two teams', hook: 'Two teams show up for the same court', place: 'Smash Hall', client: { name: 'Kofi', job: 'runs the badminton hall', look: 'kofi' },
-    hello: 'Hi, Kofi here, from Smash Hall. Did I wake you?', worry: 'Two teams came for the same court tonight. One of them had driven for an hour. They played rock, paper, scissors for it.',
-    thing: { one: 'booking', many: 'bookings' }, who: { one: 'player', many: 'players' }, item: 'court', price: 18, spots: ['Court 2', 'Court 5'], spot: 'the back stairs', button: 'Book',
-  };
+/** A "new" problem: one that we know holds, in another place and with other people. */
+let calls = 0;
+const invented = (user: string) => {
+  const kind = /^Career: (\w+)/.exec(user)![1].toLowerCase().replace('programming', 'code'), size = /Size: A (small shop|company with|company the)/.exec(user)?.[1];
+  const fits = CASES.filter(({ case: c }) => c!.field === kind && c!.size === (size === 'small shop' ? 'shop' : size === 'company with' ? 'mid' : 'big'));
+  const list = fits.length ? fits : CASES.slice(0, 1);
+  const letter = /starts with (\w)/.exec(user)?.[1] ?? 'W';
+  const place = [...(/this kind of place, .*: "(.+)"/.exec(user)?.[1] ?? '')].slice(0, 20).join('') || `${letter}${['apple', 'ellow', 'indy', 'onder'][++calls % 4]} & Co ${calls}`;
+  // The story has to fit the machine it is asked for.
+  const skin = CASES.find(({ case: c }) => user.includes(c!.right.code)) ?? list[calls % list.length];
+  return { draft: draftOf(skin), story: { ...storyOf(skin), company: place, ...(user.includes('There is no "otherSays"') ? {} : { otherSays: 'I am sure it is the weather.' }) } };
+};
+
+/** A real AI understands any problem. This one only knows the ones that came with the game. */
+const known = [...SKINS, ...CASES].flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)));
+
+const quill = (user: string) => {
+  const line = (name: string) => new RegExp(`^${name}: (.*)$`, 'm').exec(user)?.[1] ?? '';
+  const given = new Map(user.split(/^--- /m).slice(1).map((part) => { const at = part.indexOf('\n'); return [part.slice(0, at), part.slice(at + 1).trim()] as const; }));
+  const holds = (files: Record<string, string>) => Object.entries(files).every(([name, code]) => !given.has(name) || given.get(name) === code.trim());
+  const own = ({ files }: Mission) => Object.fromEntries(files.map(({ name, code }) => [name, code]));
+  const clues = (mission: Mission) => mission.clues.filter(({ text }) => line('Clues from the boss').includes(text));
+  // The text in the envelope is the client's own, or one of the wrong fixes from the round before.
+  const versions = known.filter(({ skin }) => user.includes(skin.worry)).flatMap((mission) => [undefined, ...mission.fixes.keys()].map((fix) => ({ mission, fix })))
+    .filter(({ mission, fix }) => holds({ ...own(mission), ...(fix === undefined ? {} : mission.fixes[fix].files) }) && (line('Clues from the boss') === 'none' || clues(mission).map(({ text }) => text).join(' ') === line('Clues from the boss')));
+  const sent = user.includes('You tried before.');
+  const found = versions.find(({ fix }) => sent === (fix !== undefined)) ?? versions[0];
+  // No answer at all: then the practice crew does it, and that one knows every job.
+  if (!found) return {};
+  const { mission, fix } = found;
+  const before: Build[] = fix === undefined ? [] : [{ files: mission.fixes[fix].files, say: '', plain: '', fix, by: 'ai' }];
+  const failed = [...user.matchAll(/^- (.+)$/gm)].map(([, why]) => ({ id: 'seen', why }));
+  const { say, plain, files, idle, needs } = practiceQuill(mission, { text: line('What the boss wants').replace('Stop this problem.', ''), clues: clues(mission).map(({ id }) => id), files: [...given.keys()], failed }, before);
+  if (idle) return { say: needs ? `I need the file that does this: ${mission.files.find(({ name }) => name === needs)!.about}.` : 'It is fixed now, trust me.', plain: '', files: [] };
+  // It puts back what it did last time, as the prompt asks.
+  const back = Object.fromEntries(Object.keys(before[0]?.files ?? {}).filter((name) => given.has(name)).map((name) => [name, own(mission)[name]]));
+  return { say: `${say} (AI)`, plain, files: Object.entries({ ...back, ...files }).map(([name, code]) => ({ name, code })) };
 };
 
 const answer = (system: string, user: string): unknown => {
@@ -26,17 +59,12 @@ const answer = (system: string, user: string): unknown => {
     const hit = lines.find(({ id }) => said.includes(id)) ?? null;
     return hit ? { say: hit.say, fact: hit.id } : { say: 'I do not know, sorry. I only see that it goes wrong.', fact: 'none' };
   }
-  if (/^You are Quill, the (programmer|one who writes the reports)/.test(system)) {
-    const mission = SKINS.flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)))
-      .find((one) => one.files.every(({ code, name }) => !user.includes(`--- ${name}`) || user.includes(code)) && user.includes(one.skin.place));
-    if (!mission) return { say: 'I made the button safer.', plain: 'Small change.', files: [] };
-    const files = [...user.matchAll(/^--- (.+)$/gm)].map(([, name]) => name);
-    const result = practiceQuill(mission, { text: /What the boss wants: (.*)/.exec(user)?.[1] ?? '', clues: mission.clues.filter(({ text }) => user.includes(text)).map(({ id }) => id), files });
-    return { say: `${result.say} (AI)`, plain: result.plain, files: Object.entries(result.files).map(([name, code]) => ({ name, code })) };
-  }
+  if (user.includes('Clues from the boss: ')) return quill(user);
   if (system.startsWith('Somebody describes a test')) return { check: /^([a-z-]+): /m.exec(system.split('\n').slice(2).join('\n'))?.[1] ?? 'none' };
   if (system.startsWith('You play')) return user.length > 40 ? { reply: 'Now I understand. Thank you, really.', clear: true } : { reply: 'Sorry, what was it exactly?', clear: false };
-  if (system.startsWith('You write the story')) return story(user);
+  if (system.startsWith('You build small machines')) return system.includes('it was tried') ? { rule: 'Now it holds.' } : invented(user).draft;
+  if (system.startsWith('You write jobs')) return system.includes('somebody read it') ? { hook: 'Now it reads well' } : invented(user).story;
+  if (system.startsWith("You read jobs")) return { problems: [] };
   if (system.startsWith('You are Quill, who builds the front page')) return { page: { ...(JSON.parse(/The page now: (.+)/.exec(user)![1]) as object), mood: 'calm', headline: 'Your ferry, first thing' }, say: 'I followed your note.' };
   if (system.startsWith('You are Quill, who writes ads. Walt')) return fakeAds(user);
   if (system.startsWith('You are Quill, who writes ads for')) return /true|only|told|facts|never|no /i.test(/The note: (.*)/.exec(user)![1]) ? { text: 'A quiet evening for you.', from: 'nice' } : { text: 'A magician opens the door.', from: 'extra', friday: 'People look for the magician. Walt can only make tea disappear.' };

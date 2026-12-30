@@ -4,18 +4,18 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 
 import { LINES } from '@/game/ad-lines';
-import { runChecks } from '@/game/box';
-import { FIELDS, fieldOf, OWN_DOORS, suggest, type Field, type Tip } from '@/game/fields';
+import { fame, nextStep, type Call } from '@/game/calls';
+import { FIELDS, fieldOf, OWN_DOORS, type Field } from '@/game/fields';
 import { buildMission, FAMILIES } from '@/game/mission';
-import { prove } from '@/game/prove';
 import { SKINS } from '@/game/skins';
-import type { Level, Skin } from '@/game/types';
+import type { FieldId, Level, Size, Skin } from '@/game/types';
 import { live } from '@/world/live';
 import { pin } from '@/world/pins';
-import { setStage, stage, steering, useStage, type StopId } from '@/world/stage';
+import { setStage, stage, steering, useStage, type Caller, type CallStop, type StopId } from '@/world/stage';
 import { middle, STOPS } from '@/world/town-map';
 
-import { api, useLive } from './api';
+import { useLive } from './api';
+import { callFrom, makeOwn, useCalls, useInventing } from './calls';
 import { Guide } from './guide/guide';
 import { Heading } from './kit/heading';
 import { Hud } from './kit/hud';
@@ -34,32 +34,32 @@ import { save, type Saved } from './store';
 export interface OwnJob { go: () => void; half: boolean }
 export type Own = Partial<Record<string, OwnJob>>;
 
-const skinAt = (id: StopId) => SKINS.find((skin) => skin.id === id);
-/** Every kind of work, in the order of the fields, as soon as somebody stands at that door. */
-const placesOf = (own: Own) => [...FIELDS.flatMap(({ jobs }) => jobs), 'workshop'].filter((id) => id in STOPS && (id === 'workshop' || skinAt(id as StopId) || (own[id] && OWN_DOORS[id]))) as StopId[];
-const nameOf = (id: StopId) => (id === 'workshop' ? 'Make your own job' : OWN_DOORS[id]?.name ?? `${skinAt(id)?.client.name}'s`);
 const LEVEL: Record<Level, string> = { none: 'Plain words', some: 'A little code', job: 'I write code' };
+const KIND: Record<Size, string> = { shop: 'Small shop', mid: 'Company', big: 'World company' };
 
-const jarsOf = ({ family }: Skin, caught: string[]) => caught.filter((jar) => jar.startsWith(`${family}/`)).length;
+/** A place where somebody waits right now: a call, a job left half done, or the desk where you make your own. */
+interface Door {
+  stop: StopId;
+  name: string;
+  field: FieldId | null;
+  skin: Skin | null;
+  size?: Size;
+  half: boolean;
+  call?: Call;
+}
+const known = (id: string) => SKINS.some((skin) => skin.id === id);
+const WORKSHOP = 'workshop';
 
-/** Is there a job half done here? */
-const half = (id: StopId, { job, parked }: Saved, own: Own) => {
-  if (own[id]) return own[id].half;
-  const mine = (skin: Skin) => (id === 'workshop' ? !SKINS.some((one) => one.id === skin.id) : skin.id === id);
-  return Boolean(job && job.play.scene !== 'later' && mine(job.skin)) || Object.values(parked).some(({ skin }) => mine(skin));
-};
-/** Places where something is still to do: half a job, a bug not caught, a page not made. */
-const toDo = (saved: Saved, own: Own) => placesOf(own).filter((id) => {
-  const skin = skinAt(id);
-  return half(id, saved, own) || (skin ? jarsOf(skin, saved.caught) < Object.keys(FAMILIES[skin.family].causes).length : id === 'workshop' || !saved.best[id]);
-});
-/** What we would do next, and why. */
-const nextUp = (saved: Saved, own: Own): Tip => {
-  const places = placesOf(own);
-  const tip = suggest(places, places.filter((id) => saved.best[id]), places.filter((id) => half(id, saved, own)));
-  if (tip) return tip;
-  const open = toDo(saved, own)[0];
-  return open === 'workshop' ? { job: open, why: 'You helped them all. Now make one yourself.' } : { job: open, why: 'A bug is still loose there.' };
+/** There is no fixed list. Who is on it changes while you look. */
+const doorsOf = ({ job, parked, calls }: Saved, own: Own): Door[] => {
+  const started = [...(job && job.play.scene !== 'later' ? [job] : []), ...Object.values(parked)].map(({ skin, stop }): Door => ({
+    stop: (stop ?? (known(skin.id) ? skin.id : WORKSHOP)) as StopId, name: skin.place, field: skin.case?.field ?? fieldOf(skin.id).id, size: skin.case?.size ?? 'shop', skin, half: true,
+  }));
+  const open = Object.entries(own).filter(([, one]) => one?.half).map(([id]): Door => ({ stop: id as StopId, name: OWN_DOORS[id].name, field: fieldOf(id).id, size: 'shop', skin: null, half: true }));
+  const ringing = calls.map((call): Door => ({ stop: call.stop as StopId, name: call.skin?.place ?? OWN_DOORS[call.stop].name, field: call.field, size: call.size, skin: call.skin, half: false, call }));
+  const make: Door = { stop: WORKSHOP, name: 'Make your own job', field: null, skin: null, half: started.some(({ stop }) => stop === WORKSHOP) };
+  const all = [...started, ...open].filter(({ stop }) => stop !== WORKSHOP);
+  return [...all, ...ringing.filter(({ stop }) => !all.some((one) => one.stop === stop)), make];
 };
 
 /** Long titles need smaller letters to stay on three lines. */
@@ -84,21 +84,10 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
     setNote('');
     setBusy('Somebody is calling...');
     sound('ring');
-    const answer = await api.make(wish.trim());
-    if (!answer.live) {
-      setNote({ off: 'Nobody calls tonight. Try the jobs in town.', budget: 'No more calls today. Try again tomorrow.', limit: 'You made three jobs today. More tomorrow!', error: 'The line went dead. Please try again.' }[answer.why]);
-      return setBusy('');
-    }
-    if (answer.refused || !answer.skin) {
-      setNote('Nobody in town has a job like that. Try "a swimming pool".');
-      return setBusy('');
-    }
-    // Every version is played through by the machine before a person sees it.
-    setBusy('We test the job before you get it...');
-    const { skin } = answer;
-    const problems = (await Promise.all(Object.keys(FAMILIES[skin.family].causes).map((cause) => prove(buildMission(skin, cause), runChecks)))).flat();
+    // Every new job is played through by the machine before a person sees it.
+    const skin = await makeOwn(wish.trim(), saved.career ?? 'code', () => setBusy('We test the job before you get it...'));
     setBusy('');
-    if (problems.length) return setNote('That job failed our own test. Try another wish.');
+    if (typeof skin === 'string') return setNote({ off: 'Nobody calls tonight. Try the jobs in town.', budget: 'No more calls today. Try again tomorrow.', limit: 'You made three jobs today. More tomorrow!', error: 'That job failed our own test. Try it again, or name another place.' }[skin]);
     sound('ring');
     setNote(`${skin.client.name} called, from ${skin.place}. Take the job?`);
     setWish('');
@@ -107,9 +96,9 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
   return (
     <>
       <Shout as="h2" className="title" lines={['Make your', 'own job']} />
-      <p className="hook">Name any app or place. Somebody there needs you.</p>
+      <p className="hook">Name any place. The AI makes up who works there, and what goes wrong.</p>
       <form className="speak" onSubmit={(event) => { event.preventDefault(); void make(); }}>
-        <input value={wish} maxLength={80} onChange={(event) => setWish(event.target.value)} placeholder="a hospital booking app" aria-label="A kind of app or place" disabled={Boolean(busy) || live === false} />
+        <input value={wish} maxLength={80} onChange={(event) => setWish(event.target.value)} placeholder="a swimming pool" aria-label="A kind of place" disabled={Boolean(busy) || live === false} />
         <button type="submit" disabled={wish.trim().length < 3 || Boolean(busy) || live === false}>Ring</button>
       </form>
       <div role="status">{(busy || note || live === false) && <p className="hook small">{busy || note || 'Nobody calls tonight. The AI is asleep.'}</p>}</div>
@@ -119,74 +108,71 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
   );
 };
 
-interface Doors { go: () => void; no: () => void }
-
 /** What kind of work waits here: what the AI does, what you do. It stands on every door, so nobody has to guess. */
-const Work = ({ field: { name, ai, you, minutes }, best, children }: { field: Field; best?: boolean; children?: ReactNode }) => (
+const Work = ({ field: { name, ai, you, minutes }, size, children }: { field: Field; size?: Size; children?: ReactNode }) => (
   <>
     <p className="work"><span>{ai}</span> <b>{you}</b></p>
-    <p className="deal"><b>{name}</b><span>{minutes} minutes</span>{best && <em>Good first job</em>}{children}</p>
+    <p className="deal"><b>{name}</b>{size && <span>{KIND[size]}</span>}<span>{size === 'big' ? minutes + 3 : minutes} minutes</span>{children}</p>
   </>
 );
 
-const OwnOffer = ({ id, saved, own, go, no }: Doors & { id: StopId; saved: Saved; own: Own }) => {
-  const door = OWN_DOORS[id];
+const EXTRA: Record<Size, string | null> = { shop: null, mid: 'Two people here do not agree. You find out who is right.', big: 'Many people get what you ship. You decide who gets it first.' };
+
+const Offer = ({ door: { stop, field, size, skin, half, call }, saved, go, no }: { door: Door; saved: Saved; go: () => void; no: () => void }) => {
+  const own = OWN_DOORS[stop];
+  const best = saved.best[skin?.id ?? stop];
   return (
     <>
-      <Shout as="h2" className="title" lines={door.title} />
-      <p className="hook">{door.hook}</p>
-      <Work field={fieldOf(id)} />
-      <div className="doors"><Slab tone="sun" onClick={go}>{half(id, saved, own) ? 'Go on' : saved.best[id] ? door.again : 'Take the job'}</Slab><Slab tone="back" size="small" onClick={no}>Not now</Slab></div>
+      <Shout as="h2" className="title" lines={skin ? breakTitle(skin.title) : own.title} />
+      <p className="hook">{skin ? `${skin.hook}.` : own.hook}</p>
+      {call?.sent && <p className="hook small sent">{call.sent} told them about you.</p>}
+      <Work field={FIELDS.find(({ id }) => id === field) ?? FIELDS[0]} size={size}>{call?.fresh && <em>Made up a minute ago</em>}{best && best.stars > 0 && <span>Best: {best.stars} of 18</span>}</Work>
+      {size && EXTRA[size] && <p className="hook small">{EXTRA[size]}</p>}
+      <div className="doors"><Slab tone="sun" onClick={go}>{half ? 'Go on' : 'Take the job'}</Slab><Slab tone="back" size="small" onClick={no}>Not now</Slab></div>
     </>
   );
 };
 
-const Job = ({ skin, saved, own, go, no }: Doors & { skin: Skin; saved: Saved; own: Own }) => {
-  const all = Object.keys(FAMILIES[skin.family].causes).length;
-  const got = jarsOf(skin, saved.caught);
-  const best = saved.best[skin.id];
-  return (
-    <>
-      <Shout as="h2" className="title" lines={breakTitle(skin.title)} />
-      <p className="hook">{skin.hook}.</p>
-      <Work field={fieldOf(skin.id)} best={!Object.keys(saved.best).length && skin.id === FIELDS[0].jobs[0]}>{best && got > 0 && <span>{got} of {all} bugs in jars</span>}{best && best.stars > 0 && <span>Best: {best.stars} of 18</span>}</Work>
-      <div className="doors"><Slab tone="sun" onClick={go}>{half(skin.id as StopId, saved, own) ? 'Go on' : best ? 'Again, new cause' : 'Take the job'}</Slab><Slab tone="back" size="small" onClick={no}>Not now</Slab></div>
-    </>
-  );
-};
+const HEARD = ['Only shops know you yet.', 'Companies know your name.', 'The whole world knows you.'];
 
-/** For people who do not know the names: what do you like? One answer is ours, with a reason. */
-const Choice = ({ saved, own, tip, onDrive, onClose }: { saved: Saved; own: Own; tip: Tip; onDrive: (to: StopId) => void; onClose: () => void }) => {
-  const places = placesOf(own);
+/** Three careers, and how far your name has come in each. Changing it is free. */
+const Career = ({ saved, onPick, onClose }: { saved: Saved; onPick: (field: FieldId) => void; onClose: () => void }) => {
   const box = useRef<HTMLElement>(null);
-  useEffect(() => { if (box.current?.contains(document.activeElement)) return; box.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); }, []);
-  const fields = FIELDS.map((field) => ({ field, doors: field.jobs.filter((id) => places.includes(id as StopId)) as StopId[] })).filter(({ doors }) => doors.length);
+  useEffect(() => { box.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); }, []);
   return (
-    <section className="choice" ref={box} aria-label="Help me choose">
-      <Heading level="h2" className="shout">What do you like?</Heading>
+    <section className="choice" ref={box} aria-label="Your work">
+      <Heading level="h2" className="shout">What do you do?</Heading>
       <ul>
-        {fields.map(({ field, doors }) => {
-          const ours = doors.includes(tip.job as StopId);
-          // Not a job they have done already, when there is another one of this kind.
-          const to = ours ? (tip.job as StopId) : doors.find((id) => half(id, saved, own)) ?? doors.find((id) => !saved.best[id]) ?? doors[0];
+        {FIELDS.map(({ id, name, ai, you }) => {
+          const trust = saved.trust[id], next = nextStep(trust);
           return (
-            <li key={field.id}>
-              <Slab tone={ours ? 'sun' : 'ink'} onClick={() => onDrive(to)} more={<><span>{field.ai} {field.you}</span>{ours && <em>{nameOf(to)}. {tip.why}</em>}</>}>{field.name}<span className="mins">{field.minutes} min</span></Slab>
+            <li key={id}>
+              <Slab tone={saved.career === id ? 'sun' : 'ink'} aria-pressed={saved.career === id} onClick={() => onPick(id)} more={<><span>{ai} {you}</span><em>{HEARD[fame(trust)]}{next && ` ${next.jobs === 1 ? 'One more good job' : `${next.jobs} more good jobs`}, and ${next.size === 'mid' ? 'bigger companies' : 'the biggest companies'} call.`}</em></>}>{name}<span className="trust" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((n) => <i key={n} data-on={n < trust || undefined} data-step={n === 2 || n === 6 || undefined} />)}</span></Slab>
             </li>
           );
         })}
       </ul>
-      <Slab tone="back" size="small" onClick={onClose}>I look around</Slab>
+      <Slab tone="back" size="small" onClick={onClose}>Back to town</Slab>
     </section>
   );
 };
 
+/** The phone rings. Taking it is a choice, and nobody is angry when you let it ring. */
+const Ringing = ({ door: { name, skin, call }, onTake, onLeave }: { door: Door; onTake: (byKey: boolean) => void; onLeave: () => void }) => (
+  <motion.section className={`rings ${call!.size}`} role="status" initial={{ x: 60, opacity: 0, rotate: 3 }} animate={{ x: 0, opacity: 1, rotate: -1 }} exit={{ x: 300, opacity: 0, transition: { duration: 0.16 } }} transition={{ type: 'spring', stiffness: 420, damping: 24 }}>
+    <p className="who"><i aria-hidden="true" /><b>{name}</b> {call!.sent ? `calls. ${call!.sent} told them about you.` : 'is calling.'}</p>
+    <p className="says">{skin?.hook ?? OWN_DOORS[call!.stop].hook}</p>
+    <div className="doors"><Slab tone="sun" size="small" onClick={({ detail }) => onTake(detail === 0)}>Drive there</Slab><Slab tone="back" size="small" onClick={onLeave}>Let it ring</Slab></div>
+  </motion.section>
+);
+
 /** Points from the edge of the picture to the place you should see next. */
-const Pointer = ({ to }: { to: StopId }) => {
+const Pointer = ({ to, name }: { to: StopId; name: string }) => {
   const box = useRef<HTMLDivElement>(null);
   const [x, z] = middle(STOPS[to].road);
   useEffect(() => {
-    let handle = 0;
+    let handle = 0, frame = 0;
+    const signs = () => document.querySelectorAll<HTMLElement>('.roofs .roof');
     const [c, s] = [Math.cos(0.24), Math.sin(0.24)];
     const look = () => {
       handle = requestAnimationFrame(look);
@@ -210,11 +196,18 @@ const Pointer = ({ to }: { to: StopId }) => {
       const turn = Math.atan2(down, right);
       element.style.setProperty('--to', `${turn}rad`);
       element.style.setProperty('--off', `${Math.min(word.offsetWidth / 2 / Math.abs(Math.cos(turn) || 1e-3), word.offsetHeight / 2 / Math.abs(Math.sin(turn) || 1e-3)) + 26}px`);
+      // Two signs on top of each other can't be read, so the one of a door steps back for this one.
+      if (++frame % 8) return;
+      const own = far ? word.getBoundingClientRect() : null;
+      for (const sign of signs()) {
+        const { left: from, right: until, top: high, bottom: low } = sign.firstElementChild!.getBoundingClientRect();
+        sign.toggleAttribute('data-under', Boolean(own && from < own.right + 12 && until > own.left - 12 && high < own.bottom + 12 && low > own.top - 12));
+      }
     };
     look();
-    return () => cancelAnimationFrame(handle);
+    return () => { cancelAnimationFrame(handle); signs().forEach((sign) => sign.removeAttribute('data-under')); };
   }, [x, z]);
-  return <div className="guide" ref={box} aria-hidden="true"><i /><b>{nameOf(to)}</b></div>;
+  return <div className="guide" ref={box} aria-hidden="true"><i /><b>{name}</b></div>;
 };
 
 let trips = 0;
@@ -222,30 +215,56 @@ let trips = 0;
 /** A finger or the arrows? The guide says how to drive in the words that fit. */
 const fingers = () => matchMedia('(any-pointer: coarse)').matches;
 
-/** `fresh` is the first evening: Rosa has just called. `choose` opens the question "What do you like?" at once. */
-export const Town = ({ saved, fresh, choose = false, own, onPlay, onLevel }: { saved: Saved; fresh: boolean; choose?: boolean; own: Own; onPlay: (skin: Skin) => void; onLevel: (level: Level) => void }) => {
+/** The bar that shows how long somebody still waits. */
+const left = ({ at, until }: Call) => ({ animationDuration: `${until - at}ms`, animationDelay: `${at - Date.now()}ms` });
+
+/** `fresh` is the first evening: somebody has just called, and the van finds them by itself. */
+export const Town = ({ saved, fresh, own, onPlay, onLevel }: { saved: Saved; fresh: boolean; own: Own; onPlay: (skin: Skin, stop?: StopId) => void; onLevel: (level: Level) => void }) => {
   const { near, ready, works } = useStage();
   const [going, setGoing] = useState<StopId | null>(null);
-  const [asking, setAsking] = useState<'level' | 'work' | null>(choose ? 'work' : null);
+  const [asking, setAsking] = useState<'level' | 'career' | null>(saved.career || fresh ? null : 'career');
   const [shelf, setShelf] = useState(false);
   const job = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
-  const places = placesOf(own);
-  const tip = nextUp(saved, own);
-  const up = tip.job as StopId;
   const touch = useSyncExternalStore(() => () => undefined, fingers, () => false);
+  const inventing = useInventing();
   // The job is on the screen at once. The van needs a moment to get there, and may roll a little too far.
   const [no, setNo] = useState<StopId | null>(null);
-  const here = going ?? near;
+  const doors = doorsOf(saved, own);
+  const doorAt = (stop: StopId | null) => doors.find((one) => one.stop === stop) ?? null;
+  const here = doorAt(going)?.stop ?? doorAt(near)?.stop ?? null;
   // A job that was put aside comes back once the van has left it.
   if (no && here !== no) setNo(null);
   const at = here === no ? null : here;
-  const skin = at && skinAt(at);
+  const door = doorAt(at);
+  /** Where the arrow points: what is half done, then who has waited longest. */
+  const up = doors[0];
+  useCalls(!shelf, here);
 
-  useShot({ place: shelf ? 'studio' : 'town', shot: shelf ? 'shelf' : 'drive', open: toDo(saved, own), stop: at ?? up, power: true });
+  // A call that came while you are here is said out loud. The ones from before are only on the list.
+  const [heard, setHeard] = useState(() => saved.calls.map(({ id }) => id));
+  const news = doors.filter(({ call }) => call && !heard.includes(call.id)).at(-1) ?? null;
+  const newest = news?.call?.id;
+  const leave = useCallback((id: string) => setHeard((now) => [...now, id]), []);
+  useEffect(() => {
+    if (!newest) return;
+    sound('ring');
+    const timer = setTimeout(() => leave(newest), 14_000);
+    return () => clearTimeout(timer);
+  }, [newest, leave]);
+
+  const { calls, trust } = saved;
+  useEffect(() => {
+    // Shops of the town have their own sign. The others hang one up when they call.
+    setStage({ calls: Object.fromEntries(doorsOf(saved, own).flatMap(({ stop, name, skin, field }): [CallStop, Caller][] => (/\d$/.test(stop) && skin ? [[stop as CallStop, { name, field: field!, look: skin.client.look }]] : []))) });
+  }, [calls, saved.parked, saved.job]); // eslint-disable-line react-hooks/exhaustive-deps -- the signs change only with these
+  useEffect(() => { setStage({ fame: fame(Math.max(...Object.values(trust))) }); }, [trust]);
+
+  useShot({ place: shelf ? 'studio' : 'town', shot: shelf ? 'shelf' : 'drive', open: doors.map(({ stop }) => stop), stop: at ?? up.stop, power: true });
   useEffect(() => { music('town'); }, []);
 
   // At a door the first sentences are fetched, so the client talks at once.
+  const skin = door?.skin;
   useEffect(() => { if (skin) soon(soonIn(buildMission(skin, Object.keys(FAMILIES[skin.family].causes)[0]), 'door')); else if (at === 'walt') soon(LINES.hello); }, [skin, at]);
 
   const drive = useCallback((to: StopId) => {
@@ -258,17 +277,18 @@ export const Town = ({ saved, fresh, choose = false, own, onPlay, onLevel }: { s
   }, []);
   useEffect(() => { if (ready && going && near !== going) setStage({ drive: { to: going, n: ++trips } }); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the world wakes up
 
-  // Taking the wheel cancels the trip. On the first evening the van finds Rosa by itself when nobody steers.
+  // Taking the wheel cancels the trip. On the first evening the van finds the caller by itself when nobody steers.
+  const first = up.stop;
   useEffect(() => {
     if (shelf || asking) return;
     let idle = 0;
     const timer = setInterval(() => {
       const steers = Math.hypot(steering.x, steering.y) > 0.12 || steering.touch;
       if (steers) { idle = -1e3; setGoing(null); }
-      else if (fresh && ready && !stage().near && !going && ++idle === 45) drive('rosa');
+      else if (fresh && ready && !stage().near && !going && ++idle === 45) drive(first);
     }, 120);
     return () => clearInterval(timer);
-  }, [fresh, ready, going, shelf, asking, drive]);
+  }, [fresh, ready, going, shelf, asking, drive, first]);
 
   // The list goes away at a door. Who chose with the keyboard finds the job next, and later the list again.
   const chose = useRef(false);
@@ -276,53 +296,59 @@ export const Town = ({ saved, fresh, choose = false, own, onPlay, onLevel }: { s
     if (!chose.current) return;
     const find = () => (at ? job.current?.querySelector<HTMLElement>('.slab.sun, input') : list.current?.querySelector<HTMLElement>('.slab'))?.focus();
     find();
-    // The question "What do you like?" has to leave first.
+    // The slip that rings has to leave first.
     const late = setTimeout(find, 340);
     return () => clearTimeout(late);
   }, [at]);
 
   const notNow = () => { setNo(here); setGoing(null); };
-  const go = !at ? null : own[at]?.go ?? (skin ? () => onPlay(skin) : null);
+  const go = !door || door.stop === WORKSHOP ? null : door.skin ? () => onPlay(door.skin!, door.stop) : own[door.stop]?.go ?? null;
   useEnter(shelf || asking ? null : go);
 
-  if (shelf) return <Shelf saved={saved} onBack={() => travel('The town', () => setShelf(false))} onDrive={(to) => travel('The town', () => { setShelf(false); drive(to); })} />;
+  /** From the shelf you can go to a shop you know, also when nobody rang. They are glad to see you. */
+  const visit = (to: StopId) => { if (to !== WORKSHOP && !doorAt(to)) { const call = callFrom(to, fieldOf(to).id); setHeard((now) => [...now, call.id]); save((now) => ({ calls: [...now.calls, call] })); } drive(to); };
+  if (shelf) return <Shelf saved={saved} onBack={() => travel('The town', () => setShelf(false))} onDrive={(to) => travel('The town', () => { setShelf(false); visit(to); })} />;
 
   const jars = saved.caught.length;
-  const ask = (what: 'level' | 'work') => { sound('tap'); setAsking(asking === what ? null : what); };
+  const field = FIELDS.find(({ id }) => id === saved.career);
+  const ask = (what: 'level' | 'career') => { sound('tap'); setAsking(asking === what ? null : what); };
+  const more = ({ field: kind, size, half, call }: Door) => (kind ? <>{half ? 'Half done' : call?.fresh ? 'Brand new' : KIND[size ?? 'shop']}{saved.career !== kind && `, ${FIELDS.find(({ id }) => id === kind)!.name}`}{call && <i className="left" style={left(call)} />}</> : undefined);
   return (
-    <main className={`ui game town ${at || asking ? 'at' : ''}`} style={{ '--doors': places.length } as CSSProperties}>
-      <Heading className="sr">The town at night. Choose a place to go to.</Heading>
-      <Hud guide={{ flow: 'town', scene: 'town' }} />
+    <main className={`ui game town ${at || asking ? 'at' : ''}`} style={{ '--doors': doors.length } as CSSProperties}>
+      <Heading className="sr">The town at night. Choose who you want to help.</Heading>
+      <Hud guide={{ flow: 'town', scene: at ? 'offer' : 'town' }} />
       <div className="yours">
+        <button type="button" className="word" aria-expanded={asking === 'career'} aria-label={field ? `Your work: ${field.name}. Change it` : 'Choose your work'} onClick={() => ask('career')}>{field?.name ?? 'Choose your work'}</button>
         {jars > 0 && <button type="button" className="word" onClick={() => travel('The shelf', () => setShelf(true))}>{jars === 1 ? '1 bug in a jar' : `${jars} bugs in jars`}</button>}
-        <button type="button" className="word" aria-expanded={asking === 'level'} aria-label={`How much code you see: ${LEVEL[saved.level ?? 'none']}. Change it`} onClick={() => ask('level')}>{LEVEL[saved.level ?? 'none']}</button>
+        {(!field || field.id === 'code') && <button type="button" className="word" aria-expanded={asking === 'level'} aria-label={`How much code you see: ${LEVEL[saved.level ?? 'none']}. Change it`} onClick={() => ask('level')}>{LEVEL[saved.level ?? 'none']}</button>}
       </div>
 
       <div className="roofs" aria-hidden="true">
-        {places.map((id) => <div key={id} className="roof" ref={pin(`stop-${id}`)}><button type="button" tabIndex={-1} onClick={() => { sound('tap'); chose.current = false; drive(id); }}>{nameOf(id)}{id !== 'workshop' && <small>{fieldOf(id).name}</small>}</button></div>)}
-        {fresh && <div className="hello" ref={pin('van')}><b>Rosa waits!</b></div>}
+        {doors.map((one) => <div key={one.stop} className="roof" ref={pin(`stop-${one.stop}`)}><button type="button" tabIndex={-1} onClick={() => { sound('tap'); chose.current = false; drive(one.stop); }}>{one.name}{one.size && <small>{one.half ? 'Half done' : KIND[one.size]}</small>}</button></div>)}
+        {fresh && up.stop !== WORKSHOP && <div className="hello" ref={pin('van')}><b>{up.skin ? `${up.skin.client.name} waits!` : 'Somebody waits!'}</b></div>}
       </div>
-      {!at && !asking && works && <Pointer to={up} />}
+      {!at && !asking && works && up.stop !== WORKSHOP && <Pointer key={up.stop} to={up.stop} name={up.name} />}
 
-      <nav className="places" ref={list} aria-label="Places in town">
-        {!fresh && <Slab className="ask-me" size="small" tone={Object.keys(saved.best).length ? 'ink' : 'sun'} aria-expanded={asking === 'work'} onClick={() => ask('work')}>Help me choose</Slab>}
+      <AnimatePresence>{news && !at && !asking && <Ringing key={newest} door={news} onTake={(byKey) => { leave(newest!); chose.current = byKey; drive(news.stop); }} onLeave={() => leave(newest!)} />}</AnimatePresence>
+      <nav className="places" ref={list} aria-label="Who needs you now">
+        <p className="now" aria-live="off">{doors.length > 1 ? 'They need you now' : 'The phone is quiet'}{inventing && <small>The AI thinks up a new job...</small>}</p>
         <ul>
-          {places.map((id) => <li key={id}><Slab size="small" className={id === up ? 'next-one' : ''} aria-current={at === id ? 'location' : undefined} more={id === 'workshop' ? undefined : <>{fieldOf(id).name}{half(id, saved, own) ? ', half done' : id === up ? (fresh || !Object.keys(saved.best).length ? ', start here' : ', next') : ''}</>} onClick={({ detail }) => { chose.current = detail === 0; drive(id); }}>{nameOf(id).split(/^(The )|( job)$/).filter(Boolean).map((part) => (/^The $|^ job$/.test(part) ? <span key={part} className="the">{part}</span> : part))}</Slab></li>)}
+          {doors.map((one) => <li key={`${one.stop}/${one.call?.id ?? ''}`}><Slab size="small" className={one === up && one.stop !== WORKSHOP ? 'next-one' : ''} aria-current={at === one.stop ? 'location' : undefined} more={more(one)} onClick={({ detail }) => { chose.current = detail === 0; drive(one.stop); }}>{one.name}</Slab></li>)}
         </ul>
       </nav>
 
       <AnimatePresence mode="wait">
         {asking ? (
           <motion.div key={asking} className="offer" initial={{ x: 90, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 700, opacity: 0 }} transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}>
-            {asking === 'level' ? <LevelQuestion now={saved.level} onLevel={(level) => { onLevel(level); setAsking(null); }} /> : <Choice saved={saved} own={own} tip={tip} onDrive={(to) => { chose.current = true; drive(to); }} onClose={() => setAsking(null)} />}
+            {asking === 'level' ? <LevelQuestion now={saved.level} onLevel={(level) => { onLevel(level); setAsking(null); }} /> : <Career saved={saved} onPick={(career) => { save({ career }); setAsking(null); }} onClose={() => setAsking(null)} />}
           </motion.div>
-        ) : at && (
-          <motion.section ref={job} key={at} className="offer" data-over aria-label={nameOf(at)} initial={{ x: 90, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 700, rotate: 5, opacity: 0, transition: { duration: 0.16, ease: [0.7, 0, 0.84, 0] } }} transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}>
-            {at === 'workshop' ? <Workshop saved={saved} onPlay={onPlay} no={notNow} /> : skin ? <Job skin={skin} saved={saved} own={own} go={() => onPlay(skin)} no={notNow} /> : own[at] && <OwnOffer id={at} saved={saved} own={own} go={own[at].go} no={notNow} />}
+        ) : door && (
+          <motion.section ref={job} key={`${door.stop}/${door.skin?.id ?? ''}`} className="offer" data-over aria-label={door.name} initial={{ x: 90, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 700, rotate: 5, opacity: 0, transition: { duration: 0.16, ease: [0.7, 0, 0.84, 0] } }} transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}>
+            {door.stop === WORKSHOP ? <Workshop saved={saved} onPlay={(skin) => onPlay(skin, WORKSHOP)} no={notNow} /> : <Offer door={door} saved={saved} go={go ?? notNow} no={notNow} />}
           </motion.section>
         )}
       </AnimatePresence>
-      <p className="sr" role="status">{near ? `You are at ${nameOf(near)}` : ''}</p>
+      <p className="sr" role="status">{door ? `You are at ${door.name}` : ''}</p>
       <Steer />
       {!at && !asking && <Guide flow="town" scene={!fresh ? 'free' : touch ? 'first-touch' : 'first-keys'} />}
     </main>

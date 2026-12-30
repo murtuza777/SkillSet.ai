@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CAUSE } from '@/game/case';
-import { FIRST } from '@/game/cases/first';
-import { FORECAST } from '@/game/cases/forecast';
-import { NEWSLETTER } from '@/game/cases/newsletter';
+import { CASES } from '@/game/cases';
 import { practiceQuill, sameCode, type Brief } from '@/game/crew';
 import { buildMission, FAMILIES, withFix } from '@/game/mission';
 import { activeChecks, clientReply, matchCheck, matchQuestion, newPlay, next, POWER, works, type Move, type Part, type Play } from '@/game/play';
@@ -13,7 +11,7 @@ import type { Mission } from '@/game/types';
 
 import { runInNode } from '../node-box';
 
-const everyMission = [...SKINS.flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause))), ...[FIRST, NEWSLETTER, FORECAST].map((skin) => buildMission(skin, CAUSE))];
+const everyMission = [...SKINS.flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause))), ...CASES.map((skin) => buildMission(skin, CAUSE))];
 const run = (mission: Mission, files: Record<string, string>, checks = mission.checks) =>
   runInNode({ files: withFix(mission.files, files), harness: mission.harness, mode: 'checks', checks });
 
@@ -101,7 +99,8 @@ describe('the rules', () => {
   });
 
   it('tells you when the right file was missing', () => {
-    expect(practiceQuill(mission, { text: '', clues: ['log'], files: ['app.js'] }).say).toContain('server.js');
+    const { needs, files, idle } = practiceQuill(mission, { text: '', clues: ['log'], files: ['app.js'] });
+    expect({ needs, files, idle }).toEqual({ needs: 'send.js', files: {}, idle: true });
   });
   it('knows when Quill changed nothing, also when it hands back the same file', () => {
     const mission = buildMission(SKINS[0], 'lost-answer');

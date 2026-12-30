@@ -1,0 +1,31 @@
+/* The phone of the studio: who needs you right now. The list is never the same twice. */
+.places .now { font: 400 21px/1.05 var(--poster); color: var(--paper); margin: 0 0 11px 2px; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; rotate: -1deg; }
+.places .now small { display: block; font: 700 15px/1.3 var(--talk); color: var(--sun); margin-top: 3px; animation: o-think 1.4s ease-in-out infinite alternate; } @keyframes o-think { from { opacity: .55; } }
+.places .slab small { position: relative; display: block; }
+/* How long they still wait. It runs out by itself, so nothing has to count. */
+.places .left { display: block; height: 4px; margin-top: 5px; background: var(--sun); transform-origin: 0 50%; animation: o-wait linear both; } @keyframes o-wait { 70% { background: var(--sun); } to { transform: scaleX(0); background: #ff5a36; } }
+@media (min-width: 721px) { .places .slab { max-width: 330px; } .roofs { clip-path: polygon(0 0, 100% 0, 100% 100%, 300px 100%, 300px calc(100% - 110px - var(--doors) * 62px), 0 calc(100% - 110px - var(--doors) * 62px)); } }
+
+/* The sign of the arrow goes first. */
+.roofs .roof button { transition: opacity .16s; } .roofs .roof[data-under] button { opacity: 0; pointer-events: none; }
+
+/* It rings: a slip that leans in and leaves again by itself. */
+.rings { position: absolute; right: var(--edge); bottom: calc(var(--edge) * .8); z-index: 4; width: min(430px, 40vw); display: grid; gap: 9px; justify-items: start; background: var(--ink); padding: 18px 26px 20px 22px; clip-path: polygon(0 0, 100% 10px, calc(100% - 14px) 100%, 12px calc(100% - 6px)); }
+.rings.mid { background: #173a6b; } .rings.big { background: #4a1f63; }
+.rings .who { font: 700 18px/1.25 var(--talk); color: var(--paper); } .rings .who b { font: 400 25px/1.05 var(--poster); color: var(--sun); display: inline-block; margin-right: 4px; }
+.rings .who i { display: inline-block; width: 22px; height: 22px; margin-right: 9px; vertical-align: -2px; background: var(--sun); clip-path: polygon(4% 22%, 30% 0, 46% 26%, 34% 42%, 58% 66%, 74% 54%, 100% 70%, 78% 96%, 50% 92%, 8% 50%); animation: o-ringing .5s linear infinite; }
+@keyframes o-ringing { 25% { rotate: 14deg; } 75% { rotate: -14deg; } }
+.rings .says { font: 600 17px/1.3 var(--talk); color: var(--paper); } .rings .doors { gap: 10px; } .rings .doors .slab { width: auto; } .rings .doors .face { white-space: nowrap; }
+.offer .sent { background: var(--sun); color: var(--ink); }
+
+/* How far your name has come: three good jobs, and companies call. Four more, and the world does. */
+.choice .trust { display: inline-flex; gap: 4px; align-self: center; margin-left: 16px; } .choice .trust i { width: 13px; height: 20px; background: rgb(255 255 255 / .2); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); } .choice .trust i[data-step] { height: 28px; margin: -4px 5px 0 0; }
+.choice .trust i[data-on] { background: var(--sun); } .choice .slab.sun .trust i { background: rgb(18 42 53 / .25); } .choice .slab.sun .trust i[data-on] { background: var(--ink); }
+
+@media (min-width: 721px) and (max-height: 700px) { .places .now { font-size: 18px; margin-bottom: 7px; } .places .slab .face.face { min-height: 38px; } .rings { padding: 14px 22px 15px 18px; } }
+@media (max-width: 720px) {
+  .places .now { font-size: 18px; margin-bottom: 8px; } .places .now small { display: inline; margin-left: 9px; font-size: 14px; }
+  .places li.li { flex: 1 1 44%; min-width: 0; } .places li.li .slab .face { white-space: normal; }
+  .rings { position: static; width: 100%; padding: 13px 20px 15px 16px; gap: 7px; } .rings .who { font-size: 16px; } .rings .who b { font-size: 21px; } .rings .says { font-size: 16px; }
+  .choice .trust i { width: 9px; height: 15px; } .choice .trust i[data-step] { height: 21px; } .choice .trust { margin-left: 8px; gap: 3px; }
+}
