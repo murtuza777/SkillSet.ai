@@ -15,7 +15,7 @@ You walk into a town full of businesses with real problems. You take a job, brie
 | Education everywhere teaches theory, not practice | Graduates have knowledge but no experience of using it, and no proof that they can | The first version is easy to knock down: most US employers call graduates at least somewhat prepared. The second one holds up in several countries |
 | People need AI-native skills | The skill to teach is being responsible for AI's work: checking it, directing it, deciding | Prompting gets easier every year. Noticing that a confident answer is wrong does not |
 | AI teaches humans | AI works for you, and a coach asks you questions | In one trial, people who learned with AI scored 50% on a later test, against 67% without it. If the AI does the thinking, the player learns less |
-| Any field | One engine for any field, launched with one field done properly | Checking AI's work takes knowledge of the subject. Rivals already claim "any field", and it sounds empty |
+| Any field | One engine for any field. It started with programming, and now has marketing and business too | Checking AI's work takes knowledge of the subject. Rivals already claim "any field", and it sounds empty |
 
 ## What players learn
 
@@ -32,7 +32,7 @@ They practise these on real knowledge of the field. Theory still matters, but it
 
 ## How one mission plays
 
-The first set of PNGs shows this example: **Full tables, empty till**. The missions in the first version are about software and are described in [PLAN.md](PLAN.md). The steps are the same.
+The first set of PNGs shows this example: **Full tables, empty till**. The jobs in the game are described in [PLAN.md](PLAN.md). The steps are the same.
 
 1. **Meet Rosa.** Her diner is full every night, sales are up by a third, and she lost $3,140 this month. She talks freely, but only tells you some things if you ask.
 2. **Plan.** Before any agent can start, you write what you need to find out and what would prove it.
@@ -56,7 +56,7 @@ There are no points for showing up and no leaderboard. The reward is that the to
 
 | Behind the scenes | Job |
 |---|---|
-| **Mission makers** | Today the AI writes the client and the story for a problem we built, and the machine proves the job before anyone plays it. Later, for fields like medicine or law, a human expert must approve each case |
+| **Problem maker** | The AI invents the company, the problem and the story, and plain code proves it before anyone plays it. Later, for fields like medicine or law, a human expert must approve each case |
 
 Three rules keep it honest:
 
@@ -69,7 +69,8 @@ Three rules keep it honest:
 ## Your choices
 
 - **Who:** anyone. Students of any grade, graduates and working people. One question at the start sets the level.
-- **First field:** programming, because that is where the bar has moved the most.
+- **Fields:** programming first, because that is where the bar has moved the most. Then marketing and business.
+- **No fixed road:** problems are random, realistic and made by the AI. You start with shops, get noticed by mid-size companies, and then by world companies. Every company is made up.
 - **What it is for now:** a side project, launched free to see how people respond. Then a better version.
 
 The research report argued for a different start: graduates in India, business analysis, colleges paying. Keep it in mind for when money matters.

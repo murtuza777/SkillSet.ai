@@ -2,7 +2,7 @@
 
 **The AI does the work. You make the calls.**
 
-A free 3D browser game about the skills that still matter when AI can do the work: finding the real problem, briefing an AI well, catching its mistakes, deciding, and explaining it to people. You drive through a town at night, visit people whose apps, reports and ads misbehave, and run a small studio with three AI agents. They are fast, friendly and sometimes wrong. When you prove it, the bug climbs out of the machine and you put it in a jar. No code needed, no sign-up.
+A free 3D browser game about the skills that still matter when AI can do the work: finding the real problem, briefing an AI well, catching its mistakes, deciding, and explaining it to people. You run a small studio at night with three AI agents. The phone rings: a shop, a company or a world company has a problem. Nobody knows which one comes next, because an AI invents them. Your agents are fast, friendly and sometimes wrong. When you prove it, the bug climbs out of the machine and you put it in a jar. No code needed, no sign-up.
 
 ![The studio at night](docs/screens/start.webp)
 
@@ -16,18 +16,19 @@ A free 3D browser game about the skills that still matter when AI can do the wor
 
 **Play it:** https://skillset-ai-web.mdmurtuzaali777.workers.dev
 
-| Field | Job | What you learn to catch |
+**Pick what you want to get good at:**
+
+| Career | What the AI does | What you learn |
 |---|---|---|
-| **Apps** | Rosa, Theo and Mina | Code that says "fixed" and is not |
-| **Numbers** | June's ice cream kiosk | A confident report built on a wrong count |
-| **Words** | Walt's cinema, The Lantern | A lovely ad that promises things nobody can keep |
-| **Design** | The Harbour Post | A page that looks good and fails its readers |
+| **Programming** | Builds and repairs apps | To prove that "fixed" is really fixed |
+| **Marketing** | Writes ads and runs campaigns | To catch what is wrong before everybody sees it |
+| **Business** | Counts, plans and gives advice | To find the number that lies |
 
-| Numbers: June's kiosk | Words: Walt's cinema |
-|---|---|
-| ![June next to a giant ice cream](public/world/client-june.webp) | ![The Lantern with its letter board](public/world/marquee.webp) |
+**Then get noticed.** You start with small shops. Do good work and somebody tells a mid-size company about you. Do more, and world companies call, where one mistake reaches millions of people, two people tell you opposite things, and you decide who gets your work first: one in a hundred, one in ten, or everybody. Bad work costs you your good name, but shops always call again.
 
-New here? Sana and Scout show you what to do in your first job, and "What do I do?" (or "Help" on a phone) is always at the top.
+**There is no list of levels.** Who calls, when and with what problem is drawn at random. The AI invents the companies and their problems, before you play and while you play, and plain code proves each one before you see it. Every company in the game is made up.
+
+New here? Scout shows you around in your first job. You can switch the guide off and on at the top.
 
 - **What it is and why:** [docs/IDEA.md](docs/IDEA.md)
 - **How the game works, costs, tests, launch:** [docs/PLAN.md](docs/PLAN.md)
@@ -55,12 +56,13 @@ Then open http://localhost:3000. `npm run dev` starts it with the practice crew 
 | `npm run lint` and `npm run typecheck` | Code checks |
 | `npm run preview` | Builds the real site and serves it with the pretend AI on port 8787 |
 | `npm run try-model` | Cost for each play, and how well the real model plays Quill |
+| `npm run problems` | Lets the model invent problems and proves them. Better started on GitHub, see below |
 | `npm run voices` | Records every spoken line that is new and deletes the ones nobody says any more, see `dev/make-voices.mjs` |
 | `npm run deploy` | Builds, updates the database and puts it live |
 
 ## The AI
 
-One model on Microsoft Azure plays Quill and the clients, and invents new jobs. Three things turn it on. If one is missing, the practice crew plays and nothing is spent.
+One model on Microsoft Azure plays Quill and the clients, and invents the problems. Three things turn it on. If one is missing, the practice crew plays and nothing is spent.
 
 | Setting | Where | Meaning |
 |---|---|---|
@@ -75,15 +77,30 @@ These are optional, and also in `wrangler.jsonc`:
 | `AI_OPTIONS` | Extra settings for the model as JSON, for example `{"thinking":{"type":"disabled"}}`. This keeps "thinking" models fast and cheap. If the model does not know a setting, the game asks again without it |
 | `AI_PRICE_IN`, `AI_PRICE_OUT` | Your model's price in dollars for a million tokens. The daily limit is counted with these, so keep them right |
 | `AI_DOLLARS_PER_DAY` | The most it may spend in a day (UTC). After that, the practice crew plays |
-| `AI_CALLS_PER_VISITOR`, `MISSIONS_PER_VISITOR` | Limits for one visitor in a day |
+| `AI_CALLS_PER_VISITOR` | How many questions one visitor may ask in a day |
+| `MISSIONS_PER_VISITOR` | How many jobs one visitor may order with "Make your own job" in a day |
+| `FRESH_PER_VISITOR` | How many brand-new problems the AI invents for one visitor in a day, while they play |
 
-**How good is a model at this game?** This lets it solve all twelve puzzles and invent three jobs. Our own checks decide if its code works, and it prints the real cost. Put the key in your shell first, as `AI_API_KEY`:
+**How good is a model at this game?** This lets it solve every puzzle that comes with the game. Our own checks decide if its code works, and it prints the real cost. Put the key in your shell first, as `AI_API_KEY`:
 
 ```bash
 AI_ENDPOINT=https://my-name.openai.azure.com AI_MODEL=my-deployment AI_PRICE_IN=0.30 AI_PRICE_OUT=1.20 npm run try-model
 ```
 
 Without a key, `npm run try-model` works out what a play costs at any price.
+
+### Fill the pool with new problems
+
+The game keeps a pool of invented problems in its database, so that a call always has something new behind it. To add more, open Actions, **Make problems**, and choose "Run workflow". You say how many good ones you want, how much the run may cost, and if you like, which kind (`marketing/mid,big`). It runs only when you start it, and all runs together stop at $5. To allow more, change `ALL_DOLLARS` in `.github/workflows/problems.yml`.
+
+Each problem has to pass all of this before it gets in:
+
+1. The complaint really happens in the broken machine.
+2. The quick fix looks right and fails a later check. The right fix passes every check.
+3. The real model can solve it with the right clue, and not without it.
+4. A second reading checks that the story, the clue and the letter say what the machine really does.
+
+About one try in three survives. **Read the new ones anyway**, they are printed at the end of the run. To take a weak one out, start the workflow with its id under "drop".
 
 ## Put it live
 
@@ -119,21 +136,23 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuza
 | Folder | What is in it |
 |---|---|
 | `game/` | The rules, puzzles, scoring and the locked box. No React, no network |
-| `game/families/` | One file for each type of problem: the client's app, causes, fixes and checks |
-| `game/skins.ts` | The people and places of our own jobs |
-| `game/fields.ts` | The four fields, and which jobs belong to them |
+| `game/case.ts` | Turns a problem that is only data into a job. All invented problems use it |
+| `game/cases/` | Our own problems of this kind, and 15 invented ones that come with the game, for when the database or the AI is away |
+| `game/families/` | Rosa, Theo, Mina and June: the client's app, causes, fixes and checks |
+| `game/calls.ts`, `game/trust.ts` | Who calls and when, and your good name |
+| `game/fields.ts` | The three careers |
 | `game/ad*.ts`, `ui/ad/` | Walt's job: the ad, its readers and the score |
 | `ui/guide/` | The guide for new players |
 | `world/` | The live 3D world: town, van, studio, crew, the machine, the bugs, the camera. Plain [three.js](https://threejs.org), no React inside |
 | `ui/`, `app/` | Everything made of words: talk, choices, papers, sound, styles |
-| `server/` | The API: Azure model, prompts, limits, results |
+| `server/` | The API: Azure model, prompts, limits, results. `case-job.ts` tells the AI how to invent a problem |
 | `d1/migrations/` | The database |
-| `dev/` | The pretend AI, the model test, the live-site test, `pack-models.mjs`, which packs the 3D models, `make-music.mjs`, which plays the music once and saves it for the game, and `make-voices`, which records the voices |
+| `dev/` | The pretend AI, the model test, the problem maker, the live-site test, `pack-models.mjs`, which packs the 3D models, `make-music.mjs`, which plays the music once and saves it for the game, and `make-voices`, which records the voices |
 | `test/` | Tests, with robot players |
 | `public/models/` | The packed 3D models, about 1 MB together |
 | `public/world/` | Photos of the 3D world, for people whose browser has no 3D |
 
-**To add a job:** add people and words to `game/skins.ts`. **To add a type of problem:** add a file to `game/families/`. The tests prove it before anyone plays it.
+**To add a problem of your own:** copy a file in `game/cases/`. It has a chain of small steps, one of them broken, and the words around it. The tests prove it before anyone plays it.
 
 **How the two halves talk:** the screens say what should be seen (`setStage({ place, shot, machine, bug })` in `world/stage.ts`), and the world shows it. The world never decides anything about the game.
 
@@ -141,7 +160,7 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuza
 
 ## Privacy
 
-The game is saved on the player's device. The server keeps anonymous results, the jobs people make, and the notes they send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. The full list is on the site under "How it works and what we keep".
+The game is saved on the player's device. The server keeps anonymous results, the problems the AI invents, and the notes people send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. The full list is on the site under "How it works and what we keep".
 
 ## Licence
 

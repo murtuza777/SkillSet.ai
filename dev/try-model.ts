@@ -3,15 +3,13 @@
  *
  * Without a key it only works out the cost of a play from our real prompts.
  * With AI_ENDPOINT, AI_MODEL and AI_API_KEY set, the model plays Quill
- * in every puzzle, and our own checks decide if its code works.
+ * in every puzzle, and our own checks decide if its code works. Inventing new problems is tried by `npm run problems`.
  */
 import { buildMission, FAMILIES, withFix } from '../game/mission';
-import { prove } from '../game/prove';
-import { toSkin } from '../game/skin-rules';
 import { SKINS } from '../game/skins';
 import { complete, isOn, promptLength, type Job } from '../server/ai';
 import type { Env } from '../server/env';
-import { build, listen, makeMission, talk, understandCheck } from '../server/jobs';
+import { build, listen, talk, understandCheck } from '../server/jobs';
 import { runInNode } from '../test/node-box';
 
 const { AI_ENDPOINT = '', AI_MODEL = '', AI_API_KEY, AI_OPTIONS, AI_PRICE_IN = '0.15', AI_PRICE_OUT = '0.50' } = process.env;
@@ -44,9 +42,7 @@ const guessCost = () => {
     total += cost;
     console.log(`  ${name.padEnd(26)} ${times} x ${tokens(job)} tokens in, ${out} out  ${show(cost)}`);
   }
-  const make = dollars(tokens(makeMission('a hospital booking app')), 300);
   console.log(`  One play, everything in the player's own words: ${show(total)}. Plays for one dollar: ${Math.floor(1 / total)}`);
-  console.log(`  One new AI-made job: ${show(make)}. Jobs for one dollar: ${Math.floor(1 / make)}`);
 };
 
 interface Row {
@@ -71,17 +67,7 @@ const letItPlay = async () => {
     const passed = mission.checks.filter(({ id }) => results[id]?.ok).length;
     return `${passed === mission.checks.length ? 'FIXED' : 'hole '} ${passed}/${mission.checks.length}  "${made.say}"`;
   };
-  const invent = async (wish: string) => {
-    const { ok, ...words } = await timed(makeMission(wish));
-    const skin = toSkin('test', words);
-    const causes = Object.keys(FAMILIES[skin.family].causes);
-    const problems = (await Promise.all(causes.map((cause) => prove(buildMission(skin, cause), runInNode)))).flat();
-    return `${ok && !problems.length ? 'PROVEN' : 'BROKEN'} ${skin.title}. ${skin.worry} ${problems.slice(0, 2).join(' ')}`;
-  };
-  const jobs = [
-    ...missions.map((mission) => ({ name: `${mission.skin.place}, ${mission.cause}`, work: () => fix(mission) })),
-    ...['a hospital booking app', 'a football club', 'a piano teacher'].map((wish) => ({ name: `New job: ${wish}`, work: () => invent(wish) })),
-  ];
+  const jobs = missions.map((mission) => ({ name: `${mission.skin.place}, ${mission.skin.title}, ${mission.cause}`, work: () => fix(mission) }));
 
   console.log(`\n${AI_MODEL}, with a good brief:`);
   const rows: Row[] = [];
@@ -95,7 +81,7 @@ const letItPlay = async () => {
   await Promise.all([worker(), worker(), worker()]);
   for (const { name, result } of rows.sort((a, b) => a.name.localeCompare(b.name))) console.log(`  ${name.padEnd(36)} ${result}`);
   const count = (word: string) => rows.filter(({ result }) => result.startsWith(word)).length;
-  console.log(`\nFixed ${count('FIXED')} of ${missions.length}. New jobs that work: ${count('PROVEN')} of 3. Slowest answer: ${(slowest / 1000).toFixed(1)} s. This test cost ${show(spent)}.`);
+  console.log(`\nFixed ${count('FIXED')} of ${missions.length}. Slowest answer: ${(slowest / 1000).toFixed(1)} s. This test cost ${show(spent)}.`);
 };
 
 guessCost();

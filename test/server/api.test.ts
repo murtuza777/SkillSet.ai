@@ -9,7 +9,7 @@ import { buildMission } from '../../game/mission';
 import { SKINS } from '../../game/skins';
 import { chatUrl } from '../../server/ai';
 import app from '../../server/index';
-import { build, makeMission, talk, understandCheck } from '../../server/jobs';
+import { build, talk, understandCheck } from '../../server/jobs';
 import type { Env } from '../../server/env';
 
 const base = { ...(testEnv as unknown as Env), AI_FETCH: fakeAzure, AI_ENDPOINT: 'https://studio.openai.azure.com/', AI_MODEL: 'small-model', AI_API_KEY: 'key', AI_DOLLARS_PER_DAY: '5' };
@@ -319,11 +319,6 @@ describe('a job that is not about an app', () => {
     const job = build(mission, { text: 'Count each sale once.', clues: ['log'], files: ['collect'] }, {});
     for (const text of [job.system, job.user, talk(mission, [], 'Which day feels quiet?').system, understandCheck(mission, 'a wedding').system]) expect(text).not.toMatch(/\bapps?\b|programmer/i);
     expect(job.user).toContain('The report: The Cone');
-  });
-  it('is not one the AI may invent, because its table shows ice cream', () => {
-    const { shape } = makeMission('a hospital').schema;
-    expect(shape.family.safeParse('bad-count').success).toBe(false);
-    expect(shape.family.safeParse('twice').success).toBe(true);
   });
 });
 

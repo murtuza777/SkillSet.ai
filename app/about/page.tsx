@@ -3,7 +3,6 @@ import Link from 'next/link';
 
 import { FIELDS } from '@/game/fields';
 import { Letter, Note, Receipt } from '@/ui/kit/paper';
-import { STOPS } from '@/world/town-map';
 
 import '../css/guide.css';
 
@@ -28,15 +27,12 @@ const STEPS: [string, string, string][] = [
   ['client-theo', 'Decide', 'You make the call and tell the client the truth. One month later you see if it held.'],
 ];
 
-/** Only the kinds of work that somebody in town is waiting with. */
-const WORK = FIELDS.filter(({ jobs }) => jobs.some((job) => job in STOPS));
-
 export default function About() {
   return (
     <main className="text-page about">
       <Link className="word" href="/">Back to the studio</Link>
       <h1 className="shout">How it works</h1>
-      <p className="lead">This is a free detective game. Robots do the work, and you find out what they got wrong. You need no code and no training. One job takes about six minutes, and you can stop and go on later.</p>
+      <p className="lead">This is a free detective game. Robots do the work, and you find out what they got wrong. You need no code and no training. The problems are made up new by an AI, so nobody can tell you the answer. One job takes six to nine minutes, and you can stop and go on later.</p>
 
       <h2 className="shout how">How to play</h2>
       <ol className="steps">
@@ -47,17 +43,19 @@ export default function About() {
           </li>
         ))}
       </ol>
-      <p className="lead">Not sure what to press? Tap &quot;What do I do?&quot; at the top, or &quot;Help&quot; on a phone. It tells you what to do on that very screen, and what a good choice looks like.</p>
+      <p className="lead">Not sure what to press? Tap &quot;Help&quot; or &quot;What do I do?&quot; at the top. It tells you what to do on that very screen, and what a good choice looks like.</p>
 
       <h2 className="shout how">What to choose</h2>
-      <ul className="six work-list">{WORK.map(({ id, name, ai, you, minutes }, i) => <li key={id}><b>{name}</b><span>{ai} {you} {minutes} minutes.{i === 0 && <em> Rosa has the easiest job. Start there.</em>}</span></li>)}</ul>
+      <ul className="six work-list">{FIELDS.map(({ id, name, ai, you }) => <li key={id}><b>{name}</b><span>{ai} {you}</span></li>)}</ul>
+      <p className="lead">You can change it at any time in town. Whatever you choose, small shops call first. When your work holds, they tell bigger companies about you. In the end the whole world calls, and one mistake reaches millions of people. When your work breaks, people hear about that too.</p>
+      <p className="lead">All companies, people and numbers in this game are made up.</p>
 
       <h2 className="shout how">What you practise</h2>
       <p className="lead">AI can already do much of the work. What it can not do is decide what is worth doing, notice what nobody mentioned, or answer for the result. Schools rarely teach that. This game lets you practise it.</p>
       <ul className="six">{SKILLS.map(([name, what]) => <li key={name}><b>{name}</b><span>{what}</span></li>)}</ul>
       <div className="desk-papers">
         <Receipt tilt={-1}><h2>Who keeps score?</h2><p>The apps in the game are real code. They run in a locked box in your browser. The results come from tests on what you shipped, not from an AI that judges you. Your stars are for practice. They are not a certificate.</p></Receipt>
-        <Note tilt={1.4}><h2>When is it a real AI?</h2><p>When the AI is on, it writes the code, plays the client and invents new jobs. When it is off, or when it has used its money for the day, a practice crew with fixed answers takes over. The game says which one you have.</p></Note>
+        <Note tilt={1.4}><h2>When is it a real AI?</h2><p>When the AI is on, it writes the code, plays the client and invents new problems, also while you play. When it is off, or when it has used its money for the day, a practice crew with fixed answers takes over. The game says which one you have.</p></Note>
       </div>
       <Letter tilt={-0.5} className="kept">
         <h2>What we keep</h2>

@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import { AD_READERS, adAnswer, FACTS, isStrict, lineAnswer, tidyAds, type AdBrief, type FactId, type Style } from '../game/ad';
 import { pageRules, READERS, type PageSpec } from '../game/page';
-import { skinRules } from '../game/skin-rules';
 import { tryId } from '../game/case';
 import type { Failed } from '../game/crew';
 import { withFix } from '../game/mission';
@@ -88,26 +87,6 @@ Reply in at most 35 words, as ${mission.skin.client.name} would. If the message 
   user: text,
   schema: z.object({ reply: z.string().min(1).max(320), clear: z.boolean() }),
   maxTokens: 120,
-}) satisfies Job<unknown>;
-
-const LOOK_NOTES = 'rosa: dark bob, white and red kitchen shirt. omar: short dark hair, blue shirt. june: short red hair, green jacket. theo: bald, brown beard, white shirt. mina: black hair, white and green coat. walt: old, white beard, brown jacket. ines: brown hair, purple shirt. kofi: short black hair, orange jacket.';
-
-/**
- * Three families only. The report job (bad-count) would hold with any words, but its table shows ice cream and its story
- * needs a shop with a till, a card machine and a wedding. A hospital would look silly in it.
- */
-export const makeMission = (wish: string) => ({
-  system: `You write the story for a job in a game about a small software studio. The player names a kind of app or place. You turn it into a client who calls at night with a problem. The puzzle underneath is ready. You only bring the words.
-Pick the family that fits best:
-twice: people pay for something small and are sometimes charged twice.
-last-one: people book a numbered place (a table, a seat, a court) and two of them sometimes get the same one.
-wrong-day: people have an appointment and the reminder sometimes says the wrong day.
-Fields: "title" 3 to 6 words. "hook" one short line. "place" the name of the business, invented. "client.name" a first name. "client.job" fits after "who", like "runs the diner". "client.look" one of these: ${LOOK_NOTES}
-"hello" the first line on the phone. "worry" two or three short sentences about one real, human moment when it went wrong. Never say or guess why it happens. "thing" what people make, like order/orders or visit/visits. "who" the people, like customer/customers. "item" what they get, one or two words, like burger, court or check-up. "price" in dollars. "spots" two numbered places, like Table 4. "spot" where the signal is weak, with "the", like "the garden tables". "button" the label on the button, like Order or Book.
-${PLAIN} Invent every name. No real companies or people. If the wish is hateful, sexual, violent, about weapons, drugs or gambling, or is not a kind of app or place, set "ok" to false and fill the rest with a bakery.`,
-  user: `The player's wish: ${wish}`,
-  schema: skinRules.extend({ ok: z.boolean(), family: z.enum(['twice', 'last-one', 'wrong-day']) }),
-  maxTokens: 520,
 }) satisfies Job<unknown>;
 
 export const changePage = (page: PageSpec, reader: string, note: string) => ({

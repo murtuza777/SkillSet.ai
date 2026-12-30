@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FIELDS, fieldOf, OWN_DOORS, suggest } from '@/game/fields';
+import { FIELDS, fieldOf, OWN_DOORS } from '@/game/fields';
 import { SKINS } from '@/game/skins';
 import { freePlace } from '@/ui/guide/free-place';
 import { HELP, helpFor, ROUTES, stopAt } from '@/ui/guide/help-text';
@@ -91,16 +91,7 @@ describe('where am I', () => {
   });
 });
 
-describe('which job to take', () => {
-  const doors = ['rosa', 'theo', 'mina', 'june', 'walt', 'post', 'workshop'];
-  it('starts with the easiest one', () => { expect(suggest(doors, [], [])).toEqual({ job: 'theo', why: 'The easiest one. Start here.' }); });
-  it('goes on with what is half done', () => { expect(suggest(doors, ['rosa'], ['theo'])?.job).toBe('theo'); });
-  it('then offers a kind of work that was not tried', () => {
-    expect(suggest(doors, ['rosa'], [])).toEqual({ job: 'walt', why: 'You have not tried marketing yet.' });
-    expect(suggest(doors, ['rosa', 'june', 'walt', 'post'], [])?.job).toBe('theo');
-    expect(suggest(['rosa', 'theo', 'post'], ['rosa'], [])?.job).toBe('post');
-  });
-  it('has nothing left when everybody was helped', () => { expect(suggest(doors, ['rosa', 'theo', 'mina', 'june', 'walt', 'post'], [])).toBeNull(); });
+describe('the doors in town', () => {
   it('knows a field for every door', () => {
     for (const { id } of SKINS) expect(FIELDS.some(({ jobs }) => jobs.includes(id)), id).toBe(true);
     for (const id of Object.keys(OWN_DOORS)) expect(fieldOf(id).jobs).toContain(id);
