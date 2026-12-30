@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AD_READERS, adAnswer, ASKS, boardClaims, boardIdeas, boardRows, BOARD_MOST, FACTS, factsFor, matchFact, mendLine, newAd, NOTES_BACK, numbersIn, phone, QUESTIONS, repairAds, repairLine, tally, TRICKS, writeAds, type AdBrief, type AdLine, type AdRun, type FactId, type ReaderId } from '@/game/ad';
+import { AD_READERS, adAnswer, ASKS, boardClaims, boardIdeas, boardRows, BOARD_MOST, FACTS, factsFor, matchFact, mendLine, newAd, NOTES_BACK, numbersIn, phone, QUESTIONS, repairAds, repairLine, tally, tidyAds, TRICKS, writeAds, type AdBrief, type AdLine, type AdRun, type FactId, type ReaderId } from '@/game/ad';
 import { LINES, spoken } from '@/game/ad-lines';
 import { friday, readAdSkills, review, SEATS } from '@/game/ad-score';
 import { stars } from '@/game/score';
@@ -29,6 +29,17 @@ const playAd = (reader: ReaderId, seed: number, sharp: boolean): AdRun => {
   }
   return run;
 };
+
+describe('the answer of the real AI', () => {
+  it('is understood with small slips in the form', () => {
+    const lines = [{ text: 'Old film Friday', from: 'film' }, { text: 'Friday at 7' }, { text: 'Free cake', from: 'extra', friday: 'No cake.' }, { from: 'time' }];
+    for (const raw of [{ ads: { loud: { lines }, warm: { lines }, short: { lines } } }, { ads: [lines, lines, lines, lines] }, { ads: [{ style: 'loud', lines }, { lines }, { lines }] }]) {
+      const { ads } = adAnswer.parse(tidyAds(raw));
+      expect(ads.map(({ lines: kept }) => kept.length)).toEqual([3, 3, 3]);
+    }
+    expect(adAnswer.safeParse(tidyAds('no')).success).toBe(false);
+  });
+});
 
 describe('what Walt says', () => {
   it('gives short lines without dashes, and an answer for every question', () => {
@@ -60,11 +71,10 @@ describe('Quill without an AI', () => {
         expect(lines.length).toBeLessThanOrEqual(9);
         expect(lines.length).toBeGreaterThanOrEqual(5);
         expect(lines.at(-1)!.text).toBe(ASKS.friend.line[style]);
-        expect(new Set(lines.map(({ text }) => text)).size).toBe(lines.length);
-        expect(new Set(lines.map(({ id }) => id)).size).toBe(lines.length);
+        expect([new Set(lines.map(({ text }) => text)).size, new Set(lines.map(({ id }) => id)).size]).toEqual([lines.length, lines.length]);
         // Quill can only use what you gave it.
-        for (const { from } of lines) if (from in FACTS) expect(facts).toContain(from);
-        for (const { text } of lines) expect(text.length).toBeLessThanOrEqual(80);
+        expect(lines.filter(({ from }) => from in FACTS && !facts.includes(from as FactId))).toEqual([]);
+        expect(lines.filter(({ text }) => text.length > 80)).toEqual([]);
       }
     }
   });

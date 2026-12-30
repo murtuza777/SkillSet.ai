@@ -252,6 +252,15 @@ export type LineAnswer = z.infer<typeof lineAnswer>;
 export const adAnswer = z.object({ ads: z.array(z.object({ lines: z.array(lineAnswer).min(3).max(10) })).length(3) });
 export type AdAnswer = z.infer<typeof adAnswer>;
 
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : value && typeof value === 'object' ? Object.values(value) : []);
+const isLine = (line: unknown): line is { text: string; from?: unknown } => typeof (line as { text?: unknown } | null)?.text === 'string' && (line as { text: string }).text.trim().length > 1;
+/** Three posters named "loud", "warm" and "short", a line without its label, one line too many: we know what is meant. */
+export const tidyAds = (raw: unknown): unknown => {
+  const all = listOf((raw as { ads?: unknown } | null)?.ads ?? raw);
+  const posters = all.map((ad) => (Array.isArray(ad) ? ad : listOf((ad as { lines?: unknown } | null)?.lines ?? ad)));
+  return { ads: posters.map((lines) => ({ lines: lines.filter(isLine).slice(0, 10).map((line) => ({ friday: null, ...line, text: line.text.slice(0, 160), from: typeof line.from === 'string' ? line.from.slice(0, 30) : 'nice' })) })).filter(({ lines }) => lines.length).slice(0, 3) };
+};
+
 const plain = (text: string) => text.replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/["\u201c\u201d]/g, '').trim();
 /** The AI says where a line comes from. We believe it only as far as plain rules can see. */
 export const repairLine = ({ text: raw, from: said, friday }: LineAnswer, facts: FactId[]): Omit<AdLine, 'id'> => {

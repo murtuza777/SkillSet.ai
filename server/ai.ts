@@ -10,6 +10,8 @@ export interface Job<T> {
   system: string;
   user: string;
   schema: z.ZodType<T>;
+  /** Puts small slips in the form right before the schema looks at it. */
+  tidy?: (raw: unknown) => unknown;
   maxTokens: number;
 }
 
@@ -61,7 +63,8 @@ export const complete = async <T>(env: Env, job: Job<T>) => {
     tokensOut: usage?.completion_tokens ?? 0,
     read: () => {
       if (!text) throw new Error(`Empty answer, stopped because: ${choices?.[0]?.finish_reason}`);
-      return job.schema.parse(readJson(text));
+      const raw = readJson(text);
+      return job.schema.parse(job.tidy ? job.tidy(raw) : raw);
     },
   };
 };
@@ -71,6 +74,13 @@ const readJson = (text: string): unknown => {
   const from = text.indexOf('{'), to = text.lastIndexOf('}');
   if (from < 0 || to < from) throw new Error('No JSON in the answer');
   return JSON.parse(text.slice(from, to + 1));
+};
+
+/** What went wrong, in a few words that say nothing about the text itself. */
+const reason = (error: unknown) => {
+  if (error instanceof z.ZodError) return `wrong form at ${error.issues[0]?.path.join('.').replace(/[^\w.]/g, '') || 'the top'}`;
+  if (error instanceof SyntaxError) return 'broken JSON';
+  return /Azure answered \d+/.exec(String(error))?.[0] ?? (String(error).includes('imeout') ? 'too slow' : 'not usable');
 };
 
 /** Without an address, a model and a key, the practice crew plays. */
@@ -105,8 +115,7 @@ export const ask = async <T>(env: Env, request: Request, job: Job<T>): Promise<R
   } catch (error) {
     if (error instanceof Unpaid) real = 0;
     console.error(JSON.stringify({ event: 'ai-failed', model: env.AI_MODEL, error: String(error).slice(0, 300) }));
-    const what = /Azure answered \d+/.exec(String(error))?.[0] ?? (String(error).includes('imeout') ? 'too slow' : 'not usable');
-    return { live: false, why: 'error', note: `ai;dur=${Date.now() - from};desc="${what}${note && `, ${note}`}"` };
+    return { live: false, why: 'error', note: `ai;dur=${Date.now() - from};desc="${reason(error)}${note && `, ${note}`}"` };
   } finally {
     await settle(env, day, worst, real);
   }
