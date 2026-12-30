@@ -11,7 +11,7 @@ import { bestMatch, tokens } from '../game/text';
 import type { Skin } from '../game/types';
 import { ask, isOn, type Job } from './ai';
 import type { Env } from './env';
-import { build, changePage, listen, makeMission, mendAd, talk, understandCheck, writeAd } from './jobs';
+import { build, changePage, listen, makeMission, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
 import { allow } from './money';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -66,7 +66,8 @@ app.post('/api/talk', async (c) => {
   // The AI can only point at a fact the client really knows. It can't invent a clue.
   // For a known fact the client says it in the words we recorded with a real voice.
   // Sometimes the AI tells one in its own words and forgets to say so. Three words of it in common give it away.
-  const known = mission.questions.find((question) => question.id === result.value.fact) ?? bestMatch(result.value.say, mission.questions, ({ say }) => say, 3);
+  const open = untold(mission, body.before);
+  const known = open.find((question) => question.id === result.value.fact) ?? bestMatch(result.value.say, open, ({ say }) => say, 3);
   return c.json({ live: true, say: known?.say ?? (result.value.say || 'Hm. I really do not know, sorry.'), clue: known?.clue });
 });
 
