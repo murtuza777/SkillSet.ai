@@ -1,6 +1,9 @@
-import { practiceQuill } from '../game/crew';
+import { FIRST } from '../game/cases/first';
+import { practiceQuill, type Build } from '../game/crew';
 import { buildMission, FAMILIES } from '../game/mission';
+import { skinRules, toSkin } from '../game/skin-rules';
 import { SKINS } from '../game/skins';
+import type { Mission } from '../game/types';
 
 /**
  * Stands in for a real AI while building and testing: same door, no cost, no network.
@@ -19,6 +22,33 @@ const story = (wish: string) => {
   };
 };
 
+/** A real AI understands any problem. This one only knows its own story and the ones we wrote: add every new file of `game/cases` here. */
+const CASES = [FIRST];
+const known = [...SKINS, ...CASES, toSkin('own', skinRules.parse(story('')))].flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)));
+
+const quill = (user: string) => {
+  const line = (name: string) => new RegExp(`^${name}: (.*)$`, 'm').exec(user)?.[1] ?? '';
+  const given = new Map(user.split(/^--- /m).slice(1).map((part) => { const at = part.indexOf('\n'); return [part.slice(0, at), part.slice(at + 1).trim()] as const; }));
+  const holds = (files: Record<string, string>) => Object.entries(files).every(([name, code]) => !given.has(name) || given.get(name) === code.trim());
+  const own = ({ files }: Mission) => Object.fromEntries(files.map(({ name, code }) => [name, code]));
+  const clues = (mission: Mission) => mission.clues.filter(({ text }) => line('Clues from the boss').includes(text));
+  // The text in the envelope is the client's own, or one of the wrong fixes from the round before.
+  const versions = known.filter(({ skin }) => user.includes(`${skin.place}. ${skin.worry}`)).flatMap((mission) => [undefined, ...mission.fixes.keys()].map((fix) => ({ mission, fix })))
+    .filter(({ mission, fix }) => holds({ ...own(mission), ...(fix === undefined ? {} : mission.fixes[fix].files) }) && (line('Clues from the boss') === 'none' || clues(mission).map(({ text }) => text).join(' ') === line('Clues from the boss')));
+  const sent = user.includes('You tried before.');
+  const found = versions.find(({ fix }) => sent === (fix !== undefined)) ?? versions[0];
+  // No answer at all: then the practice crew does it, and that one knows every job.
+  if (!found) return {};
+  const { mission, fix } = found;
+  const before: Build[] = fix === undefined ? [] : [{ files: mission.fixes[fix].files, say: '', plain: '', fix, by: 'ai' }];
+  const failed = [...user.matchAll(/^- (.+)$/gm)].map(([, why]) => ({ id: 'seen', why }));
+  const { say, plain, files, idle, needs } = practiceQuill(mission, { text: line('What the boss wants').replace('Stop this problem.', ''), clues: clues(mission).map(({ id }) => id), files: [...given.keys()], failed }, before);
+  if (idle) return { say: needs ? `I need the file that does this: ${mission.files.find(({ name }) => name === needs)!.about}.` : 'It is fixed now, trust me.', plain: '', files: [] };
+  // It puts back what it did last time, as the prompt asks.
+  const back = Object.fromEntries(Object.keys(before[0]?.files ?? {}).filter((name) => given.has(name)).map((name) => [name, own(mission)[name]]));
+  return { say: `${say} (AI)`, plain, files: Object.entries({ ...back, ...files }).map(([name, code]) => ({ name, code })) };
+};
+
 const answer = (system: string, user: string): unknown => {
   if (system.startsWith('You play') && system.includes('"fact"')) {
     const said = user.split('Caller:').pop()!.toLowerCase();
@@ -26,14 +56,7 @@ const answer = (system: string, user: string): unknown => {
     const hit = lines.find(({ id }) => said.includes(id)) ?? null;
     return hit ? { say: hit.say, fact: hit.id } : { say: 'I do not know, sorry. I only see that it goes wrong.', fact: 'none' };
   }
-  if (/^You are Quill, the (programmer|one who writes the reports)/.test(system)) {
-    const mission = SKINS.flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)))
-      .find((one) => one.files.every(({ code, name }) => !user.includes(`--- ${name}`) || user.includes(code)) && user.includes(one.skin.place));
-    if (!mission) return { say: 'I made the button safer.', plain: 'Small change.', files: [] };
-    const files = [...user.matchAll(/^--- (.+)$/gm)].map(([, name]) => name);
-    const result = practiceQuill(mission, { text: /What the boss wants: (.*)/.exec(user)?.[1] ?? '', clues: mission.clues.filter(({ text }) => user.includes(text)).map(({ id }) => id), files });
-    return { say: `${result.say} (AI)`, plain: result.plain, files: Object.entries(result.files).map(([name, code]) => ({ name, code })) };
-  }
+  if (user.includes('Clues from the boss: ')) return quill(user);
   if (system.startsWith('Somebody describes a test')) return { check: /^([a-z-]+): /m.exec(system.split('\n').slice(2).join('\n'))?.[1] ?? 'none' };
   if (system.startsWith('You play')) return user.length > 40 ? { reply: 'Now I understand. Thank you, really.', clear: true } : { reply: 'Sorry, what was it exactly?', clear: false };
   if (system.startsWith('You write the story')) return story(user);
