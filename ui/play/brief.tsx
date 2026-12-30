@@ -97,13 +97,13 @@ const Table = ({ mission, play, move, live, send }: SceneProps & { send: (brief:
       <div className="papers">
         <div className="my-notes" role="group" aria-label="What you found out">
           {mission.clues.filter(({ id }) => play.clues.includes(id)).map(({ id, text: clue }) => (
-            <Grab key={id} kind="note" label={clue} given={clues.includes(id)} onGive={giveClue(id)}>{clue}</Grab>
+            <Grab key={id} kind="note" label={clue} given={clues.includes(id)} onGive={giveClue(id)}><i className="kind">{id === guess || id === 'other' ? 'Somebody thinks' : 'You found out'}</i>{clue}</Grab>
           ))}
         </div>
         <div className="files" role="group" aria-label={`The files of ${place}`}>
           {mission.files.map((file) => (
             <div key={file.name} className="one">
-              <Grab kind="file" label={`${file.name}: ${file.about}`} given={files.includes(file.name)} stuck={file.name === first} onGive={giveFile(file.name)}><b>{file.name}</b><span>{file.about}</span><code aria-hidden="true">{file.code}</code></Grab>
+              <Grab kind="file" label={`${file.name}: ${file.about}`} given={files.includes(file.name)} stuck={file.name === first} onGive={giveFile(file.name)}><b>{file.name}</b><span className="about">{file.about}</span><code aria-hidden="true">{file.code}</code></Grab>
               {play.level !== 'none' && <button type="button" className="word read" aria-label={`Read ${file.name}`} onClick={() => { sound('paper'); setPeek(file); }}>Read</button>}
             </div>
           ))}

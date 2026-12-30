@@ -158,7 +158,8 @@ export const next = (mission: Mission, play: Play, move: Move): Play => {
       const checks = [...play.checks, ...mission.checks.filter(({ id }) => found[id] && !list.includes(id)).map((check) => ({ ...check, byHand: true }))];
       if (play.scene === 'plan') return checks.length > play.checks.length ? { ...play, checks } : play;
       const round = play.rounds.length - 1;
-      if (play.scene !== 'desk' || play.broke.some((old) => old.round === round && old.how === move.how)) return play;
+      // Ledger needs a moment to look it up. Whoever is that fast may already stand in front of Quill.
+      if ((play.scene !== 'desk' && play.scene !== 'direct') || play.broke.some((old) => old.round === round && old.how === move.how)) return play;
       return {
         ...play, checks,
         broke: [...play.broke, { round, what: move.what, how: move.how, checks: Object.keys(found) }],
