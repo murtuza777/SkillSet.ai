@@ -232,7 +232,7 @@ const Light = ({ mission, play, move }: SceneProps) => {
       </div>
       <p className="shout question">Same place?</p>
       <div className="verdict">
-        <Slab tone="back" onClick={() => move({ type: 'go', scene: 'desk' })}>Back to the machine</Slab>
+        <Slab tone="back" onClick={() => move({ type: 'go', scene: 'desk' })}>Check again</Slab>
         <Slab tone="sun" disabled={shipping} onClick={() => void ship()}>Ship it</Slab>
       </div>
     </div>
