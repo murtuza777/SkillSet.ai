@@ -8,7 +8,9 @@ import { setStage, stage, useStage, type StageState } from '@/world/stage';
 const photoOf = ({ place, shot, stop, look, power, machine }: StageState) => {
   if (place === 'town') {
     if (shot === 'title' || shot === 'drive') return shot === 'title' ? 'town' : 'street';
-    const usual = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar' }[stop];
+    const usual = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt' }[stop];
+    // The page writes the words onto the board in these two pictures.
+    if (shot === 'marquee' || (shot === 'later' && stop === 'walt')) return innerWidth < innerHeight ? 'client-walt' : 'marquee';
     return look && look !== usual ? 'street' : `client-${usual}`;
   }
   if (!power) return 'dark';
@@ -71,7 +73,7 @@ export const WorldView = () => {
   }, [live]);
   return (
     <div className={`world ${live ? 'ready' : ''} ${works ? '' : 'flat'}`} aria-hidden="true">
-      {!live && <i className={`photo ${shaken ? 'shaken' : ''}`} key={photo} style={{ backgroundImage: `url(/world/${photo}.webp)`, backgroundPosition: `${photo.startsWith('client') ? 16 : { quill: 84, ledger: 64 }[photo] ?? 50}% 50%` }} />}
+      {!live && <i className={`photo ${shaken ? 'shaken' : ''}`} key={photo} style={{ backgroundImage: `url(/world/${photo}.webp)`, backgroundPosition: `${photo.startsWith('client') ? 16 : { quill: 84, ledger: 64, marquee: 14 }[photo] ?? 50}% 50%` }} />}
       <canvas ref={canvas} />
     </div>
   );

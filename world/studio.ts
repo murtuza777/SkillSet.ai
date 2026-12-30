@@ -143,7 +143,7 @@ export class Studio implements Place {
   }
 
   frame(state: StageState): { frame: Frame } {
-    if (state.shot === 'quill') return { frame: state.stop !== 'post' && state.machine?.runs !== 'after' ? QUILL_BRIEF : QUILL_DIRECT };
+    if (state.shot === 'quill') return { frame: state.stop !== 'post' && state.stop !== 'walt' && state.machine?.runs !== 'after' ? QUILL_BRIEF : QUILL_DIRECT };
     return { frame: SHOTS[state.shot as Shot] ?? SHOTS.room };
   }
 
@@ -318,7 +318,7 @@ export class Studio implements Place {
     this.shine(dt, time, state, base);
     this.torchOn(dt, time, state, camera, pose?.far ?? 12);
 
-    this.life.update(dt, time, this.level, Boolean(state.machine?.broken), { count: state.moods.ledger === 'busy', print: state.shot === 'press' || state.moods.quill === 'busy' && state.stop === 'post' }, still, state.shot === 'shelf');
+    this.life.update(dt, time, this.level, Boolean(state.machine?.broken), { count: state.moods.ledger === 'busy', print: state.shot === 'press' || state.moods.quill === 'busy' && (state.stop === 'post' || state.stop === 'walt') }, still, state.shot === 'shelf');
     this.sky.tick(time);
     this.unfold(dt, FOLDED.has(state.shot), still);
     this.blobs.begin();

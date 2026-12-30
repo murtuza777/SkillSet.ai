@@ -12,11 +12,11 @@ export type CrewName = 'scout' | 'quill' | 'ledger';
 /** A person who can stand in the street. */
 export type Person = Look | 'you' | 'guest1' | 'guest2' | 'guest3' | 'guest4';
 /** The places in town you can drive to. */
-export type StopId = 'rosa' | 'theo' | 'mina' | 'post' | 'workshop';
+export type StopId = 'rosa' | 'theo' | 'mina' | 'post' | 'workshop' | 'walt';
 
 export type Shot =
   /** Town */
-  | 'title' | 'drive' | 'client' | 'client-close' | 'later'
+  | 'title' | 'drive' | 'client' | 'client-close' | 'later' | 'marquee'
   /** Studio */
   | 'room' | 'scout' | 'quill' | 'ledger' | 'table' | 'machine' | 'machine-wide' | 'dark' | 'shelf' | 'jar' | 'press';
 
@@ -71,6 +71,10 @@ export interface StageState {
   talking: Person | CrewName | null;
   /** The mood of the client's street a month later. */
   street: 'calm' | 'party' | 'angry';
+  /** The words on the letter board of the cinema. */
+  board: string;
+  /** Friday evening at the cinema: who comes, and what they brought. */
+  friday: { guests: number; blankets: boolean } | null;
   /** Stops with something still to do, for the rings around them. */
   open: StopId[];
   /** Where the van should drive by itself. */
@@ -86,10 +90,14 @@ export interface StageState {
   free: { left: number; top: number; right: number; bottom: number };
 }
 
+/** What hangs at the cinema until you write something better. */
+export const BOARD = 'No free popcorn. Sorry.';
+
 export const FIRST: StageState = {
   place: 'town', shot: 'title', stop: 'rosa', look: null,
   moods: { scout: 'sure', quill: 'sure', ledger: 'sure' }, scoutAway: false, power: true,
   machine: null, bug: null, jars: [], talking: null, street: 'calm', open: [], drive: null, near: null,
+  board: BOARD, friday: null,
   still: false, ready: false, works: true, free: { left: 0, top: 0, right: 1, bottom: 1 },
 };
 

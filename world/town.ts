@@ -5,6 +5,7 @@ import { engine as motor, sound, type Sound } from '@/ui/sound';
 import { Blobs } from './blobs';
 import { BugShow } from './bug-show';
 import { bitsPaint } from './bits-paint';
+import { Cinema } from './cinema';
 import type { Frame } from './director';
 import { alongRoad, drive, newVan, Pilot, wrap, type Bump, type Van, type Want } from './drive';
 import { live } from './live';
@@ -16,12 +17,12 @@ import { spot } from './pins';
 import { build, turned } from './shapes';
 import { makeSea, makeSky, NIGHT } from './sky';
 import { hear, setStage, steering, type Person, type StageState, type StopId } from './stage';
-import { dice, isRoad, isWater, letter, middle, STOPS, STUDIO, tileAt, way, type Spot, type Tile } from './town-map';
-import { buildScenery, ROOF, shoreLine } from './town-scenery';
+import { dice, isRoad, isWater, middle, STOPS, STUDIO, tileAt, way, type Spot, type Tile } from './town-map';
+import { buildScenery, houseOn, ROOF, shoreLine } from './town-scenery';
 import { makeBoat, makeCone, makeLighthouse, makeVan } from './van-model';
 
 export const TOWN_SIZE = 0.25;
-const USUAL: Record<StopId, Person> = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar' };
+const USUAL: Record<StopId, Person> = { rosa: 'rosa', theo: 'theo', mina: 'mina', post: 'ines', workshop: 'omar', walt: 'walt' };
 const CAR_TOYS = ['car_taxi', 'car_sedan', 'car_hatchback', 'car_stationwagon', 'car_police'] as const;
 const STEP = 1 / 60;
 const VIEW = { yaw: 0.24, pitch: 0.86 };
@@ -71,6 +72,7 @@ export class Town implements Place {
   /** 1 when the van stands at a door: the camera comes down to look at the place. */
   private parked = 0;
   private bugs: BugShow;
+  private cinema: Cinema;
   /** A small barrel for the jar, a month later. */
   private barrel: Mesh;
   private jarAt = new Vector3();
@@ -135,6 +137,8 @@ export class Town implements Place {
 
     this.buildCars();
     this.buildPeople();
+    this.cinema = new Cinema(kit, (id) => this.figure(id));
+    scene.add(this.cinema.group);
 
     const lighthouse = new Mesh(makeLighthouse(), bitsPaint(glow));
     lighthouse.position.set(11.5, -0.5, shoreLine() + 5.5);
@@ -163,8 +167,7 @@ export class Town implements Place {
     for (const id of Object.keys(STOPS) as StopId[]) {
       const { tile, person } = STOPS[id];
       const [x, z] = middle(tile);
-      const what = letter(...tile);
-      const roof = id === 'workshop' ? 1.4 : ROOF[{ R: 'building_E', T: 'building_G', M: 'building_A', P: 'building_H' }[what]!];
+      const roof = id === 'workshop' ? 1.4 : ROOF[houseOn(...tile)];
       spot(`stop-${id}`, () => this.driver.set(id === 'workshop' ? person[0] : x, roof + (id === 'workshop' ? 0.1 : 0.62), z + 0.4));
     }
   }
@@ -229,7 +232,7 @@ export class Town implements Place {
       figure.group.rotation.y = Math.atan2(out[0], out[1]);
       this.clients.set(id, figure);
     }
-    const strollers: Person[] = ['guest1', 'kofi', 'guest2', 'june', 'guest3', 'walt', 'guest4'];
+    const strollers: Person[] = ['guest1', 'kofi', 'guest2', 'guest4', 'guest3', 'guest1', 'guest4'];
     const walks: Tile[][] = [[[2, 4], [4, 4], [4, 2], [2, 2]], [[6, 8], [8, 8], [8, 6], [6, 6]], [[10, 8], [12, 8], [12, 6], [10, 6]], [[6, 4], [8, 4], [8, 2], [6, 2]], [[0, 10], [14, 10]], [[13, 10], [2, 10]], [[10, 4], [12, 4], [12, 2], [10, 2]]];
     strollers.slice(0, quality.walkers).forEach((id, n) => {
       const corners = walks[n];
@@ -270,6 +273,7 @@ export class Town implements Place {
   }
 
   change(state: StageState, before: StageState) {
+    this.cinema.change(state, before);
     if (state.drive && state.drive !== before.drive) {
       const { road, out } = STOPS[state.drive.to];
       const [x, z] = middle(road);
@@ -292,7 +296,7 @@ export class Town implements Place {
     if (state.place !== 'town') motor(null);
     if (state.stop !== before.stop || state.shot !== before.shot) {
       const { person, out } = STOPS[state.stop];
-      this.barrel.visible = state.shot === 'later';
+      this.barrel.visible = state.shot === 'later' && state.stop !== 'walt';
       this.barrel.position.set(person[0] + (out[1] ? -0.36 : out[0] * 0.12), 0.1, person[1] + (out[1] ? 0.12 : -0.36));
       this.jarAt.copy(this.barrel.position).setY(0.34);
       // Our van moves up a little, or you would talk to its side.
@@ -304,7 +308,8 @@ export class Town implements Place {
       }
     }
     if (state.street !== before.street || state.shot !== before.shot) {
-      const party = state.shot === 'later' && state.street !== 'calm';
+      // The cinema has its own guests.
+      const party = state.shot === 'later' && state.street !== 'calm' && state.stop !== 'walt';
       this.gather(party);
       if (party) {
         const { person, out } = STOPS[state.stop];
@@ -366,6 +371,7 @@ export class Town implements Place {
     this.moveCones(dt);
     this.stops(dt, time, state);
     this.light(dt, time, state);
+    this.cinema.update(dt, time, state);
     this.dust.update(dt);
     this.bugs.update(dt, time, state);
     motor(state.shot === 'drive' && !this.van.wet ? Math.min(1, Math.hypot(this.van.vx, this.van.vz) / 5.5) : null);
@@ -383,7 +389,7 @@ export class Town implements Place {
     if (!this.van.wet) this.blobs.put(this.van.x, 0.105, this.van.z, 0.72, 1.24, this.van.turn);
     for (const { x, z, turn } of this.cars) this.blobs.put(x, 0.105, z, 0.66, 1.2, turn);
     for (const { x, z, y, figure } of this.walkers) if (figure.group.visible) this.blobs.put(x, 0.105, z, 0.34 - (y - 0.1) * 0.2);
-    for (const { group } of [...this.clients.values(), ...this.crowd]) if (group.visible) this.blobs.put(group.position.x, 0.105, group.position.z, 0.36);
+    for (const { group } of [...this.clients.values(), ...this.crowd, ...this.cinema.people]) if (group.visible) this.blobs.put(group.position.x, 0.105, group.position.z, 0.36);
     for (const { x, z, y, down } of this.cones) this.blobs.put(x, 0.105, z, down ? 0.2 : 0.24 - Math.min(0.1, y * 0.1));
     this.blobs.end();
 
@@ -704,7 +710,10 @@ export class Town implements Place {
         return { frame: { at: new Vector3(person[0], 0.47, person[1]), yaw: face - 0.5, pitch: 0.05, lens: 28, high: 1.36, across: 1.02, wide: [0.33, 0.52], tall: [0.5, 0.3] } };
       case 'client-close':
         return { frame: { at: new Vector3(person[0], 0.52, person[1]), yaw: face - 0.28, pitch: 0.02, lens: 25, high: 0.92, across: 0.74, wide: [0.3, 0.47], tall: [0.5, 0.29] } };
+      case 'marquee':
+        return { frame: { at: new Vector3(person[0] - 0.34, 1.0, person[1]), yaw: face - 0.12, pitch: 0.03, lens: 32, high: 1.5, across: 1.9, wide: [0.3, 0.44], tall: [0.5, 0.3], whole: [1.96, 1.2] } };
       case 'later':
+        if (state.stop === 'walt') return { frame: { at: new Vector3(person[0] - 0.2, 0.78, person[1]), yaw: face - 0.12, pitch: 0.06, lens: 28, high: 2.5, across: 2.2, wide: [0.4, 0.5], tall: [0.5, 0.32], most: ACROSS } };
         // First the whole street, then the jar.
         if (state.bug && (state.bug.state === 'caught' || state.bug.state === 'loose')) return { moves: true, frame: { at: new Vector3((person[0] + this.jarAt.x) / 2, 0.44, (person[1] + this.jarAt.z) / 2), yaw: face - 0.1, pitch: 0.12, lens: 26, high: 1.16, across: 1.02, wide: [0.4, 0.5], tall: [0.5, 0.33] } };
         return { frame: { at: new Vector3(person[0] - 0.1 * out[1], 0.55, person[1]), yaw: face - 0.12, pitch: 0.16, lens: 28, high: 2.1, across: 2.1, wide: [0.42, 0.54], tall: [0.5, 0.34], most: ACROSS }, moves: true };
@@ -718,7 +727,7 @@ export class Town implements Place {
 /** Lamps and houses on the other side of the street begin right behind this. */
 const ACROSS = 2.3;
 /** The camera stands in front of somebody. */
-const close = ({ shot }: StageState) => shot === 'client' || shot === 'client-close' || shot === 'later';
+const close = ({ shot }: StageState) => shot === 'client' || shot === 'client-close' || shot === 'later' || shot === 'marquee';
 const CARMAT = new Matrix4();
 const WHEELMAT = new Matrix4();
 const loose = (home: Spot): Loose => ({ x: home[0], y: 0, z: home[1], vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, sx: 0, sz: 0, turn: dice(home[0], home[1]) * 6, home, down: false, time: 0, mine: false });

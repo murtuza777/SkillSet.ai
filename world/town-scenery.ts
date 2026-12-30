@@ -12,7 +12,7 @@ const QUARTER = Math.PI / 2;
 /** Tables and food are a little too big on purpose, so you can see what people eat. */
 const TABLE = 0.21;
 /** Which house stands on a tile, and how high its roof is. */
-const NAMED: Record<string, string> = { R: 'building_E', T: 'building_G', M: 'building_A', P: 'building_H', S: 'building_D' };
+const NAMED: Record<string, string> = { R: 'building_E', T: 'building_G', M: 'building_A', P: 'building_H', S: 'building_D', W: 'building_C' };
 export const ROOF: Record<string, number> = { building_A: 1.65, building_B: 1.65, building_C: 2.35, building_D: 2.35, building_E: 2.35, building_F: 2.35, building_G: 2.35, building_H: 3.05 };
 export const houseOn = (i: number, j: number) => {
   const what = letter(i, j);
@@ -23,7 +23,7 @@ export const houseOn = (i: number, j: number) => {
 /** A house looks at the street, and at the camera when it can. */
 const facing = (i: number, j: number) => (isRoad(i, j + 1) ? 0 : isRoad(i + 1, j) ? 1 : isRoad(i - 1, j) ? 3 : isRoad(i, j - 1) ? 2 : 0);
 
-const SIGNS: Record<Exclude<StopId, 'workshop'>, { text: string; ink: string; back: string }> = {
+const SIGNS: Record<Exclude<StopId, 'workshop' | 'walt'>, { text: string; ink: string; back: string }> = {
   rosa: { text: "Rosa's Diner", ink: '#fff6de', back: '#d63a26' },
   theo: { text: 'Low Tide', ink: '#bfe9ff', back: '#1b4f73' },
   mina: { text: 'Paws & Claws', ink: '#e6fff5', back: '#1f7a66' },
@@ -116,7 +116,7 @@ export const buildScenery = (assets: Assets, glow: Glow) => {
   const [px, pz] = middle(STOPS.workshop.tile);
   glow.lamps.value = lampPicture([
     ...lamps.map(({ at, turn }) => ({ at: [at[0] + Math.cos(turn) * 0.4, at[1] - Math.sin(turn) * 0.4] as Spot, size: 2.7, color: '#ffa347' })),
-    ...shops, { at: [px, pz], size: 1.9, color: '#ff6a4a', strength: 0.9 },
+    ...shops, { at: STOPS.walt.person, size: 2.4, color: '#ffc36a', strength: 0.9 }, { at: [px, pz], size: 1.9, color: '#ff6a4a', strength: 0.9 },
     { at: [middle(STUDIO)[0], middle(STUDIO)[1] + 1.1], size: 2.6, color: '#ffd45e' },
   ], corner, wide);
   glow.area.value.set(corner[0], corner[1], 1 / wide);
