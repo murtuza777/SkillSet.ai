@@ -32,6 +32,7 @@ const unread: string[] = [];
 const files = ['game', 'ui'].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((name) => /\.tsx?$/.test(name)).map((name) => join(dir, name))).filter((name) => !name.startsWith('ui/sound/'));
 /** Changing text that part 2 or 3 takes care of. */
 const KNOWN = new Set(`
+  game/families/bad-count.ts \`By hand it is \${day}.\`
   game/play.ts text|question.say|move.client
   ui/play/ending.tsx text|line|\`\${bug}! So that is what it looks like.\`
   ui/play/meet.tsx line|part|line.text|mission.sana.meet
@@ -144,11 +145,10 @@ const job = (mission: Mission) => {
 
 /** What the client's app can show when it is broken. Scout reads it out. */
 const broken = ({ family, skin }: Mission): string[] => {
-  const kind: string = family;
   if (family === 'twice') return [1, 2, 3, 4].flatMap((want) => [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((got) => got !== want && got <= want * 2 + 1 && got >= want - 1).map((got) => `You wanted ${want} and ${got > want ? 'paid for' : 'got'} ${got}.`));
   if (family === 'last-one') return [...[2, 3, 4].map((n) => `${n} people have ${skin.spots[0]}.`), `${skin.spots[0]} is blocked by someone who never paid.`];
-  if (kind === 'bad-count') return ['Monday', 'Wednesday'].flatMap((right) => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'nothing'].filter((day) => day !== right).map((day) => `The report says ${day}. By hand it is ${right}.`));
-  if (kind !== 'wrong-day') return [];
+  // Other kinds of work tell their own lines with `spoken()`.
+  if (family !== 'wrong-day') return [];
   const days = ['Wednesday', 'Thursday', 'Friday', 'Saturday'];
   return ['Thursday', 'Friday'].flatMap((want) => days.filter((day) => day !== want).map((day) => `You want ${want}. The reminder says ${day}.`));
 };
