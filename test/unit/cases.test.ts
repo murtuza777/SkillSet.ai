@@ -7,7 +7,7 @@ import { draftRules, readForm, rightOf, storyRules, toCase, withLazy, type Order
 import { arrange, proveCase } from '@/game/prove-case';
 import { buildMission } from '@/game/mission';
 import type { Skin } from '@/game/types';
-import { draftOf, heard, readStory, storyOf } from '@/server/case-job';
+import { badRule, draftOf, heard, readStory, storyOf } from '@/server/case-job';
 
 import { runInNode } from '../node-box';
 
@@ -82,10 +82,19 @@ describe('a whole problem as data', () => {
     expect(slips.value).not.toBeNull();
     expect(slips.problems).toEqual([expect.stringContaining('Everybody writes about'), expect.stringContaining('choices[1]'), expect.stringContaining('situation 1')]);
     expect(readStory({ ...storyOf(FIRST), company: 'Kew Gardens' }, facts, ORDER).problems.join()).toContain('sounds like a real one, because of "Kew"');
+    for (const label of ['Fix it quietly tonight', 'Let the boss find out from North', 'Tell only the ones who ask', 'Ask the board to say it was a draft', 'Buy toys and explain later']) expect(readStory({ ...storyOf(FIRST), decision: { situation: 'x', choices: [1, 2, 3].map((n) => ({ label: n === 2 ? label : `Pay ${n}`, later: 'y' })) } }, facts, ORDER).problems.join()).toContain('choices[1]');
+    expect(readStory({ ...storyOf(FIRST), clue: 'Quill put every customer on the list.' }, facts, ORDER).problems.join()).toContain('"clue" talks about Quill');
     // The reader may only talk about what has to be true.
     const all = [{ field: 'guess', why: 'is wrong', serious: true }, { field: 'worry', why: 'says 3, and the facts say 3, so this is consistent, fine', serious: true }, { field: 'tries[2].ifFails', why: 'names a wrong number', serious: true }, { field: 'tell.blame', why: 'is unkind', serious: true }];
     expect(heard(all).map(({ field }) => field)).toEqual(['tries[2].ifFails']);
     expect(heard([{ field: 'title', why: 'tells about reviews, the machine is about a limit', serious: true }])).toHaveLength(1);
+    expect(badRule(heard([{ field: 'rule', why: 'pays people who bought nothing', serious: true }]))).toBe(true);
+    expect(badRule(heard([{ field: 'rule', why: 'is very simple', serious: false }, { field: 'worry', why: 'wrong number', serious: true }]))).toBe(false);
+  });
+  it('wants real names, and no school book', () => {
+    const draft = draftOf(FIRST), bare = draft.tries.map(({ label }, i) => ({ label, input: { price: ['A', 'B', 'C'][i % 3], codes: 1 } }));
+    expect(readForm(draftRules, { ...draft, tries: bare }).problems.join()).toContain('real names');
+    expect(readForm(draftRules, draft).problems).toEqual([]);
   });
 
   it('reads the form of a machine, and says what is wrong with it', () => {

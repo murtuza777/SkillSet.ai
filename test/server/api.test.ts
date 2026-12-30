@@ -192,6 +192,15 @@ describe('problems that the AI invents', () => {
     expect((await call('/api/cases', shop, { AI_FETCH: few })).data).toEqual({ live: false, why: 'error' });
   });
 
+  it('has somebody strict read it: words are mended, a bad rule is thrown away', async () => {
+    const reader = (problems: object[]) => but('You read jobs', () => ({ problems }));
+    const first = (await call('/api/cases', shop)).data;
+    expect((await call(`/api/cases/${first.id}/story`, found(first.draft), { AI_FETCH: reader([{ field: 'hook', why: 'tells another story', serious: true }]) })).data).toMatchObject({ live: true, skin: { hook: 'Now it reads well' } });
+    const second = (await call('/api/cases', shop)).data;
+    expect((await call(`/api/cases/${second.id}/story`, found(second.draft), { AI_FETCH: reader([{ field: 'rule', why: 'writes to people who said no', serious: true }]) })).data).toEqual({ live: false, why: 'error' });
+    expect((await call(`/api/missions/${second.id}`)).status).toBe(404);
+  });
+
   it('writes about the place a player names', async () => {
     const { id, draft } = (await call('/api/missions', { ...shop, wish: 'a badminton hall' })).data;
     expect((await call(`/api/cases/${id}/story`, found(draft))).data.skin.place).toBe('a badminton hall');
