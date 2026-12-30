@@ -12,5 +12,6 @@
     "resolveJsonModule": true,
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types", "node"]
   },
-  "include": [".", "../dev/*.ts", "../test/server"]
+  "include": [".", "../dev/*.ts", "../test/server"],
+  "exclude": ["../dev/make-voices.ts", "../dev/spoken-modules.d.ts"]
 }
