@@ -8,9 +8,10 @@ import type { CheckResults, Mission, Screen, TraceBatch } from './types';
  */
 const FRAME = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:"><script>
 let worker, timer, seen = 0, second = 0;
-const stop = () => { clearTimeout(timer); if (worker) worker.terminate(); worker = null; };
+const stop = () => { clearInterval(timer); if (worker) worker.terminate(); worker = null; };
 const up = (message) => parent.postMessage(message, '*');
-const beat = (ms) => { clearTimeout(timer); timer = setTimeout(() => { stop(); up({ kind: 'crash', why: 'It never finished, so I stopped it' }); }, ms); };
+// Counts quarters of a second in which this page was awake. A phone that is busy with a picture must not look like code that hangs.
+const beat = (quarters) => { clearInterval(timer); timer = setInterval(() => { if (--quarters > 0) return; stop(); up({ kind: 'crash', why: 'It never finished, so I stopped it' }); }, 250); };
 onmessage = ({ data }) => {
   if (data.kind === 'stop') return stop();
   if (data.kind === 'act') { if (worker) worker.postMessage(data.act); return; }
@@ -21,9 +22,9 @@ onmessage = ({ data }) => {
     if (s !== second) { second = s; seen = 0; }
     if (++seen > 120) { stop(); return up({ kind: 'crash', why: 'It sent far too many messages, so I stopped it' }); }
     if (!event.data || event.data.key !== data.key) return;
-    if (data.mode === 'checks') clearTimeout(timer); else beat(3000); up(event.data); if (data.mode === 'checks') stop(); };
+    if (data.mode === 'checks') clearInterval(timer); else beat(14); up(event.data); if (data.mode === 'checks') stop(); };
   worker.onerror = (event) => { event.preventDefault(); stop(); up({ kind: 'crash', why: event.message || 'The code does not start' }); };
-  beat(3000);
+  beat(32);
 };
 up({ kind: 'ready' });
 <\/script>`;

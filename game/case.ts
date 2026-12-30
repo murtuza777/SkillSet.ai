@@ -46,7 +46,7 @@ const cause = (s: Skin): Omit<Cause, 'id'> => {
     ],
     questions: mixed(c.questions.map(({ label, say, words }, i) => ({ id: `q${i}`, label, say, words, clue: i === 0 ? 'story' : undefined })), s.id),
     scout: mixed(c.scout.map(({ label, report, rows }, i) => ({ id: ['log', 'compare', 'mail'][i] ?? `s${i}`, label, report, rows, clue: ['log', 'story'][i] })), s.title),
-    steps: c.chain,
+    steps: c.chain.map((step) => step.replace(/\.$/, '')),
     breaksAt: c.breaksAt,
     gap: { file: c.right.file, ...c.gap },
     tell: [

@@ -163,6 +163,10 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
   }, []);
   const app = useApp(mission, files, 'after', broke);
 
+  // Nothing may stand in the way of the first minute: an app that stops starts again by itself.
+  const { crash, again } = app;
+  useEffect(() => { if (crash) { const timer = setTimeout(again, 400); return () => clearTimeout(timer); } }, [crash, again]);
+
   const asks = beat === 'career' || beat === 'level';
   const shot: Shot = beat === 'how' || beat === 'ring' || (asks && !got) ? 'room' : beat === 'caught' || asks ? 'jar' : 'machine';
   useShot({ place: 'studio', shot, stop: 'rosa', power: true });

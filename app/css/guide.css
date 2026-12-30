@@ -19,7 +19,7 @@
 @keyframes g-blades { from { transform: scaleX(1); } to { transform: scaleX(.25); } } @keyframes g-blink { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(.1); } }
 
 /* Where am I? "Step 2 of 7", and a tram line. The van on it is you. */
-.stops { flex: 1 1 260px; min-width: 200px; max-width: 540px; margin: 0 auto 0 20px; } .stops p { font: 700 clamp(17px, 11px + .75vw, 24px)/1.2 var(--talk); white-space: nowrap; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; animation: st-row .3s .5s var(--out) both; } .stops p b { font: 400 .92em/1.2 var(--poster); color: var(--sun); margin-right: .3em; word-spacing: .18em; }
+.stops { flex: 1 1 260px; min-width: 200px; max-width: 540px; margin: 0 auto 0 20px; } .stops p { font: 700 clamp(17px, 11px + .75vw, 24px)/1.2 var(--talk); white-space: nowrap; overflow: clip visible; text-overflow: ellipsis; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; animation: st-row .3s .5s var(--out) both; } .stops p b { font: 400 .92em/1.2 var(--poster); color: var(--sun); margin-right: .3em; word-spacing: .18em; }
 .stops div { position: relative; height: 40px; margin: 4px 14px 0; } .stops i { position: absolute; font-style: normal; }
 .stops .rail { left: 0; right: 0; top: 24px; height: 6px; background: #35525e; box-shadow: 0 0 0 3px var(--ink); } .stops .rail.done { right: auto; width: calc(var(--at) * 100%); background: var(--sun); box-shadow: none; transition: width .8s .3s var(--out); }
 .stops .stop { left: calc(var(--p) * 100%); top: 27px; width: 24px; height: 24px; margin: -12px; border-radius: 50%; display: grid; place-items: center; background: #35525e; color: var(--paper); border: 3px solid var(--ink); font: 700 13px/1 var(--talk); } .stops .stop.done { background: var(--sun); } .stops .stop.done::after { content: ''; width: 11px; height: 9px; background: var(--ink); clip-path: polygon(0 52%, 20% 36%, 38% 58%, 84% 4%, 100% 20%, 41% 98%); }
@@ -30,6 +30,7 @@
 
 /* What do I do? A job slip with this very screen on it. */
 .help-word, .guide-word { white-space: nowrap; } .guide-word[data-on=true] { color: var(--sun); } .help-word .short { display: none; }
+@media (max-width: 1500px) { .help-word .short { display: inline; } .help-word .long, .guide-word .state { display: none; } .guide-word[data-on=false] .strike::after { content: ''; position: absolute; inset: 42% -4px auto; height: 4px; background: var(--tomato); rotate: -6deg; } }
 .help { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 14px; } .help .away { position: absolute; inset: 0; cursor: default; } .help .away:focus-visible { outline: 0; box-shadow: none; }
 .help section { position: relative; width: min(520px, 100%); display: grid; gap: 16px; animation: g-slip .34s var(--out) both; } @keyframes g-slip { from { transform: translateY(-105vh) rotate(9deg); } }
 .help .sheet { font: 600 18px/1.36 var(--talk); padding: 24px 26px 26px; max-height: calc(100dvh - 112px); overflow: auto; overscroll-behavior: contain; } .help h2 { font: 400 clamp(23px, 17px + 1vw, 30px)/1.08 var(--poster); margin-bottom: 14px; text-wrap: balance; }
@@ -43,7 +44,6 @@
 @media (min-width: 721px) and (max-width: 1080px) { .stops { flex-basis: 200px; min-width: 150px; margin-left: 6px; } .stops .stop { width: 16px; height: 16px; margin: -8px; font-size: 0; } }
 
 @media (max-width: 720px) {
-  .help-word .short { display: inline; } .help-word .long { display: none; }
   .tip .face { width: 62px; margin: 0 -10px -5px 0; } .tip .says { font-size: 17.500px; margin-bottom: 9px; }
   .hand-ring .under { stroke-width: 9px; } .hand-ring .over { stroke-width: 4.500px; }
   /* Two rows on top: first what you can press, then where you are and what the crew has left. */
