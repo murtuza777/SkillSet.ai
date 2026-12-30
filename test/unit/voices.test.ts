@@ -1,0 +1,72 @@
+import { readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import { buildMission, FAMILIES } from '@/game/mission';
+import { SKINS } from '@/game/skins';
+import { beats } from '@/ui/kit/beats';
+import recorded from '@/ui/sound/recorded.json';
+import { answers, askWhatNow, breaths, keyOf, moodOf, REACTIONS, soonIn } from '@/ui/sound/spoken';
+
+const book = recorded as Record<string, string>;
+const voices = new URL('../../public/voice/', import.meta.url);
+const files = readdirSync(voices, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.mp3'));
+
+// A line is new or changed? `npm run voices` records it, see dev/make-voices.mjs.
+describe('recorded voices', () => {
+  it('has a file for every note in the book, and no file nobody plays', () => {
+    const played = files.map((name) => name.split('/')[1].slice(0, 9)).sort();
+    expect(played).toEqual(Object.entries(book).map(([key, note]) => `${key}${note.slice(0, 2)}`).sort());
+    // The note ends with the length: nothing is empty, nothing is a speech.
+    for (const note of Object.values(book)) expect(Number(note.slice(2)) / 100).toSatisfy((long: number) => long > 0.25 && long < 14);
+  });
+
+  it('gives everybody words for lines an AI makes up', () => {
+    for (const [by, few] of Object.entries(REACTIONS)) for (const texts of Object.values(few)) {
+      expect(new Set(texts).size).toBeGreaterThanOrEqual(3);
+      for (const text of texts) expect(book[keyOf({ by, text })], `${by}: ${text}`).toBeDefined();
+    }
+  });
+
+  it('keeps the first words of every job ready before they are said', () => {
+    for (const skin of SKINS) for (const cause of Object.keys(FAMILIES[skin.family].causes)) {
+      const mission = buildMission(skin, cause);
+      for (const scene of ['door', 'meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'decide', 'tell']) for (const line of soonIn(mission, scene)) expect(book[keyOf(line)], `${scene}: ${line.by}: ${line.text}`).toBeDefined();
+    }
+  });
+});
+
+describe('what is said', () => {
+  it('breaks speeches into short breaths and loses no word', () => {
+    const text = 'Some people paid twice for one burger. A man showed me his bank app today, in front of everyone. I wanted to disappear.';
+    expect(breaths(text).join(' ')).toBe(text);
+    expect(breaths(text).length).toBe(3);
+    expect(answers('Now I understand it. Thank you. Go to sleep!').join(' ')).toBe('Now I understand it. Thank you. Go to sleep!');
+  });
+
+  it('lets the client ask in their own words', () => {
+    const lines = askWhatNow(buildMission(SKINS[0], 'lost-answer'));
+    expect(lines.at(-1)).toBe('What do I do now?');
+    expect(lines.join(' ')).not.toContain('What do you tell');
+  });
+
+  it('hears what kind of line it is', () => {
+    expect(moodOf('Done. Every order now has a number.')).toBe('done');
+    expect(moodOf('It is still not fixed?')).not.toBe('done');
+    expect(moodOf('I am so sorry, people are angry.')).toBe('worried');
+    expect(moodOf('Thank you, that is wonderful.')).toBe('happy');
+    expect(moodOf('Wait, what?')).toBe('surprised');
+    expect(moodOf('It happens in the evening, I think.')).toBe('thinking');
+  });
+});
+
+describe('the pace of the words', () => {
+  const text = 'I put up a sign: "Please tap once." It did not help.';
+  it('runs a little ahead of the voice', () => {
+    const times = beats(text, 4);
+    expect(times).toHaveLength(text.split(' ').length);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(times.at(-1)).toBeLessThan(3000);
+    expect(times.at(-1)).toBeGreaterThan(2000);
+  });
+  it('sets its own pace when nobody can be heard', () => expect(beats('One two three', null)).toEqual([88, 176, 264]));
+});

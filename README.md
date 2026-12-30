@@ -51,6 +51,7 @@ Then open http://localhost:3000. `npm run dev` starts it with the practice crew 
 | `npm run lint` and `npm run typecheck` | Code checks |
 | `npm run preview` | Builds the real site and serves it with the pretend AI on port 8787 |
 | `npm run try-model` | Cost for each play, and how well the real model plays Quill |
+| `npm run voices` | Records every spoken line that is new and deletes the ones nobody says any more, see `dev/make-voices.mjs` |
 | `npm run deploy` | Builds, updates the database and puts it live |
 
 ## The AI
@@ -123,7 +124,7 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuza
 | `ui/`, `app/` | Everything made of words: talk, choices, papers, sound, styles |
 | `server/` | The API: Azure model, prompts, limits, results |
 | `d1/migrations/` | The database |
-| `dev/` | The pretend AI, the model test, the live-site test, `pack-models.mjs`, which packs the 3D models, and `make-music.mjs`, which plays the music once and saves it for the game |
+| `dev/` | The pretend AI, the model test, the live-site test, `pack-models.mjs`, which packs the 3D models, `make-music.mjs`, which plays the music once and saves it for the game, and `make-voices`, which records the voices |
 | `test/` | Tests, with robot players |
 | `public/models/` | The packed 3D models, about 1 MB together |
 | `public/world/` | Photos of the 3D world, for people whose browser has no 3D |
@@ -140,4 +141,4 @@ The game is saved on the player's device. The server keeps anonymous results, th
 
 ## Licence
 
-Apache 2.0, see [LICENSE](LICENSE). The people, houses and streets are based on [KayKit](https://github.com/KayKit-Game-Assets) models (CC0). The three robots, the machine, the bugs, the dog, the music and the sounds are made in code, in this repository. The fonts are open licence.
+Apache 2.0, see [LICENSE](LICENSE). The people, houses and streets are based on [KayKit](https://github.com/KayKit-Game-Assets) models (CC0). The voices are recorded ahead of time with [Kokoro](https://github.com/hexgrad/kokoro), an open text to speech model (Apache 2.0). They are not real people. The three robots, the machine, the bugs, the dog, the music and the sounds are made in code, in this repository. The fonts are open licence.

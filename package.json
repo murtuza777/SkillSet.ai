@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server",
     "test": "vitest run",
+    "voices": "node dev/make-voices.mjs",
     "try-model": "esbuild dev/try-model.ts --bundle --platform=node --log-level=warning --outfile=.wrangler/try-model.cjs && node .wrangler/try-model.cjs"
   },
   "dependencies": {

@@ -72,7 +72,7 @@ export default function About() {
         </ul>
         <p>The game is made for people aged 13 and up.</p>
       </Letter>
-      <p className="lead small">Characters, houses and streets are based on free models by Kay Lousberg (KayKit).</p>
+      <p className="lead small">Characters, houses and streets are based on free models by Kay Lousberg (KayKit). The voices are made with Kokoro, an open text to speech model.</p>
     </main>
   );
 }
