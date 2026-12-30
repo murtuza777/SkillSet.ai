@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { azureReply, fakeAzure } from '../../dev/fake-ai';
 import { buildMission } from '../../game/mission';
 import { SKINS } from '../../game/skins';
+import type { Skin } from '../../game/types';
 import { chatUrl } from '../../server/ai';
 import app from '../../server/index';
 import { build, makeMission, talk, understandCheck } from '../../server/jobs';
@@ -89,6 +90,8 @@ describe('ads for Walt', () => {
 
 describe('problems that the AI invents', () => {
   const shop = { field: 'code', size: 'shop' };
+  /** What a browser sends when everything held. */
+  const held = ({ case: c }: Skin) => ({ pick: c!.tries.map((_, i) => i), wants: c!.tries.map(({ want }) => want) });
   const waiting = async (id: string) => base.DB.prepare('SELECT proven, own FROM cases WHERE id = ?').bind(id).first<{ proven: number; own: number }>();
 
   it('makes a new one, and shares it once a browser has proven it and a reader likes it', async () => {
@@ -97,7 +100,8 @@ describe('problems that the AI invents', () => {
     const { id } = data.skin;
     // Nobody else gets it before it is proven.
     expect((await call('/api/calls', shop)).data.skin).toBeNull();
-    expect((await call(`/api/cases/${id}/proven`, {})).data).toEqual({ shared: true });
+    expect((await call(`/api/cases/${id}/proven`, { pick: [0], wants: ['x'] })).status).toBe(400);
+    await call(`/api/cases/${id}/proven`, held(data.skin));
     expect((await call('/api/calls', shop)).data.skin.id).toBe(id);
     // Who has had it gets another one, or none.
     expect((await call('/api/calls', { ...shop, had: [id] })).data.skin).toBeNull();
@@ -111,24 +115,48 @@ describe('problems that the AI invents', () => {
 
   it('keeps one that a strict reader does not like for this player', async () => {
     const strict: typeof fetch = async (url, init) => (String(init?.body).includes('You read jobs') ? azureReply('{"good":false,"problems":["clue is not true"]}') : fakeAzure(url, init));
-    const { id } = (await call('/api/cases', { field: 'marketing', size: 'shop' }, { AI_FETCH: strict })).data.skin;
-    expect((await call(`/api/cases/${id}/proven`, {}, { AI_FETCH: strict })).data).toEqual({ shared: false });
+    const { skin } = (await call('/api/cases', { field: 'marketing', size: 'shop' }, { AI_FETCH: strict })).data;
+    await call(`/api/cases/${skin.id}/proven`, held(skin), { AI_FETCH: strict });
+    expect(await waiting(skin.id)).toEqual({ proven: 1, own: 1 });
     expect((await call('/api/calls', { field: 'marketing', size: 'shop' })).data.skin).toBeNull();
+  });
+
+  it('takes the order of the situations from the browser, but shares no words from there', async () => {
+    const { skin } = (await call('/api/cases', shop)).data, { pick, wants } = held(skin);
+    await call(`/api/cases/${skin.id}/proven`, { pick, wants: wants.map((want, i) => (i ? want : 'Rude words')) });
+    expect(await waiting(skin.id)).toEqual({ proven: 1, own: 1 });
+    const other = (await call('/api/cases', shop)).data.skin, turned = held(other);
+    await call(`/api/cases/${other.id}/proven`, { pick: turned.pick.toReversed(), wants: turned.wants.toReversed() });
+    expect(await waiting(other.id)).toEqual({ proven: 1, own: 0 });
+    expect((await call(`/api/missions/${other.id}`)).data.skin.case.tries[0].label).toBe(other.case.tries.at(-1).label);
+  });
+
+  it('sends an answer in a wrong form back once', async () => {
+    let asked = 0;
+    const long: typeof fetch = async (url, init) => {
+      const { choices } = (await (await fakeAzure(url, init)).json()) as { choices: { message: { content: string } }[] };
+      const { content } = choices[0].message, answer = JSON.parse(content.slice(content.indexOf('{'), content.lastIndexOf('}') + 1)) as Record<string, unknown>;
+      if (String(init?.body).includes('a machine tried it')) return azureReply(JSON.stringify({ title: 'Short now' }));
+      asked++;
+      return azureReply(JSON.stringify({ ...answer, title: 'A title that goes on and on and does not want to end at all' }));
+    };
+    expect((await call('/api/cases', shop, { AI_FETCH: long })).data).toMatchObject({ live: true, skin: { title: 'Short now' } });
+    expect(asked).toBe(1);
   });
 
   it('repairs one that does not hold, and then keeps it for this player', async () => {
     const { id } = (await call('/api/cases', shop)).data.skin;
     const mended = await call(`/api/cases/${id}/mend`, { problems: ['"A normal day": it gives something else'] });
     expect(mended.data.skin).toMatchObject({ id, hook: 'Now it holds' });
-    await call(`/api/cases/${id}/proven`, {});
+    await call(`/api/cases/${id}/proven`, held(mended.data.skin));
     expect(await waiting(id)).toEqual({ proven: 1, own: 1 });
-    expect((await call('/api/cases/c-nothing/proven', {})).status).toBe(404);
+    expect((await call('/api/cases/c-nothing/proven', held(mended.data.skin))).status).toBe(404);
   });
 
   it('never gives the words of one player to another', async () => {
     const { data } = await call('/api/missions', { ...shop, wish: 'a badminton hall' });
     expect(data.skin.place).toBe('a badminton hall');
-    await call(`/api/cases/${data.skin.id}/proven`, {});
+    await call(`/api/cases/${data.skin.id}/proven`, held(data.skin));
     expect(await waiting(data.skin.id)).toEqual({ proven: 1, own: 1 });
   });
 

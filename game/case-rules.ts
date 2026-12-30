@@ -7,7 +7,15 @@ import type { CaseBody, FieldId, Look, Size, Skin } from './types';
  * What an AI has to hand in. The form is strict, because everything after it is a machine:
  * short texts for a phone screen, small steps of code that only count and compare, and exact expected words.
  */
-const line = (max: number, min = 1) => z.string().transform((text) => text.replace(/\s+/g, ' ').trim()).pipe(z.string().min(min).max(max));
+const line = (max: number, min = 1) => z.string().transform((text) => fit(text.replace(/\s+/g, ' ').trim(), max)).pipe(z.string().min(min).max(max));
+/** A text that is too long loses its last sentences. One long sentence stays as it is, and is refused. */
+const fit = (text: string, max: number) => {
+  if (text.length <= max) return text;
+  const sentences = text.match(/[^.!?]+[.!?]+["')]*\s*/g) ?? [];
+  let short = '';
+  for (const one of sentences) { if ((short + one).trim().length > max) break; short += one; }
+  return short.trim() || text;
+};
 const word = z.string().trim().toLowerCase().regex(/^[a-z][a-z -]{1,21}$/);
 const cell = z.union([z.string().max(60), z.number(), z.boolean(), z.null()]);
 const value = z.union([cell, z.array(z.union([z.string().max(60), z.number(), z.record(z.string().max(20), cell)])).max(12)]);
@@ -17,7 +25,7 @@ const OUTSIDE = /\b(import|require|process|globalThis|window|document|self|fetch
 const code = z.string().trim().min(20).max(1100)
   .refine((text) => text.includes('exports.run ='), 'a step needs "exports.run ="')
   .refine((text) => !OUTSIDE.test(text), 'a step may only use its input')
-  .refine((text) => text.split('\n').every((one) => one.length <= 110), 'a line of code is too long');
+  .refine((text) => text.split('\n').every((one) => one.length <= 130), 'a line of code is too long');
 const fileName = z.string().trim().toLowerCase().transform((text) => text.replace(/\.js$/, '')).pipe(z.string().regex(/^[a-z][a-z-]{1,13}$/));
 
 const fix = z.object({ label: line(80), say: line(230), plain: line(190), file: fileName, code });
@@ -34,13 +42,13 @@ export const caseAnswer = z.object({
   button: line(16),
   thing: z.object({ one: word, many: word }),
   who: z.object({ one: word, many: word }),
-  inputs: z.array(z.object({ key: z.string().regex(/^[a-z][A-Za-z]{0,17}$/), label: line(22) })).min(1).max(5),
+  inputs: z.array(z.object({ key: z.string().regex(/^[a-z][A-Za-z]{0,17}$/), label: line(28) })).min(1).max(5),
   steps: z.array(z.object({ name: fileName, about: line(60), code })).min(3).max(5),
   broken: fileName,
   right: fix,
   quick: fix,
   over: fix,
-  tries: z.array(z.object({ label: line(52), input: z.record(z.string(), value), want: line(64), ifFails: line(170), share: z.number().min(0).max(100) })).min(6).max(9),
+  tries: z.array(z.object({ label: line(52), input: z.record(z.string(), value), want: line(64), ifFails: line(170), share: z.number().min(0).max(100) })).min(6).max(14),
   guess: line(120),
   story: line(170),
   clue: line(200),
@@ -56,6 +64,20 @@ export const caseAnswer = z.object({
   allGood: line(190),
 });
 export type CaseAnswer = z.infer<typeof caseAnswer>;
+
+/** Reads an answer. What is wrong with its form is said in words that an AI can work with. */
+export const readAnswer = (raw: unknown): { answer: CaseAnswer | null; problems: string[] } => {
+  const { success, data, error } = caseAnswer.safeParse(raw);
+  if (success) return { answer: data, problems: [] };
+  return {
+    answer: null,
+    problems: error.issues.slice(0, 8).map(({ path, message, ...more }) => {
+      const now = path.reduce<unknown>((value, key) => (value as Record<PropertyKey, unknown> | undefined)?.[key], raw);
+      const most = 'maximum' in more && typeof now === 'string' ? ` It has ${now.length} letters, at most ${String(more.maximum)} fit. Say it shorter.` : '';
+      return `Wrong form at ${path.join('.')}: ${message}.${most} You wrote: ${(JSON.stringify(now) ?? 'nothing').slice(0, 120)}`;
+    }),
+  };
+};
 
 /** What we decide before the AI writes: who calls, from where, and what kind of mistake it is about. */
 export interface Order {
@@ -113,6 +135,7 @@ export const readCase = (skin: Skin): string[] => {
   has('The missing piece (gap.answer) has to be on one line', !c.gap.answer.includes('\n'));
   const keys = c.inputs.map(({ key }) => key).sort().join();
   has('Every situation needs exactly the inputs that are listed, no more and no less', c.tries.every(({ input }) => Object.keys(input).sort().join() === keys));
+  has('There are too few different situations', c.tries.length >= 6);
   has('Two situations are the same', new Set(c.tries.map(({ input }) => JSON.stringify(input))).size === c.tries.length);
   has('Two situations have the same label', new Set(c.tries.map(({ label }) => label.toLowerCase())).size === c.tries.length);
   has('The expected words are nearly always the same', new Set(c.tries.map(({ want }) => want)).size >= 3);

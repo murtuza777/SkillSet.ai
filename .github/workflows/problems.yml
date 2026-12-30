@@ -14,6 +14,9 @@ on:
       only:
         description: Only these, for example "marketing/mid,big". Empty means all
         default: ''
+      options:
+        description: Other settings for the model as JSON. Empty means the ones of the game
+        default: ''
       keep:
         description: Put them into the game (yes or no)
         default: 'yes'
@@ -57,7 +60,10 @@ jobs:
           AZURE_API_KEY: ${{ secrets.AZURE_API_KEY }}
           COUNT: ${{ inputs.count }}
           ONLY: ${{ inputs.only }}
-        run: npm run --silent problems
+          OPTIONS: ${{ inputs.options }}
+        run: |
+          [ -z "$OPTIONS" ] || export AI_OPTIONS="$OPTIONS"
+          npm run --silent problems
       - name: Put them into the game
         if: always()
         env:

@@ -4,9 +4,9 @@ import { createInterface } from 'node:readline';
 import { gzipSync } from 'node:zlib';
 
 import { CAUSE } from '../game/case';
-import { caseAnswer, toCase, type Order } from '../game/case-rules';
+import { readAnswer, toCase, type Order } from '../game/case-rules';
 import { buildMission, withFix } from '../game/mission';
-import { proveCase } from '../game/prove-case';
+import { settle } from '../game/prove-case';
 import type { RunBox } from '../game/prove';
 import { draw } from '../game/traps';
 import type { CheckResults, FieldId, Size, Skin } from '../game/types';
@@ -20,9 +20,9 @@ import { build } from '../server/jobs';
  * Quill has to solve it with a good brief, and a strict reader looks at the words. Only what passes all of it is kept.
  * It stops by itself when the money is spent. Run by .github/workflows/problems.yml.
  */
-const { AZURE_API_KEY, AI_ENDPOINT, AI_MODEL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT, COUNT = '3', DOLLARS = '0.10', ONLY = '', OUT = 'problems.json', CHILD = 'prove-child.cjs' } = process.env;
+const { AZURE_API_KEY, AI_ENDPOINT, AI_MODEL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT, COUNT = '3', DOLLARS = '0.10', ONLY = '', OUT = 'problems.json', REPAIRS = '3', CHILD = 'prove-child.cjs' } = process.env;
 const env = { AI_ENDPOINT, AI_MODEL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT, AI_API_KEY: AZURE_API_KEY } as unknown as Env;
-const want = Number(COUNT), limit = Number(DOLLARS);
+const want = Number(COUNT), limit = Number(DOLLARS), MENDS = Number(REPAIRS);
 
 // ---- the box, in a process that knows nothing
 const child = spawn(process.execPath, ['--no-warnings', '--permission', '--allow-worker', `--allow-fs-read=${CHILD}`, CHILD], { env: {}, stdio: ['pipe', 'pipe', 'inherit'] });
@@ -75,26 +75,26 @@ const solve = async (skin: Skin, clues: string[], files: string[], times: number
 const one = async (order: Order): Promise<void> => {
   const name = `${order.field}/${order.size}`;
   const log = (text: string) => console.log(`${name} | ${order.trap.slice(0, 46)} | ${text}`);
-  let answer;
-  try { answer = await ask(caseJob(order)); } catch (error) { if (error instanceof NoMoney) throw error; note('wrong form'); return log(`wrong form: ${String(error).slice(0, 260)}`); }
-  let skin = toCase(`c-${crypto.randomUUID().slice(0, 13)}`, order, answer);
-  let mends = 0;
-  const mend = async (problems: string[]) => {
-    mends++;
-    const parts = await ask(mendCase(skin, order, problems));
-    const better = caseAnswer.safeParse({ ...answerOf(skin), ...parts });
-    if (!better.success) return `mended into a wrong form: ${better.error.issues[0].path.join('.')} ${better.error.issues[0].message}`;
-    skin = toCase(skin.id, order, better.data);
-    return '';
-  };
-  const hold = async () => {
+  let raw: Record<string, unknown>;
+  try { raw = await ask(caseJob(order)); } catch (error) { if (error instanceof NoMoney) throw error; note('no answer'); return log(`no answer: ${String(error).slice(0, 260)}`); }
+  const id = `c-${crypto.randomUUID().slice(0, 13)}`;
+  let skin!: Skin, mends = 0;
+  /** Reads, runs and repairs until everything holds. */
+  const hold = async (problems: string[] = []) => {
     for (;;) {
-      const problems = await proveCase(skin, run);
+      if (problems.length) {
+        log(`does not hold (${mends}): ${problems.join(' // ').slice(0, 700)}`);
+        if (mends++ >= MENDS) return false;
+        raw = { ...raw, ...(await ask(mendCase(raw, order, problems))) };
+      }
+      delete raw.plan;
+      const read = readAnswer(raw);
+      problems = read.problems;
+      if (!read.answer) continue;
+      const settled = await settle(toCase(id, order, read.answer), run);
+      problems = settled.problems;
+      skin = settled.skin;
       if (!problems.length) return true;
-      log(`does not hold (${mends}): ${problems.slice(0, 3).join(' // ').slice(0, 420)}`);
-      if (mends >= 3) return false;
-      const wrong = await mend(problems);
-      if (wrong) { log(wrong); return false; }
     }
   };
   try {
@@ -102,9 +102,8 @@ const one = async (order: Order): Promise<void> => {
     const read = await ask(readerJob(skin));
     if (!read.good && read.problems.length) {
       log(`the reader: ${read.problems.join(' // ').slice(0, 600)}`);
-      const wrong = await mend([...read.problems.map((text) => `A reader says: ${text}`), 'Everything else has to stay true.']);
-      if (wrong) { note('bad words'); return log(wrong); }
-      if (!(await hold())) return note('broke while mending');
+      raw = answerOf(skin);
+      if (!(await hold([...read.problems.map((text) => `A reader says: ${text}`), 'Everything else has to stay true.']))) return note('broke while mending');
       const again = await ask(readerJob(skin));
       if (!again.good && again.problems.length > 1) { note('bad words'); return log(`the reader again: ${again.problems.join(' // ').slice(0, 600)}`); }
     }
