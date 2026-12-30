@@ -12,7 +12,7 @@ import { bestMatch } from '../game/text';
 import { draw } from '../game/traps';
 import type { Skin } from '../game/types';
 import { ask, isOn, type Job } from './ai';
-import { draftJob, mendDraft, mendStory, readStory, storyJob } from './case-job';
+import { badRule, draftJob, heard, mendDraft, mendStory, readStory, readerJob, storyJob } from './case-job';
 import type { Env } from './env';
 import { build, changePage, listen, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
 import { allow, spentToday } from './money';
@@ -254,8 +254,18 @@ app.post('/api/cases/:id/story', async (c) => {
   if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
   const result = await asked(c, storyJob(order, draft, body, wish), true);
   if (!result.live) return c.json(result);
-  const story = await inForm(c, result.value, storyRules, (raw) => readStory(raw, body, order), (raw, problems) => mendStory(raw, order, draft, body, problems));
+  let story = await inForm(c, result.value, storyRules, (raw) => readStory(raw, body, order), (raw, problems) => mendStory(raw, order, draft, body, problems));
   if (!story) return c.json({ live: false, why: 'error' });
+  // Somebody strict reads it, as with the problems made ahead of time. Whoever waits for their own job gets it without that.
+  if (!wish) {
+    const read = await asked(c, readerJob(draft, body, story), true);
+    const found = read.live ? heard(read.value.problems) : [];
+    if (badRule(found)) return c.json({ live: false, why: 'error' });
+    if (found.some(({ serious }) => serious)) {
+      const better = await asked(c, mendStory(story, order, draft, body, found.map(({ field, why }) => `${field}: ${why}`)), true);
+      if (better.live) story = readStory(mendWith<object>(storyRules, story, better.value), body, order).value ?? story;
+    }
+  }
   const skin = toCase(now.id, order, draft, body, story);
   await c.env.DB.prepare('UPDATE cases SET proven = 1, skin = ? WHERE id = ? AND proven = 0').bind(JSON.stringify(skin), now.id).run();
   return c.json({ live: true, skin });

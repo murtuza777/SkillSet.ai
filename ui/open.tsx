@@ -45,7 +45,7 @@ export const useEnter = (go: (() => void) | null) => {
 
 /** Big words that land one line after the other. */
 export const Shout = ({ lines, className = '', as: Tag = 'p' }: { lines: string[]; className?: string; as?: 'p' | 'h1' | 'h2' }) => (
-  <Tag className={`shout slam ${className}`}>{lines.map((line, i) => <span key={line} style={{ '--n': i } as never}>{line} </span>)}</Tag>
+  <Tag className={`shout slam ${className}`} style={{ '--wide': Math.max(...lines.map(({ length }) => length)) } as never}>{lines.map((line, i) => <span key={line} style={{ '--n': i } as never}>{line} </span>)}</Tag>
 );
 
 /** Who does not know what code looks like can see it here: the same thought three times. */

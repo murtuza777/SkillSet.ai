@@ -51,7 +51,8 @@ const MACHINE = `You build small machines for a game in which people learn to fi
 
 "steps": THE MACHINE THAT WORKS, 3 or 4 small steps, all of them right. Each step is JavaScript: exports.run = (input) => output. The first step gets the inputs as one object. Every other step gets exactly what the step before it returned, so hand on everything a later step needs. The last step returns the finished sentence that people see: a string of at most 45 letters, with a number or a name from the input in it, like "You pay $6" or "Ann, Bo and Cy get the mail". Not just yes or no. Money has no cents or is rounded to two decimals.
 A step has 3 to 12 short lines, at most 110 letters each, plain names, and starts with a comment like "// Step 2. Takes the discount off." No while, no dates from the clock, no random, no imports, no async, and never the names window, document, process, self or prototype.
-"inputs": 1 to 4. A value is a text, a whole number, true or false, or a list of 2 to 6 rows. A row is a flat object with at most 3 values, like {"name":"Ann","paid":30}. Never an object by itself: write rates as a list of rows too. Small numbers that a person can check in the head.
+"inputs": 1 to 4. A value is a text, a whole number, true or false, or a list of 2 to 6 rows. A row is a flat object with at most 3 values, like {"name":"Ann","paid":30}. Never an object by itself: write rates as a list of rows too. Small numbers that a person can check in the head. People, goods and places have real names like Ann, garden chair or Oslo, never A, B or C.
+The rule is one that a good company really follows today: honest, legal, and sensible in every situation, at zero and one too. Nobody gets money for buying nothing, whoever said no gets no more mail, and what is dangerous comes first. An expert in this work would nod at every right sentence.
 
 NOW BREAK ONE STEP. "broken" is its name. Every "code" from here on is the whole text of that one step, and gives the next step the same form as before.
 "wrong": the step as it is today, with the mistake. It is the kind of mistake that a tired person or a fast AI really makes, one short piece on one line: a comparison, a call, a number. The comment does not give it away. In many situations people see a wrong sentence because of it.
@@ -108,7 +109,7 @@ const STORY = `You write jobs for a game in which people learn to work with AI. 
 "tries": one for each situation, "n" is its number. "ifFails": what happened within a month because people saw the wrong sentence there, concrete, with a number, a little funny. You are told what they see: today, or, where it works today, after a bad repair. Say nothing about why, and name no other wrong sentence. "share": how many of 100 people are in this situation.
 "gapHint": helps to find the missing piece of code without telling it.
 "tell": "cause" and "fix" in words for the client, true. "jargon": the same, true but in words nobody understands. "blame": a wrong and unkind guess.
-"decision.situation": who was already hurt, with a number, one or two sentences, no question. Three choices, and each of them helps somebody and costs somebody: who gets the money, the time, the truth, the next customer. A good person could choose any of them. Never one that lies, hides it, blames somebody or does nothing. "later": what came of it, one good thing and one price. "senior": how an experienced person sees it, 3 to 5 sentences, with one rule to remember. "allGood": a month later when all is well, one warm detail.
+"decision.situation": who was already hurt, with a number, one or two sentences, no question. Three choices, and each of them helps somebody and costs somebody: who gets the money, the time, the truth, the next customer. A good person could choose any of them. Never one that lies, hides it, does it quietly, tells only those who ask, blames somebody, waits or does nothing. "later": what came of it, one good thing and one price. "senior": how an experienced person sees it, 3 to 5 sentences, with one rule to remember. "allGood": a month later when all is well, one warm detail.
 
 THE WORDS. Short, plain English for a 13-year-old and for people who learn English. Warm, dry humour. No dashes, no emoji, no hard words. Do not use what everybody writes: no cats, no nephews, no hackers or burglars, nobody turns anything off and on, and no "Twice." as a joke. Everything is invented: "company" is a name that nobody has heard before, no known gardens, shops or brands, and there are no real companies, products, people or brands. Nothing about politics, religion, sex, weapons, drugs, gambling or death.
 At most this many letters, count them: title 40, hook 70, company 28, clientJob 45 (fits after "who", like "sells umbrellas"), hello 100, worry 230, ask 120, it one word, button 14, thing and who one simple word each, label 70, say 200, plain 170, ifFails 150, guess 110, story 150, clue 180, question label 50, question say 190, scout label 45, report 230, table cell 30, chain 90, gapHint 150, cause 190, fix 150, jargon 120, blame 100, situation 190, choice 70, later 190, otherSays 140, senior 400, allGood 170.
@@ -160,7 +161,7 @@ export const mendStory = (raw: object, order: Order, draft: Draft, found: Facts,
 
 const WORN = /\b(cats?|nephew|hack(ed|er|ers|ing)?|burglars?|umbrellas?|zephyr|flex ?fit|broke into|break-in|off and on|on and off)\b/i;
 /** Saying nothing is no decision, it is the end of one. */
-const COWARD = /\b(say nothing|tell nobody|do nothing|keep (it )?(quiet|secret)|hide (it|the)|hope (that )?(nobody|no one)|pretend|blame|lie to|ignore (it|them|the))\b/i;
+const COWARD = /\b(say nothing|tell nobody|do nothing|keep (it )?(quiet|secret)|hide (it|the)|hope (that )?(nobody|no one)|pretend|blame|lie to|ignore (it|them|the)|quietly|find out (by|from|for)|explain (it )?later|only (the )?(ones|those|people|customers)? ?(who|if they) (ask|ring|call|wrote|write|complain)\w*|keep the money)\b/i;
 const numbers = (text: string | null) => (text ?? '').replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
 
 /** Names that everybody knows. The AI takes them without a thought. */
@@ -200,13 +201,14 @@ export const readerJob = (draft: Draft, found: Facts, story: Story) => ({
 
 How the game goes: the client calls ("hello", "worry", "ask"), the player asks "questions", sends "scout", and so finds "story" and "clue". After that the player knows the cause. "chain", "gapHint", "tell", "decision", "senior" and "allGood" come later, so they may and should tell it. "quick" and "over" are wrong repairs, sold by an AI that is sure of itself. They have to be wrong, and "say" has to sound proud. "guess", "otherSays" and "blame" have to be wrong. "jargon" has to be hard to understand. "ifFails" tells what happened because people saw the wrong sentence of that situation.
 
-Read only these: company, title, hook, worry, story, clue, questions, scout, chain, tell.cause, tell.fix, tries (ifFails), decision, senior, allGood. Look only for this:
+Read only these: the rule of the machine, company, title, hook, worry, story, clue, questions, scout, chain, tell.cause, tell.fix, tries (ifFails), decision, senior, allGood. Look only for this:
 1. It says something about numbers, names or what happens that the facts show to be false.
 2. With "story", "clue" and the wrong step, a good programmer could still not know what to repair.
 3. "worry" or an answer in "questions" already says what is wrong in the machine.
 4. A choice in "decision" is a lie, or no good person would do it.
 5. A sentence that makes no sense, or something hurtful. Or "company" is the name of a real and known company, brand, place or person.
 6. "title", "hook", "worry" or "decision" tells about another kind of trouble than the one the machine has. Somebody who repairs the machine would not have helped this client.
+7. The rule itself is bad, with "field" just "rule": an honest expert in this work would never do it like that, or a right sentence is silly or unfair, like paying people who bought nothing. A simple rule is fine.
 Say nothing about anything that is fine, about taste, or about something that is only a little inexact.
 Answer {"problems":[{"field","why" short and exact,"serious": true if a player would be misled by it}]}. At most 5, the worst first. An empty list is a good answer, and the usual one.`),
   user: `${facts(draft, found)}\n\nThe story:\n${JSON.stringify(story)}`,
@@ -214,7 +216,9 @@ Answer {"problems":[{"field","why" short and exact,"serious": true if a player w
   form: 'own', slow: true, maxTokens: 700,
 }) satisfies Job<unknown>;
 
-const READ = /^\W*(company|title|hook|worry|story|clue|question|scout|chain|breaksAt|tell(?!\W*(jargon|blame))|cause|fix|tr(y|ies)|ifFails|decision|choice|senior|allGood)/i;
+const READ = /^\W*(rule|company|title|hook|worry|story|clue|question|scout|chain|breaksAt|tell(?!\W*(jargon|blame))|cause|fix|tr(y|ies)|ifFails|decision|choice|senior|allGood)/i;
 const FINE = /\b(no (error|issue|problem|contradiction)|is (fine|ok|consistent|correct)|consistent, |not (an?|really an?) (error|issue|problem)|works? as intended)\b/i;
 /** The reader likes to talk. What is meant to be wrong, or turns out to be fine in the same breath, does not count. */
 export const heard = (problems: { field: string; why: string; serious: boolean }[]) => problems.filter(({ field, why }) => READ.test(field) && !FINE.test(why));
+/** Words can be mended. A machine that teaches something wrong can't. */
+export const badRule = (problems: { field: string; serious: boolean }[]) => problems.some(({ field, serious }) => serious && /^\W*rule/i.test(field));

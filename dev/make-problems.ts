@@ -11,7 +11,7 @@ import type { RunBox } from '../game/prove';
 import { draw } from '../game/traps';
 import type { CheckResults, FieldId, Size, Skin } from '../game/types';
 import { complete, roomFor, type Job } from '../server/ai';
-import { draftJob, heard, mendDraft, mendStory, readerJob, readStory, storyJob } from '../server/case-job';
+import { badRule, draftJob, heard, mendDraft, mendStory, readerJob, readStory, storyJob } from '../server/case-job';
 import type { Env } from '../server/env';
 import { build } from '../server/jobs';
 
@@ -105,6 +105,7 @@ const one = async (order: Order): Promise<void> => {
       if (story) {
         const slips = problems.length;
         const more = heard((await ask(readerJob(draft, found, story))).problems);
+        if (badRule(more)) { note('bad rule'); return log(`bad rule: ${more[0].why.slice(0, 300)} | ${draft.rule}`); }
         read = slips + more.filter(({ serious }) => serious).length;
         // Small things are put right once, and nobody argues about them after that.
         if (!slips && (!more.length || (round && !read))) break;

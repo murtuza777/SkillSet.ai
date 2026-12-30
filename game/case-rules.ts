@@ -52,6 +52,9 @@ export const draftRules = z.object({
   if (new Set(all).size !== all.length) no(['steps'], 'two steps have the same name');
   if (!all.includes(draft.broken)) no(['broken'], 'has to be the name of one of the steps');
   draft.tries.forEach(({ input }, i) => { if (names(input) !== keys) no(['tries', i, 'input'], `has to have exactly these keys: ${keys}`); });
+  // "Ad: A, B, C" is a sentence out of a school book. Nobody sees that at work.
+  const bare = draft.tries.flatMap(({ input }) => JSON.stringify(input).match(/"[A-Z]"/g) ?? []);
+  if (new Set(bare).size > 1) no(['tries'], `has names like ${bare[0]}. Give people, goods and places real names`);
   if (draft.steps.find(({ name }) => name === draft.broken)?.code.trim() === draft.wrong.code.trim()) no(['wrong', 'code'], 'is the same as the right step in "steps". Here goes the text of that step WITH the mistake, as it is today. "steps" has the text without it');
 });
 export type Draft = z.infer<typeof draftRules>;
