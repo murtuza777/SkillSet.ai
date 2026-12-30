@@ -5,6 +5,7 @@ import '@fontsource/courier-prime/700.css';
 import '@fontsource/kalam/700.css';
 import '@fontsource/dela-gothic-one/400.css';
 
+import { TRY_AGAIN } from './try-again';
 import './css/base.css';
 import './css/kit.css';
 import './css/open.css';
@@ -27,5 +28,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#14323d', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><head><script dangerouslySetInnerHTML={{ __html: TRY_AGAIN }} /></head><body>{children}</body></html>;
 }

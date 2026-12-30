@@ -214,3 +214,13 @@ describe('a job that is not about an app', () => {
     expect(shape.family.safeParse('twice').success).toBe(true);
   });
 });
+
+describe('what is not there', () => {
+  it('is never remembered by a browser', async () => {
+    for (const path of ['/_next/static/chunks/gone.js', '/voice/rosa/gone.mp3', '/no-such-page', '/api/nothing']) {
+      const answer = await app.request(path, {}, base);
+      expect(answer.status, path).toBe(404);
+      expect(answer.headers.get('cache-control'), path).toBe('no-store');
+    }
+  });
+});

@@ -8,6 +8,12 @@ page=$(curl -sS --fail --retry 8 --retry-delay 5 --retry-all-errors "$site/")
 grep -q "SkillSet" <<< "$page"
 echo "The page opens."
 
+# Every file the page asks for has to be there. Right after publishing that can take a moment.
+grep -oE '/_next/static/[^"\\ ]+\.(js|css)' <<< "$page" | sort -u | while read -r file; do
+  curl -sS --fail -o /dev/null --retry 8 --retry-delay 3 --retry-all-errors "$site$file"
+done
+echo "All its files are there."
+
 status=$(curl -sS --fail --retry 5 --retry-delay 5 --retry-all-errors "$site/api/status")
 echo "The API answers: $status"
 

@@ -7,9 +7,11 @@
   "compatibility_date": "2026-04-03",
   "assets": {
     "directory": "./out",
-    // Static files never wake the Worker, so they cost nothing.
+    "binding": "ASSETS",
+    // Static files never wake the Worker, so they cost nothing. What does not exist goes to the Worker:
+    // the rules in public/_headers would tell browsers to remember "not found" for a year.
     "run_worker_first": ["/api/*"],
-    "not_found_handling": "404-page"
+    "not_found_handling": "none"
   },
   "vars": {
     // The Azure model. Without all three of address, name and key (a secret), the practice crew plays and nothing is spent.

@@ -207,7 +207,18 @@ app.get('/api/stats', async (c) => {
   return c.json({ missions: missions.results, scenes: scenes.results, votes: votes.results, feedback: feedback.results, spend: spend.results });
 });
 
-app.notFound((c) => c.json({ error: 'Not found' }, 404));
+app.notFound(async (c) => {
+  // Nobody may remember this answer. In the seconds while a new version goes live a file can be missing for a moment.
+  const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+  const { pathname } = new URL(c.req.url);
+  if (pathname.startsWith('/api')) return c.json({ error: 'Not found' }, 404, headers);
+  const page = /\.\w+$/.test(pathname) ? null : await c.env.ASSETS?.fetch(new URL('/404', c.req.url));
+  if (!page?.ok) return c.text('Not found', 404, headers);
+  const all = new Headers(page.headers);
+  Object.entries(headers).forEach(([name, value]) => all.set(name, value));
+  all.delete('etag');
+  return new Response(page.body, { status: 404, headers: all });
+});
 app.onError((error, c) => {
   console.error(JSON.stringify({ event: 'request-failed', path: c.req.path, error: String(error).slice(0, 300) }));
   return c.json({ error: 'Something broke on our side' }, 500);

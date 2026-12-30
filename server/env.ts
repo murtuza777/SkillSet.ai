@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database;
+  /** The website itself. */
+  ASSETS?: Fetcher;
   /** The Azure resource, for example https://my-name.openai.azure.com */
   AI_ENDPOINT: string;
   /** The name of the deployment in Azure, which can differ from the name of the model. */
