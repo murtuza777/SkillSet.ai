@@ -233,6 +233,7 @@ export class Town implements Place {
       const figure = this.figure(USUAL[id]);
       figure.group.position.set(person[0], 0.1, person[1]);
       figure.group.rotation.y = Math.atan2(out[0], out[1]);
+      figure.group.visible = !/\d$/.test(id);
       this.clients.set(id, figure);
     }
     const strollers: Person[] = ['guest1', 'kofi', 'guest2', 'guest4', 'guest3', 'guest1', 'guest4'];
@@ -644,8 +645,8 @@ export class Town implements Place {
       paint.opacity = 0.95 * (1 - beat);
       const [x, z] = [ring.position.x, ring.position.z];
       const far = Math.hypot(this.van.x - x, this.van.z - z);
-      // Who is there may roll on a little without leaving.
-      if (far < (state.near === id ? 1.5 : 0.85) && Math.hypot(this.van.vx, this.van.vz) < 2.6 && !(this.pilot && this.pilotTo !== id)) near = id;
+      // Who is there may roll on a little without leaving. Nobody is at a new door until somebody calls from there.
+      if ((open || !/\d$/.test(id)) && far < (state.near === id ? 1.5 : 0.85) && Math.hypot(this.van.vx, this.van.vz) < 2.6 && !(this.pilot && this.pilotTo !== id)) near = id;
     }
     if (near !== state.near) { setStage({ near }); if (near) this.noise('arrive'); }
     void dt;
