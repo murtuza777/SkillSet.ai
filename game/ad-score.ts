@@ -1,5 +1,6 @@
 import { AD_READERS, boardClaims, FACTS, isStrict, noIdea, numbersIn, TRICK, type AdLine, type AdRun, type FactId } from './ad';
 import type { Skill, SkillNote } from './score';
+import { skill } from './skills';
 import { tokens } from './text';
 
 export interface Friday {
@@ -73,7 +74,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
 
   return [
     {
-      id: 'frame', name: 'Frame', about: 'Find the real problem',
+      ...skill('frame'),
       notes: [
         note(asked.length >= 3, `You asked Walt ${asked.length} questions first`, `You asked Walt ${asked.length === 1 ? 'only one question' : asked.length ? 'only two questions' : 'nothing'} before starting`),
         note(asked.includes('cold'), 'You asked what is broken', 'You never asked if something is broken'),
@@ -81,7 +82,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
       ],
     },
     {
-      id: 'delegate', name: 'Delegate', about: 'Give the AI what it needs',
+      ...skill('delegate'),
       notes: [
         note(reader.cares.every(gave), 'Quill got the facts that matter to your reader', 'Quill never got all the facts that matter to your reader'),
         note(gave('time'), 'Quill knew when the film starts', 'Quill did not know when the film starts, so it made up a time'),
@@ -89,7 +90,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
       ],
     },
     {
-      id: 'check', name: 'Check', about: 'Prove it, do not trust it',
+      ...skill('check'),
       notes: [
         note(lines.every(({ id }) => run.marks[id]), 'You judged every line', 'Some lines went out and nobody had looked at them'),
         note(broken.length === 0, 'You caught everything Quill made up', broken.length === 1 ? 'One invention went out with the ad' : `${broken.length} inventions went out with the ad`),
@@ -97,7 +98,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
       ],
     },
     {
-      id: 'decide', name: 'Decide', about: 'Own the choice',
+      ...skill('decide'),
       notes: [
         note(broken.length === 0 && !boardBroke, 'Nothing false went out under Walt\'s name', 'Something false went out under Walt\'s name'),
         note(run.tells === true, 'You said it before they found out', 'People found out about the heating in their seats'),
@@ -105,7 +106,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
       ],
     },
     {
-      id: 'explain', name: 'Explain', about: 'Say it so people understand',
+      ...skill('explain'),
       notes: [
         note(fit === 2, `The ad told ${reader.who} what they want to know`, `The ad did not tell ${reader.who} all they want to know`),
         note(timed, 'People could read when to come', 'Nobody could read when to come'),
@@ -113,7 +114,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
       ],
     },
     {
-      id: 'alone', name: 'On your own', about: 'Without any AI',
+      ...skill('alone'),
       notes: [
         note(run.boardOwn, 'You wrote the board over the door yourself', 'You took ready words for the board'),
         note(!boardBroke, 'The board was true', 'The board promised something nobody said'),

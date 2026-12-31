@@ -360,7 +360,7 @@ const Tonight = ({ mission, play, good }: { mission: Mission; play: SceneProps['
   return (
     <>
       <Receipt tilt={-0.8} className="tonight">
-        <Heading level="h2">What you showed tonight</Heading>
+        <Heading level="h2">Your skill report</Heading>
         <p className="shop"><span>{mission.skin.place}</span><span>{clock(play)}</span></p>
         <ol className="skills">{skills.map((skill, n) => <Row key={skill.id} skill={skill} start={n === missed} />)}</ol>
         <p className="total"><span>Total</span><b>{total} of 18</b></p>

@@ -4,6 +4,8 @@ Newest first. There are no numbered releases: everything on `main` goes live by 
 
 ## 31 December 2026
 
+- **SkillSet says what it is for:** practice for AI-native skills in a simulation of real-world work. The six skills have one name everywhere, every step shows which one it trains, and almost every job ends with a skill report.
+- **A new guide film** that goes through the skills one by one, with a part about the letter to the client.
 - **Playing costs less.** Papers that many players send are paid for three times and not every time, plain code answers the questions it knows, and the AI invents on its own only for people who have had all the ready problems. New jobs for one visitor may cost one cent a day, not three.
 - **A quarter fewer rows in the database** for each player, so more people fit in the free part of Cloudflare.
 - **Safer, after a security audit:** one network can no longer use up the AI money of a whole day, the known ways for code in the locked box to forge its own result are closed, a limit for requests in a minute, few tries for the owner key, and stricter rules for what gets into the database. What it protects now is in [SECURITY.md](SECURITY.md).

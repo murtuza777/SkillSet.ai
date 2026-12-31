@@ -2,20 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { FIELDS } from '@/game/fields';
+import { SKILLS } from '@/game/skills';
 import { Letter, Note, Receipt } from '@/ui/kit/paper';
 
 import '../css/first.css';
 
 export const metadata: Metadata = { title: 'How it works and what we keep' };
-
-const SKILLS = [
-  ['Frame', 'Find the real problem behind the first guess.'],
-  ['Delegate', 'Give the AI what it needs to know.'],
-  ['Check', 'Prove it works, instead of believing it.'],
-  ['Decide', 'Make the call and say why.'],
-  ['Explain', 'Tell people so that they understand.'],
-  ['On your own', 'Do one part with no AI at all.'],
-];
 
 /** One evening in pictures. */
 const STEPS: [string, string, string][] = [
@@ -32,9 +24,15 @@ export default function About() {
     <main className="text-page about">
       <Link className="word" href="/">Back to the studio</Link>
       <h1 className="shout">How it works</h1>
-      <p className="lead">This is a free detective game. Robots do the work, and you find out what they got wrong. You need no code and no training. The problems are made up new by an AI, so nobody can tell you the answer. One job takes six to nine minutes, and you can stop and go on later.</p>
+      <p className="lead">SkillSet is a simulation of real-world work with AI agents. You run a small studio. Clients call with realistic problems, your agents do the work, and you ask, brief, check and decide. You need no code and no training. An AI makes up new problems all the time, so nobody can tell you the answer. One job takes six to nine minutes, and you can stop and go on later.</p>
 
-      <h2 className="shout how">How to play</h2>
+      <h2 className="shout how">Why we built it</h2>
+      <p className="lead">Schools teach theory. Jobs now need people who can work with AI. Pilots train in a simulator before they fly, so we built one for this.</p>
+
+      <h2 className="shout how">The six skills</h2>
+      <ul className="six">{SKILLS.map(({ id, name, does }) => <li key={id}><b>{name}</b><span>{does}</span></li>)}</ul>
+
+      <h2 className="shout how">What you do</h2>
       <ol className="steps">
         {STEPS.map(([picture, name, what], i) => (
           <li key={name}>
@@ -43,16 +41,13 @@ export default function About() {
           </li>
         ))}
       </ol>
-      <p className="lead">Not sure what to press? Tap &quot;Guide&quot; at the top. It is a short film of the game, and it opens at the step you are in. You can read it too.</p>
+      <p className="lead">Not sure what to press? Tap &quot;Guide&quot; at the top. It is a short film of the simulation, and it opens at the step you are in. You can read it too.</p>
 
       <h2 className="shout how">What to choose</h2>
       <ul className="six work-list">{FIELDS.map(({ id, name, ai, you }) => <li key={id}><b>{name}</b><span>{ai} {you}</span></li>)}</ul>
       <p className="lead">You can change it at any time in town. Whatever you choose, small shops call first. When your work holds, they tell bigger companies about you. In the end the whole world calls, and one mistake reaches millions of people. When your work breaks, people hear about that too.</p>
-      <p className="lead">All companies, people and numbers in this game are made up.</p>
+      <p className="lead">The problems are like the ones in real life. The companies, people and numbers are made up.</p>
 
-      <h2 className="shout how">What you practise</h2>
-      <p className="lead">AI can already do much of the work. What it can not do is decide what is worth doing, notice what nobody mentioned, or answer for the result. Schools rarely teach that. This game lets you practise it.</p>
-      <ul className="six">{SKILLS.map(([name, what]) => <li key={name}><b>{name}</b><span>{what}</span></li>)}</ul>
       <div className="desk-papers">
         <Receipt tilt={-1}><h2>Who keeps score?</h2><p>The apps in the game are real code. They run in a locked box in your browser. The results come from tests on what you shipped, not from an AI that judges you. Your stars are for practice. They are not a certificate.</p></Receipt>
         <Note tilt={1.4}><h2>When is it a real AI?</h2><p>When the AI is on, it writes the code, plays the client and invents new problems, also while you play. When it is off, or when it has used its money for the day, a practice crew with fixed answers takes over. The game says which one you have.</p></Note>

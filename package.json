@@ -2,8 +2,11 @@
   "name": "skillset-ai",
   "private": true,
   "version": "1.0.0",
-  "description": "A free browser game: an AI crew does the work, you brief it, catch its mistakes and make the calls",
+  "description": "Practice AI-native skills in a real-world simulation: run a studio with AI agents, brief them, check their work and make the call",
   "keywords": [
+    "simulation",
+    "simulator",
+    "ai-native",
     "game",
     "browser-game",
     "serious-game",

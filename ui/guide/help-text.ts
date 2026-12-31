@@ -1,3 +1,4 @@
+import { skill, type SkillId } from '@/game/skills';
 import type { Size } from '@/game/types';
 
 /** The kinds of evenings: the town, and three sorts of work. */
@@ -45,6 +46,13 @@ export const ROUTES: Partial<Record<HelpFlow, Stop[]>> = {
   ],
 };
 
+/** What each scene is practice for. */
+export const TRAINS: Partial<Record<HelpFlow, Record<string, SkillId>>> = {
+  job: { meet: 'frame', plan: 'frame', brief: 'delegate', desk: 'check', direct: 'delegate', dark: 'alone', code: 'alone', light: 'check', rollout: 'decide', decide: 'decide', tell: 'explain' },
+  page: { meet: 'frame', goal: 'frame', choose: 'decide', notes: 'delegate', why: 'explain' },
+  ad: { meet: 'frame', brief: 'delegate', choose: 'decide', check: 'check', decide: 'decide' },
+};
+
 export interface Help {
   goal: string;
   can: string[];
@@ -65,7 +73,7 @@ const JOB: Record<string, Help> = {
   rollout: { goal: 'Decide who gets it first', can: ['Give the new version to a few people, then to more, or to everyone.', 'Read what they write. Somebody unhappy? Pull it back.'], good: 'Start small. Then a mistake hurts few people, not all.' },
   decide: { goal: 'Decide what the client should do', can: ['Tap one answer.', 'Then say why, in a few words.'], good: 'Could you say your reason to the people it happened to?' },
   tell: { goal: 'Explain it to the client', can: ['Tap up to three lines for your letter.', 'Tap a line in the letter to take it out.', 'Then fold it and throw it.'], good: 'Is every word true? Would your grandmother understand it?' },
-  later: { goal: 'See if your fix held', can: ['Open the jar.', 'Then look at what you showed tonight.'], good: 'Take the next call. Every problem has another reason.' },
+  later: { goal: 'See if your fix held', can: ['Open the jar.', 'Then see which skills you practiced.'], good: 'Take the next call. Every problem has another reason.' },
 };
 
 export const HELP: Record<HelpFlow, Record<string, Help>> = {
@@ -93,6 +101,8 @@ export const HELP: Record<HelpFlow, Record<string, Help>> = {
 };
 
 export const helpFor = (flow: HelpFlow, scene: string): Help | undefined => HELP[flow][scene];
+/** The name of the skill that is practiced here. */
+export const trains = (flow: HelpFlow, scene: string) => { const id = TRAINS[flow]?.[scene]; return id && skill(id).name; };
 export const stopAt = (flow: HelpFlow, scene: string, size: Size = 'shop') => {
   const route = ROUTES[flow]?.filter(({ big }) => !big || size === 'big');
   if (!route) return null;

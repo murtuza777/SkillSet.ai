@@ -15,3 +15,4 @@ coverage
 !.vscode/extensions.json
 # Launch texts and first ideas. Only on this computer.
 private
+__pycache__

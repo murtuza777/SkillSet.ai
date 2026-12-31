@@ -1,6 +1,6 @@
 /* Top of the screen: one line that says what to do, and three quiet words. */
 .hud .step { background: linear-gradient(90deg, #071d26e0 70%, #071d2600); padding: 9px 60px 11px 16px; margin-left: -16px; }
-.step p { animation: st-row .3s var(--out); } .step small { display: block; font: 700 15px/1.2 var(--talk); color: var(--sun); } .step b { display: block; font: 400 clamp(20px, 13px + .9vw, 30px)/1.15 var(--poster); }
+.step p { animation: st-row .3s var(--out); } .step small { display: block; font: 700 15px/1.2 var(--talk); color: var(--sun); } .step b { display: block; font: 400 clamp(20px, 13px + .9vw, 30px)/1.15 var(--poster); } .step em { font-style: normal; color: var(--paper); }
 .pips { display: flex; gap: 5px; margin-top: 8px; } .pips i { width: 26px; height: 5px; background: #35525e; transition: background .3s; } .pips .done { background: #a9822b; } .pips .here { background: var(--sun); }
 .hud .right { margin-left: auto; gap: 8px; } .hud .word, .menu .word { font: 800 17px/1 var(--talk); clip-path: var(--cut-b); }
 .power { display: flex; align-items: center; gap: 7px; background: var(--ink); min-height: 44px; padding: 0 16px 0 14px; clip-path: var(--cut-b); font: 800 17px/1 var(--talk); } .power i { width: 9px; height: 20px; background: var(--sun); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); } .power b { font: inherit; animation: st-pen .3s var(--out); } .power.none i { background: var(--tomato); }
@@ -66,6 +66,7 @@
   .own-words textarea { font-size: 17px; }
 }
 @media (max-width: 720px) and (max-height: 700px) { .scene:is(.hunt, .test) > .dock { max-height: 80%; } .foot .slab small { display: none; } .foot > .slab, .foot > .slab > .face { min-height: 46px; } .foot .face { font-size: 16px; } .dock .slabs { gap: 7px; } .dock .lever { font-size: 14px; min-height: 44px; padding-block: 3px; } .dock .lever i { scale: .8; margin-inline: -3px; } }
+@media (max-width: 480px) { .step small span { display: none; } }
 @media (max-width: 374px) { .hud .word { padding: 0 .55em; font-size: 14px; } .step b { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .dock, .landing { animation-name: st-fade; } }
 
