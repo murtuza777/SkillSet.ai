@@ -59,6 +59,9 @@ export const patience = (size: Size, dice: Dice = Math.random) => ({ shop: 480, 
 /** Who is still there. The door you stand at does not close in front of you. */
 export const stillThere = (calls: Call[], now: number, at: string | null) => calls.filter(({ stop, until }) => until > now || stop === at);
 
+/** Everybody waits this much longer, because the player had something else to do. */
+export const waitLonger = (calls: Call[], ms: number) => calls.map((call) => ({ ...call, until: call.until + ms }));
+
 /** The callers for this kind of work. Who changes the work gets new ones, and the old ones ask somebody else. */
 export const callsFor = (calls: Call[], work: FieldId) => calls.filter(({ field }) => field === work);
 

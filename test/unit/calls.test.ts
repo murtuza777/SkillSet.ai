@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { callsFor, drawSize, fame, firstRing, freeDoor, nextRing, nextStep, patience, stillThere, type Call } from '@/game/calls';
+import { callsFor, drawSize, fame, firstRing, freeDoor, nextRing, nextStep, patience, stillThere, waitLonger, type Call } from '@/game/calls';
 
 const many = <T,>(make: () => T) => Array.from({ length: 200 }, make);
 const call = (stop: string, until: number): Call => ({ id: stop, stop, field: 'code', size: 'shop', skin: null, at: 0, until });
@@ -40,6 +40,9 @@ describe('who calls', () => {
     const waiting: Call[] = [call('shop1', 5), { ...call('shop2', 5), field: 'business' }, call('mid1', 5)];
     expect(callsFor(waiting, 'business').map(({ stop }) => stop)).toEqual(['shop2']);
     expect(callsFor(waiting, 'marketing')).toEqual([]);
+  });
+  it('does not hang up because you answered the vote', () => {
+    expect(stillThere(waitLonger([call('shop1', 5)], 20), 10, null)).toHaveLength(1);
   });
   it('goes away after a while, but not in front of your nose', () => {
     expect(stillThere([call('shop1', 5), call('shop2', 50), call('mid1', 5)], 10, 'mid1').map(({ stop }) => stop)).toEqual(['shop2', 'mid1']);

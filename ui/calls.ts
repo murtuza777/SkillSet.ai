@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { runChecks } from '@/game/box';
-import { callsFor, drawSize, firstRing, freeDoor, MOST, nextRing, patience, stillThere, type Call } from '@/game/calls';
+import { callsFor, drawSize, firstRing, freeDoor, MOST, nextRing, patience, stillThere, waitLonger, type Call } from '@/game/calls';
 import { CASES } from '@/game/cases';
 import { FIELDS } from '@/game/fields';
 import { arrange, proveCase } from '@/game/prove-case';
@@ -140,10 +140,16 @@ const invent = async (field: FieldId) => {
   setInventing(false);
 };
 
+/** Since when the street stands still, or 0. */
+let heldAt = 0;
+
 const tick = () => {
-  const saved = savedNow(), now = Date.now();
+  const now = Date.now();
+  if (held()) { heldAt ||= now; return; }
+  if (heldAt) { const still = now - heldAt; heldAt = 0; save(({ calls }) => ({ calls: waitLonger(calls, still) })); }
+  const saved = savedNow();
   const field = saved.career;
-  if (!field || document.hidden || held()) return;
+  if (!field || document.hidden) return;
   const calls = stillThere(saved.calls, now, keep);
   if (calls.length !== saved.calls.length) save({ calls });
   // Inventing costs ten times as much as playing. It starts when somebody has finished a job and wants more.
@@ -163,6 +169,7 @@ export const useCalls = (on: boolean, at: string | null) => {
   useEffect(() => {
     if (!on) return;
     ringAt = 0;
+    heldAt = 0;
     tick();
     const timer = setInterval(tick, 700);
     return () => clearInterval(timer);
