@@ -32,6 +32,9 @@ const mixed = <T>(list: T[], word: string): T[] => {
 /** The steps as they should be. Only the harness sees them, to know what is right for any input. */
 export const truthOf = ({ steps, broken, right }: CaseBody): CodeFile[] => steps.map((step) => (step.name === broken ? { ...step, code: right.code } : step));
 
+/** An AI that writes a hint sometimes writes the answer. */
+const tellsAll = ({ answer, hint }: CaseBody['gap']) => hint.replace(/\s/g, '').includes(answer.replace(/\s/g, ''));
+
 const cause = (s: Skin): Omit<Cause, 'id'> => {
   const c = body(s);
   const fix = (kind: 'tempting' | 'over' | 'right', { label, say, plain, file, code }: CaseBody['right']) => ({ kind, label, say, plain, files: { [file]: code } });
@@ -49,7 +52,7 @@ const cause = (s: Skin): Omit<Cause, 'id'> => {
     scout: mixed(c.scout.map(({ label, report, rows }, i) => ({ id: ['log', 'compare', 'mail'][i] ?? `s${i}`, label, report, rows, clue: ['log', 'story'][i] })), s.title),
     steps: c.chain.map((step) => step.replace(/\.$/, '')),
     breaksAt: c.breaksAt,
-    gap: { file: c.right.file, ...c.gap },
+    gap: { file: c.right.file, answer: c.gap.answer, hint: tellsAll(c.gap) ? `It is in ${c.right.file}: ${c.steps.find(({ name }) => name === c.right.file)?.about.replace(/\.$/, '').toLowerCase() ?? 'the broken step'}. What does it need there?` : c.gap.hint },
     tell: [
       { id: 'cause', text: c.tell.cause, truth: 'true', why: 'This is what really happened, in words anyone can follow.' },
       { id: 'fix', text: c.tell.fix, truth: 'fix', why: 'This says what changed and why it helps.' },
