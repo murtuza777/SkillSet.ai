@@ -788,7 +788,10 @@ const wedge = () => {
   return new CanvasTexture(canvas);
 };
 
-/** The light of the lighthouse: a cone of air that is bright near the lamp. */
+/**
+ * The light of the lighthouse: a cone of air that is bright near the lamp. It turns right through the place where we look from.
+ * Close to the eye it has to be gone, or it lies over the whole town like a grey wedge.
+ */
 const shinePaint = () => {
   const canvas = document.createElement('canvas');
   canvas.width = 1;
@@ -799,5 +802,10 @@ const shinePaint = () => {
   fade.addColorStop(1, '#000');
   pen.fillStyle = fade;
   pen.fillRect(0, 0, 1, 64);
-  return new MeshBasicMaterial({ color: '#ffe7b0', transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, alphaMap: new CanvasTexture(canvas), opacity: 0.5, fog: false });
+  const paint = new MeshBasicMaterial({ color: '#ffe7b0', transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, alphaMap: new CanvasTexture(canvas), opacity: 0.5, fog: false });
+  paint.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeen;').replace('#include <project_vertex>', '#include <project_vertex>\nvSeen = mvPosition.xyz;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeen;').replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= smoothstep(9.0, 17.0, length(vSeen));');
+  };
+  return paint;
 };
