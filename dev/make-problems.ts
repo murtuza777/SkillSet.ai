@@ -20,7 +20,7 @@ import { build } from '../server/jobs';
  * Quill has to solve it with a good brief, and a strict reader looks at the words. Only what passes all of it is kept.
  * It stops by itself when the money is spent. Run by .github/workflows/problems.yml.
  */
-const { AZURE_API_KEY, AI_ENDPOINT, AI_MODEL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT, COUNT = '3', DOLLARS = '0.10', ONLY = '', OUT = 'problems.json', REPAIRS = '2', CHILD = 'prove-child.cjs' } = process.env;
+const { AZURE_API_KEY, AI_ENDPOINT, AI_MODEL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT, COUNT = '3', DOLLARS = '0.10', ONLY = '', OUT = 'problems.json', REPAIRS = '2', WISHES = '', CHILD = 'prove-child.cjs' } = process.env;
 const env = { AI_ENDPOINT, AI_MODEL, AI_OPTIONS, AI_PRICE_IN, AI_PRICE_OUT, AI_API_KEY: AZURE_API_KEY } as unknown as Env;
 const want = Number(COUNT), limit = Number(DOLLARS), MENDS = Number(REPAIRS);
 
@@ -77,14 +77,16 @@ const solve = async (skin: Skin, clues: string[], files: string[], times: number
   return { good, why };
 };
 
-const one = async (order: Order): Promise<void> => {
+const wishes = WISHES.split(';').map((wish: string) => wish.trim().slice(0, 80)).filter(Boolean);
+
+const one = async (order: Order, wish = ''): Promise<void> => {
   const name = `${order.field}/${order.size}`;
   const log = (text: string) => console.log(`${name} | ${order.trap.slice(0, 46)} | ${text}`);
   const id = `c-${crypto.randomUUID().slice(0, 13)}`;
   let mends = 0, step = 'the machine';
   try {
     // First half: a machine that holds.
-    let raw = await ask(draftJob(order)), draft: Draft | null = null, found: Facts | null = null;
+    let raw = await ask(draftJob(order, wish)), draft: Draft | null = null, found: Facts | null = null;
     for (;;) {
       delete raw.plan;
       const read = readForm(draftRules, raw);
@@ -94,13 +96,13 @@ const one = async (order: Order): Promise<void> => {
       if (draft && found) break;
       log(`machine (${mends}): ${problems.join(' // ').slice(0, 700)}${draft && problems[0].includes('no short piece') ? `\nWRONG ${draft.wrong.code}\nRIGHT ${rightOf(draft)}` : ''}`);
       if (mends++ >= MENDS) return note('machine never held');
-      raw = mendWith(draftRules, raw, await ask(mendDraft(raw, order, problems)));
+      raw = mendWith(draftRules, raw, await ask(mendDraft(raw, order, problems, wish)));
     }
     // Second half: the story around it, read by somebody strict.
     step = 'the story';
-    let words = await ask(storyJob(order, draft, found)), story: Story | null = null, read = 0;
+    let words = await ask(storyJob(order, draft, found, wish)), story: Story | null = null, read = 0;
     for (let round = 0; ; round++) {
-      const { value, problems } = readStory(words, found, order);
+      const { value, problems } = readStory(words, found, order, wish);
       story = value;
       if (story) {
         const slips = problems.length;
@@ -113,7 +115,7 @@ const one = async (order: Order): Promise<void> => {
         log(`reader (${round}, ${read} serious): ${problems.join(' // ').slice(0, 700)}`);
       } else log(`story (${round}): ${problems.join(' // ').slice(0, 500)}`);
       if (round >= 2) break;
-      words = mendWith(storyRules, words, await ask(mendStory(words, order, draft, found, problems)));
+      words = mendWith(storyRules, words, await ask(mendStory(words, order, draft, found, problems, wish)));
     }
     if (!story) return note('story in a wrong form');
     if (read) return note('bad words');
@@ -125,12 +127,12 @@ const one = async (order: Order): Promise<void> => {
     const { broken } = skin.case!;
     const good = await solve(skin, ['story', 'log'], [broken], 3);
     if (good.good < 2) { note('Quill can not solve it'); return log(`Quill solves only ${good.good} of 3: ${good.why.join(' // ').slice(0, 400)} | the clue: ${skin.case!.clue}`); }
-    // And not with what a lazy player sends: the guess of the client, and nothing else.
-    const blind = await solve(skin, ['guess'], [], 1);
+    // How far does a lazy player get, with the client's guess and every part? Only to know it.
+    const blind = await solve(skin, ['guess'], skin.case!.steps.map(({ name }) => name), 1);
     made.push({ skin, order, solved: `${good.good}/3`, blind: `${blind.good}/1`, mends });
     note('good');
     save();
-    log(`GOOD after ${mends} mends, Quill ${good.good}/3, blind ${blind.good}/1: ${skin.title} (${skin.place})`);
+    log(`GOOD after ${mends} mends, Quill ${good.good}/3, blind ${blind.good}/1: ${skin.title} (${skin.place}${wish ? `, ${skin.client.job}, for the wish "${wish}"` : ''})`);
   } catch (error) {
     if (error instanceof NoMoney) throw error;
     note(`error in ${step}`);
@@ -149,7 +151,7 @@ await Promise.all(Array.from({ length: 8 }, async () => {
     const { field, size } = kinds[next++ % kinds.length];
     const order = draw(field, size, had);
     had.push(order.trap);
-    await one(order).catch((error) => { over = true; console.log(String(error)); });
+    await one(order, wishes[(next - 1) % wishes.length]).catch((error) => { over = true; console.log(String(error)); });
   }
 }));
 save();

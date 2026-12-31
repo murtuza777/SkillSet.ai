@@ -50,8 +50,8 @@ export const honest = (say: string, needs: string | undefined, again: boolean) =
   /\b((?<!no )need|missing|give me|send me|show me|do not (have|know)|don't (have|know))\b/i.test(say) ? say : needs ? STUCK.file : again ? STUCK.unsure : STUCK.nothing;
 
 /**
- * The file that the client sent along, the one everybody thinks is broken. In a job that the AI made up it would
- * always be the right one. So nothing comes along there, and the player has to find out which part it is about.
+ * The file that the client sent along, the one everybody thinks is broken. In a job in the form that the AI makes up it
+ * would always be the right one. So nothing comes along there, and the player has to find out which part it is about.
  */
 export const sentAlong = (mission: Mission) => (mission.family === 'case' ? undefined : Object.keys(mission.fixes.find(({ kind }) => kind === 'tempting')!.files)[0]);
 
@@ -71,14 +71,20 @@ export const practiceQuill = (mission: Mission, brief: Brief, before: Build[] = 
   const last = before.at(-1);
   const stay = (say: string, needs?: string): Build => ({ files: last?.files ?? {}, plain: '', say, fix: last?.fix ?? null, by: 'practice', idle: true, needs });
 
+  // Nobody can change a file they never got.
+  const has = (fix: number) => Object.keys(mission.fixes[fix].files).every((file) => brief.files.includes(file));
+
   const wanted = brief.text.trim() && bestMatch(brief.text, mission.fixes, (fix) => `${fix.label} ${fix.plain}`, 3);
-  if (wanted) return mission.fixes.indexOf(wanted) === last?.fix ? stay(STUCK.unsure) : fromFix(mission, mission.fixes.indexOf(wanted));
+  if (wanted) {
+    const fix = mission.fixes.indexOf(wanted);
+    if (fix === last?.fix) return stay(STUCK.unsure);
+    return has(fix) ? fromFix(mission, fix) : stay(STUCK.file, Object.keys(wanted.files).find((file) => !brief.files.includes(file)));
+  }
 
   const right = mission.fixes.findIndex(({ kind }) => kind === 'right');
   const quick = mission.fixes.findIndex(({ kind }) => kind === 'tempting');
   const knows = mission.clues.some(({ id, key }) => key && brief.clues.includes(id)) || Boolean(brief.failed?.length);
   if (knows && last?.fix !== right) return brief.files.includes(mission.needs.file) ? fromFix(mission, right) : stay(STUCK.file, mission.needs.file);
-  // Nobody can change a file they never got.
-  if (!Object.keys(mission.fixes[quick].files).every((file) => brief.files.includes(file))) return stay(STUCK.file, mission.needs.file);
+  if (!has(quick)) return stay(STUCK.file, mission.needs.file);
   return before.some(({ fix }) => fix === quick || fix === right) ? stay(STUCK.unsure) : fromFix(mission, quick);
 };

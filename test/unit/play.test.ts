@@ -78,7 +78,7 @@ describe.each(everyMission.map((m) => [`${m.id} / ${m.cause}`, m] as const))('ro
   });
 
   it('typing the fix in plain words works without an AI', () => {
-    for (const [i, fix] of mission.fixes.entries()) expect(practiceQuill(mission, { text: fix.label, clues: [], files: [] }).fix).toBe(i);
+    for (const [i, fix] of mission.fixes.entries()) expect(practiceQuill(mission, { text: fix.label, clues: [], files: mission.files.map(({ name }) => name) }).fix).toBe(i);
   });
 });
 

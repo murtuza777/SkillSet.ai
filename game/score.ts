@@ -59,7 +59,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       id: 'check', name: 'Check', about: 'Prove it, do not trust it',
       notes: [
         note(play.broke.length > 0 || proven.some((id) => !told.includes(id)), 'You tried things nobody asked you to try', 'You only looked at the checks you were given'),
-        note(sawFail || (shipped && provenLast > 1 && !told.length), sawFail ? 'You found a hole before the client did' : 'You looked for holes, and there were none', told.length ? 'People found the hole, not you' : shipped ? 'It works, but you could not be sure. One more check would have proved it' : 'You did not find the hole'),
+        note(sawFail || (shipped && provenLast > 1 && !told.length), sawFail ? 'You found a hole before the client did' : 'You looked for holes, and there were none', told.length ? 'People found the hole, not you' : shipped ? 'It works, but you could not be sure. A few more checks would have proved it' : 'You did not find the hole'),
         note(provenLast >= 2, 'You proved the last version with extra checks', 'The last version went out with little proof'),
       ],
     },

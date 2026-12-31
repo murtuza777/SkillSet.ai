@@ -459,14 +459,14 @@ export const drawBug = (pen: Pen, cause: string, [x, y]: Spot, tall: number, fli
 export const bugNumber = (family: FamilyId, cause: string) => 1 + Object.keys(FAMILIES[family].causes).indexOf(cause);
 export const linkFor = (mission: Mission) => `${location.origin}/?job=${encodeURIComponent(mission.id)}&bug=${bugNumber(mission.family, mission.cause)}`;
 
-/** How often the crew said "Fixed!" when it was not. */
-const lies = (play: Play) => play.rounds.length - (works(play.final) ? 1 : 0);
+/** How often the crew said "Fixed!" when it was not. Who changes nothing and says so does not lie. */
+const lies = (play: Play) => Math.max(0, play.rounds.filter(({ build }) => !build.idle).length - (works(play.final) ? 1 : 0));
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 export const shareText = (mission: Mission, play: Play) => {
   const { good, events } = oneMonthLater(mission, play);
   const before = mission.family === 'case' ? 'the sun came up' : `${mission.skin.client.name} opened`;
-  if (!good) return `The AI said "Fixed!" and I believed it. ${events.find((event) => !event.good)?.text ?? events[0].text} Do better:`;
+  if (!good) return `${play.rounds.every(({ build }) => build.idle) ? 'The AI changed nothing, and I sent it out like that.' : 'The AI said "Fixed!" and I believed it.'} ${events.find((event) => !event.good)?.text ?? events[0].text} Do better:`;
   const wrong = lies(play);
   if (wrong > 0) return `The AI said "Fixed!" ${times(wrong + 1)}. It was wrong ${times(wrong)}. I caught the bug at ${clock(play)}, before ${before}. Your turn:`;
   return `The AI said "Fixed!" I did not believe it, so I checked. Bug caught at ${clock(play)}, before ${before}. Your turn:`;

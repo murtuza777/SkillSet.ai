@@ -228,7 +228,7 @@ const Light = ({ mission, play, move }: SceneProps) => {
       <p className={`who-is ${mission.family}`} aria-hidden="true"><b className="shout">{bug.name.split(' ').map((word, w, all) => <Fragment key={w}><span className="whole">{[...word].map((letter, i) => <i key={i} style={{ '--n': all.slice(0, w).join(' ').length + i } as CSSProperties}>{letter}</i>)}</span>{' '}</Fragment>)}</b></p>
       <div className="compare">
         <Receipt title="Broke here." tilt={-1.6} className="broke-here"><p>{mission.steps[mission.breaksAt]}.</p></Receipt>
-        <FileSheet title="Fixed here." tilt={1.2} className="fixed-here"><p>{build.plain}</p></FileSheet>
+        <FileSheet title={build.idle ? 'Nothing changed.' : 'Fixed here.'} tilt={1.2} className="fixed-here"><p>{build.plain || build.say}</p></FileSheet>
       </div>
       <p className="shout question">Same place?</p>
       <div className="verdict">

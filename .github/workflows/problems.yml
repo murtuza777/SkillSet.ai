@@ -20,6 +20,9 @@ on:
       drop:
         description: Take these problems out of the game first, ids with commas between them
         default: ''
+      wishes:
+        description: 'To test "Make your own job": places with ; between them. Then nothing goes into the game'
+        default: ''
       keep:
         description: Put them into the game (yes or no)
         default: 'yes'
@@ -75,6 +78,7 @@ jobs:
           COUNT: ${{ inputs.count }}
           ONLY: ${{ inputs.only }}
           OPTIONS: ${{ inputs.options }}
+          WISHES: ${{ inputs.wishes }}
         run: |
           [ -z "$OPTIONS" ] || export AI_OPTIONS="$OPTIONS"
           npm run --silent problems
@@ -83,7 +87,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          KEEP: ${{ inputs.keep }}
+          KEEP: ${{ inputs.wishes == '' && inputs.keep || 'no' }}
         run: |
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
           [ -f .wrangler/problems.json ] || exit 0

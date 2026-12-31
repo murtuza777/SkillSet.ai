@@ -163,5 +163,7 @@ describe('the first envelope', () => {
   it('gets no repair from a guess alone, and Quill says what is missing', () => {
     expect(practiceQuill(made, { text: '', clues: [made.clues[0].id], files: [] })).toMatchObject({ idle: true, files: {}, needs: made.needs.file, say: STUCK.file });
     expect(practiceQuill(made, { text: '', clues: [made.clues[0].id], files: [made.needs.file] }).idle).toBeUndefined();
+    // Good words do not help either: nobody can change a file they never got.
+    for (const { label } of made.fixes) expect(practiceQuill(made, { text: label, clues: [], files: [] })).toMatchObject({ idle: true, files: {}, needs: made.needs.file });
   });
 });
