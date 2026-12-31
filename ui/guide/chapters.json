@@ -1,6 +1,6 @@
 {
   "long": 125.47,
-  "bytes": {"guide.mp4": 19627132, "guide-tall.mp4": 16956405},
+  "bytes": {"guide.mp4": 19598207, "guide-tall.mp4": 16940401},
   "chapters": [
     {"id": "start", "name": "The idea", "at": 0.0, "scenes": []},
     {"id": "call", "name": "A call", "at": 7.3, "scenes": ["town/town", "town/offer"]},
@@ -9,9 +9,9 @@
     {"id": "scout", "name": "Scout", "at": 35.9, "scenes": []},
     {"id": "quill", "name": "Tell Quill", "at": 41.57, "scenes": ["job/brief", "ad/brief", "page/notes"]},
     {"id": "test", "name": "Test the fix", "at": 51.63, "scenes": ["job/desk", "job/direct", "ad/check"]},
-    {"id": "dark", "name": "On your own", "at": 64.8, "scenes": ["job/dark", "job/code", "job/light"]},
-    {"id": "decide", "name": "Decide", "at": 75.83, "scenes": ["job/decide", "ad/decide", "ad/choose", "page/choose"]},
-    {"id": "explain", "name": "Explain", "at": 83.5, "scenes": ["job/tell", "page/why"]},
+    {"id": "dark", "name": "On your own", "at": 64.8, "scenes": ["job/dark", "job/code", "job/light", "ad/board"]},
+    {"id": "decide", "name": "Decide", "at": 75.83, "scenes": ["job/decide", "ad/decide", "page/choose"]},
+    {"id": "explain", "name": "Explain", "at": 83.5, "scenes": ["job/tell", "page/why", "ad/choose"]},
     {"id": "month", "name": "One month later", "at": 89.33, "scenes": ["job/later", "page/later", "ad/friday"]},
     {"id": "career", "name": "Your work", "at": 97.73, "scenes": []},
     {"id": "big", "name": "Bigger companies", "at": 103.93, "scenes": ["job/rollout"]},

@@ -3,9 +3,10 @@ import { statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { FIELDS, fieldOf, OWN_DOORS } from '@/game/fields';
+import { SKILLS } from '@/game/skills';
 import { SKINS } from '@/game/skins';
 import film from '@/ui/guide/chapters.json';
-import { HELP, helpFor, ROUTES, stopAt, type HelpFlow } from '@/ui/guide/help-text';
+import { HELP, helpFor, ROUTES, stopAt, TRAINS, type HelpFlow } from '@/ui/guide/help-text';
 import { healed, type Job } from '@/ui/store';
 
 /** Every screen of the game with a "Guide" button. */
@@ -13,7 +14,7 @@ const SCENES: Record<HelpFlow, string[]> = {
   town: ['town', 'offer'],
   job: ['meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'code', 'light', 'rollout', 'decide', 'tell', 'later'],
   page: ['meet', 'goal', 'choose', 'notes', 'why', 'later'],
-  ad: ['meet', 'brief', 'choose', 'check', 'decide', 'friday'],
+  ad: ['meet', 'brief', 'choose', 'check', 'decide', 'board', 'friday'],
 };
 const texts = Object.values(HELP).flatMap((scenes) => Object.values(scenes).flatMap(({ goal, can, good }) => [goal, ...can, good]));
 
@@ -76,6 +77,15 @@ describe('where am I', () => {
     expect(stopAt('job', 'decide')).toMatchObject({ at: 5, steps: 7 });
     expect(stopAt('job', 'rollout', 'big')).toMatchObject({ at: 5, steps: 8 });
     expect(stopAt('job', 'tell', 'big')).toMatchObject({ at: 7, steps: 8 });
+  });
+});
+
+describe('the skill at the top', () => {
+  it('is named at every step before the end', () => {
+    for (const flow of ['job', 'page', 'ad'] as const) for (const { end, scenes } of ROUTES[flow]!) if (!end) for (const scene of scenes) expect(TRAINS[flow]![scene], `${flow}/${scene}`).toBeDefined();
+  });
+  it('covers every skill that the report scores', () => {
+    for (const flow of ['job', 'ad'] as const) expect(new Set(Object.values(TRAINS[flow]!)), flow).toEqual(new Set(SKILLS.map(({ id }) => id)));
   });
 });
 

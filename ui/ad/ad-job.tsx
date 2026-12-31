@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { AdRun } from '@/game/ad';
 import { LINES, type Said } from '@/game/ad-lines';
@@ -31,6 +31,7 @@ const SOON: Record<AdRun['scene'], Said[]> = {
 export const AdJob = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void; onAgain: () => void }) => {
   /** People hear about an ad once. */
   const told = useRef(false);
+  const [atBoard, setAtBoard] = useState(false);
   useEffect(() => {
     music('studio');
     setStage({ stop: 'walt', look: 'walt', machine: null, bug: null, friday: null, board: savedNow().ad?.board || BOARD });
@@ -46,7 +47,8 @@ export const AdJob = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void
     told.current = true;
     const total = Object.values(skills).reduce((sum, count) => sum + count, 0);
     const met = [...run.ads.flatMap(({ lines }) => lines), ...run.lines, ...run.gone.map(({ line }) => line)].flatMap(({ trick }) => trick ?? []);
-    save((now) => ({
+    save((now) => (now.told === run.id ? {} : {
+      told: run.id,
       best: { ...now.best, walt: { stars: Math.max(total, now.best.walt?.stars ?? 0), good: friday(run).good || Boolean(now.best.walt?.good) } },
       skills: { ...now.skills, ...Object.fromEntries(Object.entries(skills).map(([id, count]) => [id, Math.max(count, now.skills[id] ?? 0)])) },
       seen: { ...now.seen, walt: [...new Set(met)] },
@@ -57,12 +59,12 @@ export const AdJob = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void
   }, [run.scene]);
   return (
     <main className={`ui game press-job ad-job at-${run.scene}`}>
-      {run.scene !== 'friday' && <Hud onTown={onTown} at={{ flow: 'ad', scene: run.scene }} />}
+      {run.scene !== 'friday' && <Hud onTown={onTown} at={{ flow: 'ad', scene: run.scene === 'decide' && atBoard ? 'board' : run.scene }} />}
       {run.scene === 'meet' && <Meet run={run} />}
       {run.scene === 'brief' && <Brief run={run} />}
       {run.scene === 'choose' && <Choose run={run} />}
       {run.scene === 'check' && <Check run={run} />}
-      {run.scene === 'decide' && <Decide run={run} />}
+      {run.scene === 'decide' && <Decide run={run} onBoard={setAtBoard} />}
       {run.scene === 'friday' && <Later run={run} onTown={onTown} onAgain={onAgain} />}
     </main>
   );
