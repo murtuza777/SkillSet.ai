@@ -54,15 +54,17 @@ export const askInTown = ({ scene, started }: { scene: string; started: number }
 
 /** The wipe needs this long until the town is free. */
 const ARRIVED = 950;
-export const useAskInTown = (here: boolean) => useEffect(() => {
-  if (!here || !waiting) return;
+/** `spent`: the free AI is over for now. That says more than how the last job went, so it comes first. */
+export const useAskInTown = (here: boolean, spent: boolean) => useEffect(() => {
+  if (!here || !(waiting || spent)) return;
   const timer = setTimeout(() => {
     const now = waiting;
     waiting = null;
-    if (now) askVote(now.moment, undefined, now.left);
+    if (spent) askVote('empty');
+    else if (now) askVote(now.moment, undefined, now.left);
   }, ARRIVED);
   return () => clearTimeout(timer);
-}, [here]);
+}, [here, spent]);
 
 /** With a mouse, people who are about to close the page leave through the top of the window. */
 export const useAskOnExit = (here: boolean) => useEffect(() => {

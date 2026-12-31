@@ -16,7 +16,7 @@ import { setStage, stage, type StopId } from '@/world/stage';
 import { atDoor, callerFor, warmUp } from './calls';
 import { AdJob } from './ad/ad-job';
 import { adHalf, openAd } from './ad/door';
-import { api } from './api';
+import { api, useSpent } from './api';
 import { travel } from './kit/wipe';
 import { ColdOpen, enterStudio, FIRST_JAR, Title } from './open';
 import { FrontPage } from './page/front-page';
@@ -109,7 +109,7 @@ const Screens = () => {
   };
   /** Out of a job. In town we may ask what they think of the game. */
   const leave = (run: { scene: string; started: number }) => { askInTown(run); toTown(); };
-  useAskInTown(now === 'town');
+  useAskInTown(now === 'town', Boolean(useSpent()));
   useAskOnExit(now === 'town');
 
   // A link from a friend: "?job=rosa&bug=2" opens that job with that bug. People without a level catch the first bug before.

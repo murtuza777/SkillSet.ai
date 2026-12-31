@@ -50,6 +50,8 @@ export const isOver = (scene: string) => LAST.includes(scene);
 export const mayAsk = (moment: Moment, { asked, today, played = 0, seconds = 0, left }: { asked: Asked; today: string; played?: number; /** Since the page opened. */ seconds?: number; left?: Left }) => {
   if (asked.vote || asked.times >= MOST || asked.day === today) return false;
   if (moment === 'leave') return Boolean(left && left.scene !== 'meet' && !isOver(left.scene) && left.seconds >= SOON);
+  // The day's money can be gone before somebody has seen anything of the game.
+  if (moment === 'empty') return played > 0;
   if (moment === 'exit') return played > 0 && seconds >= SOON;
   return true;
 };

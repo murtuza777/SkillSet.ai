@@ -7,9 +7,10 @@ const now = { asked: NEVER_ASKED, today };
 const id = () => 'made-once';
 
 describe('when the vote may come up', () => {
-  it('after every finished job, and when the AI money is gone', () => {
-    expect(mayAsk('end', now)).toBe(true);
-    expect(mayAsk('empty', now)).toBe(true);
+  it('after every finished job', () => expect(mayAsk('end', now)).toBe(true));
+  it('when the AI money is gone, but only for people who have played', () => {
+    expect(mayAsk('empty', { ...now, played: 1 })).toBe(true);
+    expect(mayAsk('empty', now)).toBe(false);
   });
   it('on leaving a job, but not from its first screen, not at once, and not from its last screen', () => {
     expect(mayAsk('leave', { ...now, left: { scene: 'desk', seconds: 90 } })).toBe(true);
