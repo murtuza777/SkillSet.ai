@@ -274,7 +274,7 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
         )}
       </AnimatePresence>
 
-      {got && (beat === 'caught' || asks) && <div className="won" data-over><Shout as="h2" lines={['You caught it.', "The AI didn't."]} /><p className="hook so">Your first skill: Check. The AI says it is done. You prove it.</p><p className="sr" aria-live="polite">You caught it. The AI did not.</p></div>}
+      {got && (beat === 'caught' || asks) && <div className="won" data-over><Shout as="h2" lines={['You caught it.', "The AI didn't."]} /><p className="hook so">You just used a skill: Check. The AI says it is done. You prove it.</p><p className="sr" aria-live="polite">You caught it. The AI did not.</p></div>}
       {beat === 'career' && <CareerQuestion onCareer={choose} />}
       {beat === 'level' && <LevelQuestion onLevel={answer} />}
 

@@ -19,8 +19,9 @@ export interface Skill {
 const note = (ok: boolean, yes: string, no: string): SkillNote => ({ ok, text: ok ? yes : no });
 
 /**
- * Reads the skills out of what the player did. No AI has an opinion here: every
- * line points at something that happened, so a player can check it and argue with it.
+ * Reads the skills out of what the player did. Every line points at
+ * something that happened, so a player can check it and argue with it. An AI has a
+ * say in one place only: if the client understood a letter in the player's own words.
  */
 export const readSkills = (mission: Mission, play: Play): Skill[] => {
   const name = mission.skin.client.name;

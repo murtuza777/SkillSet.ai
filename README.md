@@ -43,6 +43,8 @@ You run a small studio in a 3D town. The phone rings: a shop or a company has a 
 |---|---|---|
 | ![A power cut: point at the step that breaks](docs/screens/dark.webp) | ![42,000 of 4,200,000 people have the new version](docs/screens/release.webp) | ![The bug is still in the jar](docs/screens/caught.webp) |
 
+Between the last two pictures you write to the client: what happened, in plain and true words.
+
 Pick a career. You can change it at any time.
 
 | Career | What the AI does | What you do |
@@ -51,7 +53,7 @@ Pick a career. You can change it at any time.
 | **Marketing** | Writes ads and runs campaigns | Catch what is wrong before everybody sees it |
 | **Business** | Counts, plans and gives advice | Find the number that lies |
 
-Small shops call first. Do good work and bigger companies hear about you, up to world companies, where one mistake reaches millions of people. Step 5 is only for those.
+Small shops call first. Do good work and bigger companies hear about you, up to world companies, where one mistake reaches millions of people. Only there you let a few people try the repair first (picture 5).
 
 New here? Press **Watch how to play** on the first screen. It is a short film of the simulation itself. Later the same film is behind **Guide** at the top, and opens at the step you are in. You can read it too.
 

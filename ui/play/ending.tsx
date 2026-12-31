@@ -365,7 +365,7 @@ const Tonight = ({ mission, play, good }: { mission: Mission; play: SceneProps['
         <ol className="skills">{skills.map((skill, n) => <Row key={skill.id} skill={skill} start={n === missed} />)}</ol>
         <p className="total"><span>Total</span><b>{total} of 18</b></p>
         <p>Every line is something you did.</p>
-        <p>No AI was asked to judge.</p>
+        <p>{play.told?.text ? `Only one AI had a say: the one that read your letter as ${mission.skin.client.name}.` : 'No AI was asked to judge.'}</p>
         <i className="bars-code" aria-hidden="true" />
       </Receipt>
       <Note tilt={1.3} className="engineer"><h3>{mission.wording.expert}</h3><p>{mission.senior}</p></Note>

@@ -15,7 +15,7 @@ const STEPS: [string, string, string][] = [
   ['machine-twice', 'Break it', 'The app on the table is real. Press the buttons until it goes wrong for you too.'],
   ['quill', 'Tell Quill', 'Quill is your AI. It is fast and friendly, and it only knows what you tell it.'],
   ['machine-last-one', 'Test it', 'Quill always says "Fixed!". Do not believe it. Try to break it again.'],
-  ['dark', 'No robots', 'The power goes out. Now you explain what went wrong, with no AI at all.'],
+  ['dark', 'No AI', 'The power goes out. Now you explain what went wrong, all on your own.'],
   ['client-theo', 'Decide', 'You make the call and tell the client the truth. One month later you see if it held.'],
 ];
 
@@ -24,7 +24,7 @@ export default function About() {
     <main className="text-page about">
       <Link className="word" href="/">Back to the studio</Link>
       <h1 className="shout">How it works</h1>
-      <p className="lead">SkillSet is a simulation of real-world work with AI agents. You run a small studio. Clients call with realistic problems, your agents do the work, and you ask, brief, check and decide. You need no code and no training. An AI makes up new problems all the time, so nobody can tell you the answer. One job takes six to nine minutes, and you can stop and go on later.</p>
+      <p className="lead">SkillSet is a simulation of real-world work with AI agents. You run a small studio. Clients call with realistic problems, your agents do the work, and you ask, brief, check and decide. You need no code and no training. Most problems are made up by an AI and new ones keep coming, so you can not just look up the answer. One job takes six to nine minutes, and you can stop and go on later.</p>
 
       <h2 className="shout how">Why we built it</h2>
       <p className="lead">Schools teach theory. Jobs now need people who can work with AI. Pilots train in a simulator before they fly, so we built one for this.</p>
@@ -49,7 +49,7 @@ export default function About() {
       <p className="lead">The problems are like the ones in real life. The companies, people and numbers are made up.</p>
 
       <div className="desk-papers">
-        <Receipt tilt={-1}><h2>Who keeps score?</h2><p>The apps in the game are real code. They run in a locked box in your browser. The results come from tests on what you shipped, not from an AI that judges you. Your stars are for practice. They are not a certificate.</p></Receipt>
+        <Receipt tilt={-1}><h2>Who keeps score?</h2><p>The apps in the game are real code. They run in a locked box in your browser. The results come from tests on what you shipped, not from an AI that judges you. One star is different: if you write the letter in your own words, the AI that plays the client says if it understood you. Your stars are for practice. They are not a certificate.</p></Receipt>
         <Note tilt={1.4}><h2>When is it a real AI?</h2><p>When the AI is on, it writes the code, plays the client and invents new problems, also while you play. When it is off, or when it has used its money for the day, a practice crew with fixed answers takes over. The game says which one you have.</p></Note>
       </div>
       <Letter tilt={-0.5} className="kept">
