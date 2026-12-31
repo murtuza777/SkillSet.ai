@@ -58,6 +58,8 @@ export const reserve = async (env: Env, request: Request, worst: number, kind: P
 /** Once a day, with the first question to the AI: what is old, or was never finished, goes. */
 const tidy = (env: Env) => env.DB.batch([
   "DELETE FROM plays WHERE created_at < datetime('now', '-180 days')",
+  // The card of somebody who has not played for a year.
+  "DELETE FROM players WHERE updated_at < datetime('now', '-365 days')",
   "DELETE FROM answers WHERE day < date('now', '-30 days')",
   // The words for a job that nobody finished.
   "DELETE FROM cases WHERE made = 'live' AND proven = 0 AND created_at < datetime('now', '-2 days')",

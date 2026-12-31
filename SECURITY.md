@@ -21,7 +21,7 @@ Tell us what somebody could do, how you did it step by step, and what you think 
 - **A way around the money limits.** The money for each question is set aside before it is asked, there are limits for each day, each month and each visitor (`server/ai.ts`, `server/money.ts`). Anything that spends more than that, or uses up everybody's share alone.
 - **The owner's page.** `/api/stats` must stay closed without the secret `OWNER_KEY`.
 - **A secret that gets out**: the key of the AI, `OWNER_KEY`, or a token of a GitHub workflow. For example through an answer of the AI, a log or a pull request.
-- **Data of players.** We keep no names or addresses. If something that we keep points to a person, we want to know.
+- **Data of players.** The card from the start (username, age group, work, and an email if given) is only for the owner. Anything that shows it to somebody else, or keeps anything about a child, we want to know.
 - **Changing what other players get**, for example a problem in the pool.
 
 ## What protects the game now
@@ -32,12 +32,12 @@ Tell us what somebody could do, how you did it step by step, and what you think 
 - The box locks everything it needs before the first line of a mission runs, and a file that breaks out of its own function is not where the key is. We know of no trick that works, but this is not a proof: a result is only as honest as the browser it comes from.
 - The owner key can be guessed 20 times a day from one address. Make a long one: `openssl rand -base64 32`.
 - Actions are fixed to one commit, install scripts of packages do not run, and only the steps that publish see a token.
-- Results are deleted after 180 days, codes of visitors after a day, and words for a job that nobody finished after about two days.
+- The card of a player goes when they delete it, or a year after they last played. Results are deleted after 180 days, codes of visitors after a day, and words for a job that nobody finished after about two days.
 
 ## What is not a security hole
 
 - Cheating in your own browser. The rules run there, the save is yours, and the answers are in this public repository.
-- Sending invented results or votes for yourself. They are anonymous and limited, and we know that they are not exact.
+- Sending invented results or votes for yourself. They are limited, and we know that they are not exact.
 - Making the AI say something silly to you alone.
 - The address and the name of the AI model in `wrangler.jsonc`. They are public on purpose. The key is not there.
 - Code that eats memory without end in the locked box. It is stopped after some seconds, but on a weak device it can take its own tab down. A refresh brings the game back.

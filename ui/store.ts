@@ -6,6 +6,7 @@ import type { AdRun } from '@/game/ad';
 import type { Call } from '@/game/calls';
 import { OWN_DOORS } from '@/game/fields';
 import type { Play } from '@/game/play';
+import { newerPlayer, type Player } from '@/game/player';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Level, Skin } from '@/game/types';
 import { furthest, NEVER_ASKED, type Asked } from '@/game/vote';
@@ -24,6 +25,8 @@ export interface Job {
 /** Everything the game remembers, kept only on the player's own device. */
 export interface Saved {
   level: Level | null;
+  /** Who plays. Null until the card on the door is filled in. */
+  player: Player | null;
   /** Hidden causes already met, per mission. */
   seen: Record<string, string[]>;
   /** Best result per mission, out of 18. */
@@ -76,7 +79,7 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, ending: null, told: '', page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], known: [], helped: [], asked: NEVER_ASKED, sound: true };
+const EMPTY: Saved = { level: null, player: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, ending: null, told: '', page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], known: [], helped: [], asked: NEVER_ASKED, sound: true };
 const KEY = 'skillset-1';
 
 const isDoor = (stop?: string) => Boolean(stop && Object.hasOwn(STOPS, stop));
@@ -122,8 +125,8 @@ export const save = (change: Partial<Saved> | ((now: Saved) => Partial<Saved>)) 
 if (typeof window !== 'undefined') window.addEventListener('storage', ({ key, newValue }) => {
   if (key !== KEY || !newValue || !state) return;
   try {
-    const { asked } = JSON.parse(newValue) as Partial<Saved>;
-    state = { ...state, asked: furthest(state.asked, asked) };
+    const { asked, player } = JSON.parse(newValue) as Partial<Saved>;
+    state = { ...state, asked: furthest(state.asked, asked), player: newerPlayer(state.player, player) };
     listeners.forEach((tell) => tell());
   } catch { /* Not ours, so nothing changes. */ }
 });

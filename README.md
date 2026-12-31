@@ -4,7 +4,7 @@
 
 SkillSet is a simulation where you run a studio with AI agents, solve realistic problems for clients, and learn the skills school doesn't teach: directing AI, checking its work and making the call.
 
-**[Start the simulation](https://skillset-ai-web.mdmurtuzaali777.workers.dev)**. Free, in your browser. No sign-up, no download, no code needed.
+**[Start the simulation](https://skillset-ai-web.mdmurtuzaali777.workers.dev)**. Free, in your browser. No password, no download, no code needed.
 
 [![CI](https://github.com/murtuza777/SkillSet.ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/murtuza777/SkillSet.ai/actions/workflows/ci.yml)
 [![Deploy](https://github.com/murtuza777/SkillSet.ai/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/murtuza777/SkillSet.ai/actions/workflows/deploy.yml)
@@ -63,7 +63,7 @@ New here? Press **Watch how to play** on the first screen. It is a short film of
 - **The problems are realistic, and most are new.** An AI invents the companies and what goes wrong there, and plain code proves each of these problems before you play it. A few in town are written by hand. Every company is made up.
 - **The code really runs.** The client's app and the AI's repair run in a locked box in your browser, without network and without access to the page. Plain code reads the result, so no AI decides if your repair works.
 - **Everybody has a voice.** The lines we wrote are recorded ahead of time, so nothing is generated for them while you play.
-- **No account.** Your game is saved on your own device.
+- **No password.** You fill in one card at the start: username, age group, what you do, and an email if you like. Your game is saved on your own device.
 - **It works without an AI key.** If the AI is off or a limit for its cost is reached, a practice crew with fixed answers takes over, and the game says so.
 
 ## Run it on your computer
@@ -131,7 +131,7 @@ You do not have to write code. A good idea for a mistake that an AI makes at wor
 
 ## Privacy
 
-The game is saved on the player's device. The server keeps anonymous results, the problems the AI invents, and the votes and notes people send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. One thing is different: the words typed for "Make your own job" are saved with that job, and anybody who has its link can open it. To count the limits we keep a code made from the internet address. It changes every day. The full list is on the site under ["How it works and what we keep"](https://skillset-ai-web.mdmurtuzaali777.workers.dev/about).
+The game is saved on the player's device. The server keeps the card from the start (username, age group, work and, if given, an email), the results of each game, the problems the AI invents, and the votes and notes people send. No card, results or votes are kept of players under 13, and nobody under 16 is asked for an email. Every player can delete their card on the page linked below. No passwords, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. One thing is different: the words typed for "Make your own job" are saved with that job, and anybody who has its link can open it. To count the limits we keep a code made from the internet address. It changes every day. The full list is on the site under ["How it works and what we keep"](https://skillset-ai-web.mdmurtuzaali777.workers.dev/about).
 
 ## Licence and credits
 

@@ -6,8 +6,11 @@ import type { Ad, AdBrief, AdLine, FactId, Style } from '@/game/ad';
 import type { Draft, Facts, Order } from '@/game/case-rules';
 import type { Failed } from '@/game/crew';
 import type { PageSpec } from '@/game/page';
+import type { Card } from '@/game/player';
 import type { FieldId, Size, Skin } from '@/game/types';
 import type { Vote } from '@/game/vote';
+
+import { savedNow } from './store';
 
 export type Quiet = 'off' | 'budget' | 'month' | 'used' | 'limit' | 'error';
 export type Answer<T> = ({ live: true } & T) | { live: false; why: Quiet };
@@ -57,9 +60,13 @@ export const api = {
       return null;
     }
   },
-  played: (body: object) => void post('plays', body),
+  /** Both of these are true when the server has done it. */
+  join: async (card: Card) => Boolean(((await post('players', card, 15)) as { saved?: boolean }).saved),
+  forget: async (id: string) => { try { return (await fetch(`/api/players/${id}`, { method: 'DELETE', signal: AbortSignal.timeout(15_000) })).ok; } catch { return false; } },
+  /** Nothing about a child is sent. */
+  played: (body: object) => { const { player } = savedNow(); if (!player?.child) void post('plays', { ...body, player: player?.id || undefined }); },
   /** True when the server has it. */
-  vote: async (vote: Vote) => Boolean(((await post('votes', vote, 15)) as { saved?: boolean }).saved),
+  vote: async (vote: Vote) => Boolean(((await post('votes', { ...vote, player: savedNow().player?.id || undefined }, 15)) as { saved?: boolean }).saved),
 };
 
 /** What we know about the AI right now. Null while we find out. */

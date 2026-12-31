@@ -8,6 +8,7 @@ import { CASES } from '../game/cases';
 import { FAMILIES, buildMission } from '../game/mission';
 import { pageRules, READERS } from '../game/page';
 import type { Scene } from '../game/play';
+import { isEmail, isName, SENT_AGES, tidyName, WORKS, type Work } from '../game/player';
 import { SKINS } from '../game/skins';
 import { bestMatch, tokens } from '../game/text';
 import { draw } from '../game/traps';
@@ -313,6 +314,9 @@ app.get('/api/missions/:id', async (c) => {
 /** Where somebody can be in an ordinary job, in Walt's ad and in the page for the Harbour Post. */
 const SCENES = ['meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'rollout', 'decide', 'tell', 'later', 'choose', 'check', 'friday', 'goal', 'notes', 'why'] satisfies (Scene | AdRun['scene'] | 'goal' | 'notes' | 'why')[];
 
+/** The random number of a player. It says nothing about who that is without the card. */
+const someone = z.string().uuid().toLowerCase();
+
 const play = z.object({
   id: z.string().uuid(),
   mission: id.refine((name) => name.startsWith('c-') || ['walt', 'post'].includes(name) || [...SKINS, ...CASES].some((skin) => skin.id === name)),
@@ -324,17 +328,20 @@ const play = z.object({
   shared: z.boolean(),
   seconds: z.number().int().min(0).max(86_400),
   skills: z.record(z.string().max(12), z.number().int().min(0).max(3)).refine((skills) => Object.keys(skills).length <= 8).nullable(),
+  player: someone.optional(),
 });
 
 app.post('/api/plays', async (c) => {
   const body = await read(c, play);
   if (body instanceof Response) return body;
   if (!(await allow(c.env, c.req.raw, 'play', 120))) return c.json({ saved: false });
-  await c.env.DB.prepare(
-    `INSERT INTO plays (id, mission, cause, level, scene, finished, worked, shared, seconds, skills) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  const saved = c.env.DB.prepare(
+    `INSERT INTO plays (id, mission, cause, level, scene, finished, worked, shared, seconds, skills, player) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET scene = excluded.scene, finished = MAX(finished, excluded.finished), worked = COALESCE(excluded.worked, worked),
-       shared = MAX(shared, excluded.shared), seconds = MAX(seconds, excluded.seconds), skills = COALESCE(excluded.skills, skills), updated_at = CURRENT_TIMESTAMP`,
-  ).bind(body.id, body.mission, body.cause, body.level, body.scene, Number(body.finished), body.worked === null ? null : Number(body.worked), Number(body.shared), body.seconds, body.skills && JSON.stringify(body.skills)).run();
+       shared = MAX(shared, excluded.shared), seconds = MAX(seconds, excluded.seconds), skills = COALESCE(excluded.skills, skills), player = COALESCE(excluded.player, player), updated_at = CURRENT_TIMESTAMP`,
+  ).bind(body.id, body.mission, body.cause, body.level, body.scene, Number(body.finished), body.worked === null ? null : Number(body.worked), Number(body.shared), body.seconds, body.skills && JSON.stringify(body.skills), body.player ?? null);
+  // A card stays for a year after the last day somebody played. Once a day is enough to know that.
+  await c.env.DB.batch(body.player ? [saved, c.env.DB.prepare("UPDATE players SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND updated_at < datetime('now', '-1 day')").bind(body.player)] : [saved]);
   return c.json({ saved: true });
 });
 
@@ -347,6 +354,7 @@ const vote = z.object({
   moment: z.enum(MOMENTS),
   career: kind.shape.field.nullable(),
   jobs: z.number().int().min(0).max(100_000),
+  player: someone.optional(),
 });
 
 /** Does somebody want a bigger version? One browser is one vote, and every step of the card adds to it. */
@@ -356,11 +364,40 @@ app.post('/api/votes', async (c) => {
   // A vote takes three requests, and a whole school class can share one address.
   if (!(await allow(c.env, c.req.raw, 'bigger', 100))) return c.json({ saved: false });
   await c.env.DB.prepare(
-    `INSERT INTO votes (id, want, pay, wish, note, moment, career, jobs) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO votes (id, want, pay, wish, note, moment, career, jobs, player) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET want = excluded.want, pay = COALESCE(excluded.pay, pay), wish = COALESCE(excluded.wish, wish), note = COALESCE(excluded.note, note),
-       moment = excluded.moment, career = COALESCE(excluded.career, career), jobs = MAX(jobs, excluded.jobs), updated_at = CURRENT_TIMESTAMP`,
-  ).bind(body.id, body.want, body.pay ?? null, body.wish ?? null, body.note || null, body.moment, body.career, body.jobs).run();
+       moment = excluded.moment, career = COALESCE(excluded.career, career), jobs = MAX(jobs, excluded.jobs), player = COALESCE(excluded.player, player), updated_at = CURRENT_TIMESTAMP`,
+  ).bind(body.id, body.want, body.pay ?? null, body.wish ?? null, body.note || null, body.moment, body.career, body.jobs, body.player ?? null).run();
   return c.json({ saved: true });
+});
+
+const card = z.object({
+  id: someone,
+  name: z.string().max(60).transform(tidyName).refine(isName),
+  email: z.string().trim().toLowerCase().refine(isEmail).optional(),
+  age: z.enum(SENT_AGES),
+  work: z.enum(Object.keys(WORKS) as [Work, ...Work[]]),
+}).refine(({ age, email }) => !email || age !== '13-15');
+
+/** The card on the door. A browser writes its own card once, and sending it again changes nothing for anybody else. */
+app.post('/api/players', async (c) => {
+  const body = await read(c, card);
+  if (body instanceof Response) return body;
+  if (!(await allow(c.env, c.req.raw, 'join', 60))) return c.json({ saved: false });
+  await c.env.DB.prepare(
+    `INSERT INTO players (id, name, email, age, work) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET name = excluded.name, email = excluded.email, age = excluded.age, work = excluded.work, updated_at = CURRENT_TIMESTAMP`,
+  ).bind(body.id, body.name, body.email ?? null, body.age, body.work).run();
+  return c.json({ saved: true });
+});
+
+/** Takes the card away, and the thread from it to the games and the vote. Only the browser that wrote it knows the number. */
+app.delete('/api/players/:id', async (c) => {
+  const name = someone.safeParse(c.req.param('id'));
+  if (!name.success) return c.json({ error: 'I did not understand that request' }, 400);
+  if (!(await allow(c.env, c.req.raw, 'forget', 60))) return c.json({ error: 'Too often. Try again tomorrow.' }, 429);
+  await c.env.DB.batch(['DELETE FROM players WHERE id = ?', 'UPDATE plays SET player = NULL WHERE player = ?', 'UPDATE votes SET player = NULL WHERE player = ?'].map((query) => c.env.DB.prepare(query).bind(name.data)));
+  return c.json({ gone: true });
 });
 
 /** Compares two texts in a time that says nothing about how much of them is the same. */
@@ -376,7 +413,7 @@ app.get('/api/stats', async (c) => {
   if (!c.env.OWNER_KEY || !key || (await timesOf(c.env, c.req.raw, 'owner')) >= 20) return c.json({ error: 'Not found' }, 404);
   if (!(await same(key, c.env.OWNER_KEY))) { await allow(c.env, c.req.raw, 'owner', 20); return c.json({ error: 'Not found' }, 404); }
   const count = (what: string) => c.env.DB.prepare(`SELECT ${what}, COUNT(*) AS votes FROM votes GROUP BY ${what} ORDER BY votes DESC`);
-  const [missions, scenes, votes, feedback, spend, want, pay, wish, moment, who, notes] = await c.env.DB.batch([
+  const [missions, scenes, votes, feedback, spend, want, pay, wish, moment, who, notes, players, ages, works] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT mission, COUNT(*) AS started, SUM(finished) AS finished, SUM(worked) AS worked, SUM(shared) AS shared, ROUND(AVG(CASE WHEN finished THEN seconds END) / 60.0, 1) AS minutes FROM plays GROUP BY mission ORDER BY started DESC LIMIT 30'),
     c.env.DB.prepare('SELECT scene AS stopped_at, COUNT(*) AS plays FROM plays GROUP BY scene ORDER BY plays DESC LIMIT 20'),
     c.env.DB.prepare("SELECT value, COUNT(*) AS votes FROM notes WHERE kind = 'vote' GROUP BY value ORDER BY votes DESC LIMIT 20"),
@@ -384,11 +421,17 @@ app.get('/api/stats', async (c) => {
     c.env.DB.prepare('SELECT day, calls, ROUND(micros / 1000000.0, 4) AS dollars FROM spend ORDER BY day DESC LIMIT 30'),
     count('want'), count('want, pay'), count('wish'), count('moment'),
     c.env.DB.prepare('SELECT career, COUNT(*) AS votes, ROUND(AVG(jobs), 1) AS jobs FROM votes GROUP BY career ORDER BY votes DESC'),
-    c.env.DB.prepare('SELECT note, want, pay, created_at FROM votes WHERE note IS NOT NULL ORDER BY updated_at DESC LIMIT 50'),
+    c.env.DB.prepare('SELECT v.note, v.want, v.pay, v.created_at, p.name FROM votes v LEFT JOIN players p ON p.id = v.player WHERE v.note IS NOT NULL ORDER BY v.updated_at DESC LIMIT 50'),
+    c.env.DB.prepare(`SELECT p.name, p.email, p.age, p.work, p.created_at, (SELECT COUNT(*) FROM plays WHERE player = p.id) AS started, (SELECT COALESCE(SUM(finished), 0) FROM plays WHERE player = p.id) AS finished,
+      (SELECT want FROM votes WHERE player = p.id ORDER BY updated_at DESC LIMIT 1) AS want, (SELECT pay FROM votes WHERE player = p.id ORDER BY updated_at DESC LIMIT 1) AS pay
+      FROM players p ORDER BY p.created_at DESC, p.rowid DESC LIMIT 500`),
+    c.env.DB.prepare('SELECT age, COUNT(*) AS players, COUNT(email) AS emails FROM players GROUP BY age ORDER BY age'),
+    c.env.DB.prepare('SELECT work, COUNT(*) AS players FROM players GROUP BY work ORDER BY players DESC'),
   ]);
   // `votes` and `feedback` come from the two forms the game had before.
   return c.json({
     missions: missions.results, scenes: scenes.results, votes: votes.results, feedback: feedback.results, spend: spend.results,
+    players: { list: players.results, ages: ages.results, works: works.results },
     bigger: { want: want.results, pay: pay.results, wish: wish.results, moment: moment.results, who: who.results, notes: notes.results },
   });
 });

@@ -12,7 +12,7 @@ interface Open { moment: Moment; then?: () => void }
 export const useVote = create<{ open: Open | null }>(() => ({ open: null }));
 
 /** A film, a card, the wipe, the menu, the choice of work, a job that is being invented, or somebody who is writing. Nothing may fall on top of these. */
-const busy = () => Boolean(document.querySelector('[role=dialog], dialog[open], .wipe, .menu-box .menu, .choice, .offer:has(input:disabled)') || document.activeElement?.matches('input, textarea'));
+const busy = () => Boolean(document.querySelector('[role=dialog], dialog[open], .join, .wipe, .menu-box .menu, .choice, .offer:has(input:disabled)') || document.activeElement?.matches('input, textarea'));
 
 /** Shows the card, whatever the rules say. For somebody who asked for it. */
 export const openVote = (moment: Moment, then?: () => void) => {
@@ -23,7 +23,7 @@ export const openVote = (moment: Moment, then?: () => void) => {
 /** Asks for a vote if this is a good time for it. `then` is where the player wanted to go: it runs when the card is gone, or at once without one. */
 export const askVote = (moment: Moment, then?: () => void, left?: Left) => {
   const saved = savedNow();
-  if (!busy() && mayAsk(moment, { asked: saved.asked, today: dayOf(new Date()), played: jobsOf(saved).played, seconds: performance.now() / 1000, left })) openVote(moment, then);
+  if (!saved.player?.child && !busy() && mayAsk(moment, { asked: saved.asked, today: dayOf(new Date()), played: jobsOf(saved).played, seconds: performance.now() / 1000, left })) openVote(moment, then);
   else then?.();
 };
 
