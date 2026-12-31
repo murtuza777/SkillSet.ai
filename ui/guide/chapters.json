@@ -1,6 +1,6 @@
 {
-  "long": 125.47,
-  "bytes": {"guide.mp4": 19598207, "guide-tall.mp4": 16940401},
+  "long": 125.6,
+  "bytes": {"guide.mp4": 19541537, "guide-tall.mp4": 16856820},
   "chapters": [
     {"id": "start", "name": "The idea", "at": 0.0, "scenes": []},
     {"id": "call", "name": "A call", "at": 7.3, "scenes": ["town/town", "town/offer"]},
