@@ -17,12 +17,12 @@ export const reused = async <T>(env: Env, job: Job<T>, ask: () => Promise<Result
   const keep = Number(env.AI_ANSWERS_KEPT);
   if (!(keep > 0)) return ask();
   const key = await keyOf(env, job);
-  const { results: kept } = await env.DB.prepare('SELECT value FROM answers WHERE question = ?').bind(key).all<{ value: string }>();
+  const { results: kept } = await env.DB.prepare('SELECT n, value FROM answers WHERE question = ?').bind(key).all<{ n: number; value: string }>();
   if (kept.length >= keep) return { live: true, value: JSON.parse(kept[Math.floor(Math.random() * kept.length)].value) as T };
   const result = await ask();
   if (result.live && good(result.value)) {
     // A lost answer is only paid for again, so nobody has to hear about it.
-    await env.DB.prepare('INSERT OR IGNORE INTO answers (question, n, value) VALUES (?, ?, ?)').bind(key, kept.length, JSON.stringify(result.value)).run().catch((error: unknown) => console.error(JSON.stringify({ event: 'not-kept', error: String(error).slice(0, 200) })));
+    await env.DB.prepare('INSERT OR IGNORE INTO answers (question, n, value) VALUES (?, ?, ?)').bind(key, [...Array(keep).keys()].find((n) => !kept.some((one) => one.n === n)), JSON.stringify(result.value)).run().catch((error: unknown) => console.error(JSON.stringify({ event: 'not-kept', error: String(error).slice(0, 200) })));
   }
   return result;
 };

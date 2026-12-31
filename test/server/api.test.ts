@@ -5,7 +5,7 @@ import { azureReply, fakeAzure } from '../../dev/fake-ai';
 import type { Draft, Facts } from '../../game/case-rules';
 import { CASES } from '../../game/cases';
 import { FIRST } from '../../game/cases/first';
-import { buildMission } from '../../game/mission';
+import { buildMission, FAMILIES } from '../../game/mission';
 import { SKINS } from '../../game/skins';
 import { chatUrl } from '../../server/ai';
 import app from '../../server/index';
@@ -266,6 +266,27 @@ describe('what is not paid for twice', () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it('asks the AI when a sentence says too little to be sure', async () => {
+    for (const text of ['How are you?', 'What is the time?', 'Can you help me?', 'Is it your first time?']) {
+      const run = vi.fn(fakeAzure);
+      await call('/api/talk', { mission: 'theo', cause: Object.keys(FAMILIES[SKINS.find(({ id }) => id === 'theo')!.family].causes)[0], text, before: [] }, { AI_FETCH: run });
+      expect(run, text).toHaveBeenCalled();
+    }
+  });
+
+  it('does not keep work on a file that nobody gave, or that changed nothing', async () => {
+    const mission = buildMission(SKINS[0], 'lost-answer'), app = mission.files.find(({ name }) => name === 'app.js')!;
+    for (const files of [[{ name: 'server.js', code: 'exports.x = 1' }], [{ name: 'app.js', code: app.code }]]) await call('/api/build', papers, { AI_FETCH: async () => azureReply(JSON.stringify({ say: 'Done!', plain: 'x', files })) });
+    expect(await kept()).toBe(0);
+  });
+
+  it('fills a gap when old answers were deleted', async () => {
+    for (let i = 0; i < 3; i++) await call('/api/build', papers);
+    await base.DB.prepare('DELETE FROM answers WHERE n = 0').run();
+    await call('/api/build', papers);
+    expect(await kept()).toBe(3);
+  });
+
   it('invents nothing while there are ready problems this player has not had', async () => {
     await base.DB.prepare('DELETE FROM cases').run();
     await base.DB.prepare("INSERT INTO cases (id, field, size, trap, made, proven, skin) VALUES ('c-ready', 'code', 'mid', 'x', 'ahead', 1, '{}')").run();
@@ -359,10 +380,10 @@ describe('money', () => {
   });
 
   it('lets one rented network take a fifth of the day at most, and nobody else notices', async () => {
-    const before = (await spent()).micros, broken = { ...priced, AI_FETCH: async () => { throw new Error('timeout'); }, AI_DOLLARS_PER_VISITOR: '0.002', AI_DOLLARS_PER_DAY: String((before + 100_000) / 1e6) };
+    const before = (await spent()).micros, broken = { ...priced, AI_FETCH: async () => { throw new Error('timeout'); }, AI_DOLLARS_PER_VISITOR: '0.002', AI_DOLLARS_TO_INVENT: '0.005', AI_DOLLARS_PER_DAY: String((before + 100_000) / 1e6) };
     const most = (before + 100_000) / 5;
     // Two hundred homes in one network of the new kind, and each asks until it gets a no.
-    for (let home = 0; home < 200; home += 20) await Promise.all(Array.from({ length: 20 }, (_, i) => call('/api/check', { ...rosa, text: 'hello' }, broken, `2001:db8:9:${(home + i + 1).toString(16)}::1`)));
+    for (let home = 0; home < 200; home += 20) await Promise.all(Array.from({ length: 20 }, (_, i) => call(i % 2 ? '/api/check' : '/api/cases', i % 2 ? { ...rosa, text: 'hello' } : { field: 'code', size: 'shop', had: CASES.map(({ id }) => id) }, broken, `2001:db8:9:${(home + i + 1).toString(16)}::1`)));
     expect((await spent()).micros - before).toBeLessThanOrEqual(most);
     expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...broken, AI_FETCH: priced.AI_FETCH }, '2001:db8:10:1::1')).data.live).toBe(true);
   });
@@ -477,6 +498,11 @@ describe('results', () => {
     await call('/api/plays', { ...play, scene: 'later', finished: true, worked: true, seconds: 900, skills: { frame: 3 } });
     await call('/api/plays', { ...play, scene: 'later', shared: true });
     expect(await base.DB.prepare('SELECT scene, finished, worked, shared, seconds, skills FROM plays WHERE id = ?').bind(play.id).first()).toEqual({ scene: 'later', finished: 1, worked: 1, shared: 1, seconds: 900, skills: '{"frame":3}' });
+  });
+
+  it('takes the results of every kind of job, in every place they have', async () => {
+    const all = { rosa: ['meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'decide', 'tell', 'later'], walt: ['meet', 'brief', 'choose', 'check', 'decide', 'friday'], post: ['meet', 'goal', 'choose', 'notes', 'why', 'later'] };
+    for (const [mission, scenes] of Object.entries(all)) for (const scene of scenes) expect((await call('/api/plays', { ...play, id: crypto.randomUUID(), mission, cause: 'none', scene })).data, `${mission} ${scene}`).toEqual({ saved: true });
   });
 
   it('takes no results from a game that does not exist', async () => {

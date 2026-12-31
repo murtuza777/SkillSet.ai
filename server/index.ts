@@ -2,14 +2,14 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
-import { AD_READERS, ASKS, FACTS, repairAds, repairLine, type AskId, type FactId, type ReaderId } from '../game/ad';
+import { AD_READERS, ASKS, FACTS, repairAds, repairLine, type AdRun, type AskId, type FactId, type ReaderId } from '../game/ad';
 import { draftRules, mendWith, readForm, rightOf, storyRules, toCase, withLazy, type Draft, type Order } from '../game/case-rules';
 import { CASES } from '../game/cases';
 import { FAMILIES, buildMission } from '../game/mission';
 import { pageRules, READERS } from '../game/page';
 import type { Scene } from '../game/play';
 import { SKINS } from '../game/skins';
-import { bestMatch } from '../game/text';
+import { bestMatch, tokens } from '../game/text';
 import { draw } from '../game/traps';
 import type { Skin } from '../game/types';
 import { MOMENTS, PAY_ORDER, WISHES, type Wish } from '../game/vote';
@@ -107,7 +107,7 @@ app.post('/api/talk', async (c) => {
   if (!mission) return missing(c);
   const open = untold(mission, body.before);
   // Somebody who types nearly the words of a ready question gets its answer. That needs no AI.
-  const plain = isOn(c.env) && bestMatch(body.text, open, ({ label, words }) => `${label} ${words.join(' ')}`, 3);
+  const plain = isOn(c.env) && tokens(body.text).length >= 3 && bestMatch(body.text, open, ({ label, words }) => `${label} ${words.join(' ')}`, 3);
   if (plain) return c.json({ live: true, say: plain.say, clue: plain.clue });
   const result = await asked(c, talk(mission, body.before, body.text));
   if (!result.live) return c.json(result);
@@ -126,7 +126,7 @@ app.post('/api/build', async (c) => {
   const job = build(mission, body, body.current);
   // Only ready-made cards in the envelope, and Quill's first try: others send exactly the same.
   const common = !body.text && !body.failed.length && !Object.keys(body.current).length;
-  const result = common ? await reused(c.env, job, () => asked(c, job), ({ files }) => files.length > 0 || !body.files.includes(mission.needs.file)) : await asked(c, job);
+  const result = common ? await reused(c.env, job, () => asked(c, job), ({ files }) => !body.files.includes(mission.needs.file) || files.some(({ name, code }) => body.files.includes(name) && mission.files.some((file) => file.name === name && file.code.trim() !== code.trim()))) : await asked(c, job);
   if (!result.live) return c.json(result);
   const { say, plain } = result.value;
   // Quill can only touch files that were in the envelope.
@@ -310,12 +310,15 @@ app.get('/api/missions/:id', async (c) => {
   return skin ? c.json({ skin }, 200, { 'cache-control': 'public, max-age=3600' }) : missing(c);
 });
 
+/** Where somebody can be in an ordinary job, in Walt's ad and in the page for the Harbour Post. */
+const SCENES = ['meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'rollout', 'decide', 'tell', 'later', 'choose', 'check', 'friday', 'goal', 'notes', 'why'] satisfies (Scene | AdRun['scene'] | 'goal' | 'notes' | 'why')[];
+
 const play = z.object({
   id: z.string().uuid(),
-  mission: id.refine((name) => name.startsWith('c-') || [...SKINS, ...CASES].some((skin) => skin.id === name)),
+  mission: id.refine((name) => name.startsWith('c-') || ['walt', 'post'].includes(name) || [...SKINS, ...CASES].some((skin) => skin.id === name)),
   cause: id,
   level: z.enum(['none', 'some', 'job']),
-  scene: z.enum(['meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'rollout', 'decide', 'tell', 'later'] satisfies Scene[]),
+  scene: z.enum(SCENES),
   finished: z.boolean(),
   worked: z.boolean().nullable(),
   shared: z.boolean(),

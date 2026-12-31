@@ -20,7 +20,7 @@ Inventing is the expensive part, up to ten times a whole game. So the AI only do
 
 - **Ready cards in the envelope.** Many players send Quill off with the same papers. The AI answers the same papers three times (`AI_ANSWERS_KEPT`), and after that one of those answers is drawn. The same goes for ads without words of your own. What a player typed is never kept.
 - **Questions that plain code understands.** Somebody who types nearly the words of a ready question gets its answer at once.
-- **A job that could not be finished.** A new job only starts when there is money left for all of it.
+- **A job that could not be finished.** A new job only starts when at least half of the visitor's cent for new jobs is left. That is enough to get to the end.
 
 ## The limits
 

@@ -62,11 +62,11 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
   // Where we are is the job's to say; how the camera stands is up to each scene.
   useEffect(() => { setStage({ stop: stopOf(mission.id, job.stop), look: mission.skin.client.look }); return () => setStage({ look: null, bug: null, machine: null, street: 'calm', power: true }); }, [mission, job.stop]);
 
-  const told = useRef('');
+  const told = useRef(''), mine = play.id;
   const report = useCallback(() => {
     const now = savedNow().job;
-    // On the way out another job may be open already.
-    if (!now || now.skin.id !== mission.id) return;
+    // On the way out another job may be open already, or the same one from the start.
+    if (now?.play.id !== mine) return;
     told.current = now.play.scene;
     const done = now.play.scene === 'later';
     api.played({
@@ -74,7 +74,7 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
       worked: now.play.final && works(now.play.final), shared: shared.current, seconds: Math.min(86_400, Math.round((Date.now() - now.started) / 1000)),
       skills: done ? Object.fromEntries(readSkills(mission, now.play).map((skill) => [skill.id, stars(skill)])) : null,
     });
-  }, [mission]);
+  }, [mission, mine]);
   // The server hears about the start, the end, and where somebody is when they leave. Each time is a row in the database.
   useEffect(() => { if (!told.current || play.scene === 'later') report(); }, [play.scene, report]);
   useEffect(() => {

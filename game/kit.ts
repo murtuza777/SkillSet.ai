@@ -103,6 +103,9 @@ const runLive = () => {
  * make a check say yes by giving `Promise.race` another meaning. Only `Error` stays open: people set the name of an error.
  */
 const LOCK = String.raw`
+const top = Object.prototype;
+// "o.toString = ..." on somebody's own object has to work, although nobody may change it for everybody.
+['constructor', 'toString', 'toLocaleString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable'].forEach((name) => { const value = top[name]; Object.defineProperty(top, name, { get() { return value; }, set(own) { if (this !== top) Object.defineProperty(this, name, { value: own, writable: true, enumerable: true, configurable: true }); }, configurable: false }); });
 const lock = (thing) => Object.freeze(thing);
 [Object, Array, String, Number, Boolean, Math, JSON, Promise, Map, Set, WeakMap, WeakSet, Date, RegExp, Symbol, Reflect, BigInt].forEach((thing) => { lock(thing); if (thing.prototype) lock(thing.prototype); });
 lock(Function.prototype);
@@ -130,13 +133,15 @@ const START = Date.UTC(2026, 2, 5, 19, 42);
 
 export const boxSource = ({ files, harness, mode, checks = [], key = '' }: BoxJob) =>
   [
-    // The files come first and by themselves: one that closes its own function too early still finds no key, no checks and no way to answer.
-    `(() => { 'use strict'; const FILES = {};`,
+    // Three rooms next to each other: the lock, the files, and the box itself. A file that closes its own function too early is still not in the room with the key.
+    `(() => { 'use strict';`,
     LOCK,
-    ...files.map(wrap),
-    `(() => { const post = postMessage.bind(null), tell = (m) => post({ ...m, key: ${JSON.stringify(key)} }); const START = ${START}; const CHECKS = {};`,
+    `})(); ((FILES) => { 'use strict'; const post = postMessage.bind(null), tell = (m) => post({ ...m, key: ${JSON.stringify(key)} }); const START = ${START}; const CHECKS = {};`,
     KIT,
     harness,
     ...checks.map(({ id, code }) => `CHECKS[${JSON.stringify(id)}] = async (t) => {\n${code}\n};`),
-    mode === 'checks' ? 'runChecks(); })(); })();' : 'runLive(); })(); })();',
+    mode === 'checks' ? 'runChecks();' : 'runLive();',
+    `})((() => { 'use strict'; const FILES = {};`,
+    ...files.map(wrap),
+    'return FILES; })());',
   ].join('\n');

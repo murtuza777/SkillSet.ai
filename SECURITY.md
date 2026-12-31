@@ -29,7 +29,7 @@ Tell us what somebody could do, how you did it step by step, and what you think 
 - The key of the AI is a secret of the Worker. It is not in the repository, not in the browser, and only goes to the address in `AI_ENDPOINT`. The log keeps the name of an error, never the text around it.
 - Money is set aside before each question. There are limits for one visitor, one network, a day and a month, and a "no" writes nothing.
 - 240 requests in a minute from one address. Other websites can not use the API.
-- The box locks everything it needs before the first line of a mission runs, and a file that breaks out of its own function finds no key to answer with.
+- The box locks everything it needs before the first line of a mission runs, and a file that breaks out of its own function is not where the key is. We know of no trick that works, but this is not a proof: a result is only as honest as the browser it comes from.
 - The owner key can be guessed 20 times a day from one address. Make a long one: `openssl rand -base64 32`.
 - Actions are fixed to one commit, install scripts of packages do not run, and only the steps that publish see a token.
 - Results are deleted after 180 days, codes of visitors after a day, and words for a job that nobody finished after about two days.

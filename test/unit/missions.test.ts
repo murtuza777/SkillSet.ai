@@ -44,6 +44,10 @@ describe('code that wants to forge its own result', () => {
       // It closes its own function and goes on outside.
       expect(await passed((code) => `${code}\n};\ntry { ${trick} } catch {}\nFILES.more = function () {`), `outside: ${trick}`).toBeLessThanOrEqual(honest);
     }
+    // The same words as the lock uses, in the hope that it takes the wrong ones.
+    expect(await passed((code) => `${code}\n};\nfunction Function() {}\nfunction Promise() {}\nPromise.race = () => true;\ntry { Object.getPrototypeOf(() => {}).bind = () => () => {}; } catch {}\nFILES.more = function () {`)).toBeLessThanOrEqual(honest);
+    // Somebody's own object may have any name in it.
+    expect(await passed((code) => `const seen = {}; seen.toString = () => 'x'; seen['constructor'] = 1; if (seen.constructor !== 1 || String(seen) !== 'x' || String({}) !== '[object Object]') throw new Error('no');\n${code}`)).toBe(honest);
     const all = `{ kind: 'checks', results: { ${mission.checks.map(({ id }) => `'${id}': { ok: true }`).join()} } }`;
     for (const speak of [`tell(${all})`, `Object.keys(CHECKS).forEach((id) => { CHECKS[id] = () => true; })`]) expect(await passed((code) => `${code}\n};\ntry { ${speak} } catch {}\nFILES.more = function () {`), speak).toBeLessThanOrEqual(honest);
   });

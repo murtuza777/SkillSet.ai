@@ -25,7 +25,7 @@ const below = (spent: number, limit: number) => spent < limit;
 const PARTS = 3;
 
 /** One network, such as a rented server with thousands of addresses, gets a fifth of the day at most. For an old-style address that is the visitor alone. */
-const mostOfOneNetwork = (env: Env, kind: Purse) => Math.max(PARTS * purse(env, kind), micros(env.AI_DOLLARS_PER_DAY) / 5);
+const mostOfOneNetwork = (env: Env) => Math.max(PARTS * (purse(env, 'play') + purse(env, 'make')), micros(env.AI_DOLLARS_PER_DAY) / 5);
 
 /** Looks if there is room for a call, and writes nothing. So nobody can fill the database with questions that get a no. */
 export const refused = async (env: Env, request: Request, worst: number, kind: Purse): Promise<'busy' | 'used' | null> => {
@@ -41,8 +41,8 @@ export const refused = async (env: Env, request: Request, worst: number, kind: P
 export const reserve = async (env: Env, request: Request, worst: number, kind: Purse): Promise<Aside | 'busy' | 'budget' | 'month'> => {
   const day = today(), who = await whoIs(env, request, day), net = who.split('-')[0];
   const own = await env.DB.prepare(
-    'INSERT INTO visits (day, who, kind, times) SELECT ?1, ?2, ?3, ?4 WHERE ?4 <= ?5 AND ?4 + (SELECT COALESCE(SUM(times), 0) FROM visits WHERE day = ?1 AND who >= ?6 AND who < ?7 AND kind = ?3) <= ?8 ON CONFLICT (day, who, kind) DO UPDATE SET times = times + ?4 WHERE times + ?4 <= ?5',
-  ).bind(day, who, `aside-${kind}`, worst, PARTS * purse(env, kind), `${net}-`, `${net}.`, mostOfOneNetwork(env, kind)).run();
+    `INSERT INTO visits (day, who, kind, times) SELECT ?1, ?2, ?3, ?4 WHERE ?4 <= ?5 AND ?4 + (SELECT COALESCE(SUM(times), 0) FROM visits WHERE day = ?1 AND who >= ?6 AND who < ?7 AND kind IN ('aside-play', 'aside-make')) <= ?8 ON CONFLICT (day, who, kind) DO UPDATE SET times = times + ?4 WHERE times + ?4 <= ?5`,
+  ).bind(day, who, `aside-${kind}`, worst, PARTS * purse(env, kind), `${net}-`, `${net}.`, mostOfOneNetwork(env)).run();
   if (own.meta.changes !== 1) return 'busy';
   const [first, all] = await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO spend (day) VALUES (?)').bind(day),
@@ -85,7 +85,7 @@ const usedBy = async (env: Env, day: string, who: string, kind: Purse) => {
   return { micros: had(`micros-${kind}`), aside: had(`aside-${kind}`), calls: had('ai') };
 };
 
-/** Is there enough left to finish a new job? One that stops in the middle costs money and gives nobody anything. */
+/** Is at least half of the part for new jobs left? Every step only needs something left, so a job that starts like this gets to its end. */
 export const roomToInvent = async (env: Env, request: Request) =>
   below((await usedBy(env, today(), await whoIs(env, request, today()), 'make')).micros, purse(env, 'make') / 2);
 
