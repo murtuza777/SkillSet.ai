@@ -1,19 +1,20 @@
 {
-  "long": 110.1,
-  "bytes": {"guide.mp4": 18271704, "guide-tall.mp4": 15213745},
+  "long": 125.47,
+  "bytes": {"guide.mp4": 19627132, "guide-tall.mp4": 16956405},
   "chapters": [
     {"id": "start", "name": "The idea", "at": 0.0, "scenes": []},
-    {"id": "call", "name": "A call", "at": 5.1, "scenes": ["town/town", "town/offer"]},
-    {"id": "ask", "name": "Ask", "at": 13.17, "scenes": ["job/meet", "page/meet", "ad/meet"]},
-    {"id": "wrong", "name": "Make it go wrong", "at": 20.47, "scenes": ["job/plan"]},
-    {"id": "scout", "name": "Scout", "at": 32.93, "scenes": []},
-    {"id": "quill", "name": "Tell Quill", "at": 38.6, "scenes": ["job/brief", "ad/brief"]},
-    {"id": "test", "name": "Test the fix", "at": 47.63, "scenes": ["job/desk", "job/direct", "ad/check"]},
-    {"id": "dark", "name": "Explain it", "at": 59.43, "scenes": ["job/dark", "job/code", "job/light"]},
-    {"id": "decide", "name": "Decide", "at": 69.17, "scenes": ["job/decide", "job/tell", "ad/decide"]},
-    {"id": "month", "name": "One month later", "at": 75.13, "scenes": ["job/later", "page/later", "ad/friday"]},
-    {"id": "career", "name": "Your work", "at": 83.03, "scenes": []},
-    {"id": "big", "name": "Bigger companies", "at": 89.47, "scenes": ["job/rollout"]},
-    {"id": "own", "name": "Your own job", "at": 98.4, "scenes": []}
+    {"id": "call", "name": "A call", "at": 7.3, "scenes": ["town/town", "town/offer"]},
+    {"id": "ask", "name": "Ask", "at": 15.33, "scenes": ["job/meet", "page/meet", "ad/meet"]},
+    {"id": "wrong", "name": "Make it go wrong", "at": 23.43, "scenes": ["job/plan"]},
+    {"id": "scout", "name": "Scout", "at": 35.9, "scenes": []},
+    {"id": "quill", "name": "Tell Quill", "at": 41.57, "scenes": ["job/brief", "ad/brief"]},
+    {"id": "test", "name": "Test the fix", "at": 51.63, "scenes": ["job/desk", "job/direct", "ad/check"]},
+    {"id": "dark", "name": "On your own", "at": 64.8, "scenes": ["job/dark", "job/code", "job/light"]},
+    {"id": "decide", "name": "Decide", "at": 75.83, "scenes": ["job/decide", "ad/decide", "page/goal", "page/choose"]},
+    {"id": "explain", "name": "Explain", "at": 83.5, "scenes": ["job/tell", "page/why"]},
+    {"id": "month", "name": "One month later", "at": 89.33, "scenes": ["job/later", "page/later", "ad/friday"]},
+    {"id": "career", "name": "Your work", "at": 97.73, "scenes": []},
+    {"id": "big", "name": "Bigger companies", "at": 103.93, "scenes": ["job/rollout"]},
+    {"id": "own", "name": "Your own job", "at": 112.87, "scenes": []}
   ]
 }
