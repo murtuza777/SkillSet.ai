@@ -62,9 +62,12 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
   // Where we are is the job's to say; how the camera stands is up to each scene.
   useEffect(() => { setStage({ stop: stopOf(mission.id, job.stop), look: mission.skin.client.look }); return () => setStage({ look: null, bug: null, machine: null, street: 'calm', power: true }); }, [mission, job.stop]);
 
+  const told = useRef('');
   const report = useCallback(() => {
     const now = savedNow().job;
-    if (!now) return;
+    // On the way out another job may be open already.
+    if (!now || now.skin.id !== mission.id) return;
+    told.current = now.play.scene;
     const done = now.play.scene === 'later';
     api.played({
       id: now.play.id, mission: mission.id, cause: mission.cause, level: now.play.level, scene: now.play.scene, finished: done,
@@ -72,7 +75,13 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
       skills: done ? Object.fromEntries(readSkills(mission, now.play).map((skill) => [skill.id, stars(skill)])) : null,
     });
   }, [mission]);
-  useEffect(() => { report(); }, [play.scene, report]);
+  // The server hears about the start, the end, and where somebody is when they leave. Each time is a row in the database.
+  useEffect(() => { if (!told.current || play.scene === 'later') report(); }, [play.scene, report]);
+  useEffect(() => {
+    const leave = () => { if (document.hidden && told.current !== savedNow().job?.play.scene) report(); };
+    document.addEventListener('visibilitychange', leave);
+    return () => { document.removeEventListener('visibilitychange', leave); if (told.current !== savedNow().job?.play.scene) report(); };
+  }, [report]);
   useEffect(() => { soon(soonIn(mission, play.scene)); }, [mission, play.scene]);
 
   // Moves are applied to the newest state, because checks and AI answers arrive late. Some arrive when another job is open.
