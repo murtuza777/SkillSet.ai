@@ -63,7 +63,7 @@ export const soonIn = (mission: Mission, scene: string): Spoken[] => {
       ...(mission.other ? [...breaths(mission.other.says).map((text) => ({ by: mission.other!.ai ? 'speaker' : mission.other!.look, text })), ...them(...dispute(mission))] : []),
     ];
     case 'meet': return [...mission.questions.map(({ say }) => ({ by, text: breaths(say)[0] })), ...quill(mission.wording.sure), { by: 'scout', text: 'Go on. Make it go wrong.' }];
-    case 'plan': return quill('Hi! I know nothing. Show me things.', 'Mmm. Facts.', 'Tasty. And which file is it about?');
+    case 'plan': return quill('Hi! I know nothing. What did you find out?', 'Mmm. Facts.', 'Mmm. And which part is it about?');
     case 'brief': return quill(...mission.fixes.filter(({ kind }) => kind === 'tempting' || kind === 'right').map(({ say }) => boastOf(say)), 'Hm. That should not happen.', 'Typing. Mostly with the big hammer.', 'Not testing it. Ledger does that.');
     case 'desk': return [...quill('Oh. You never said. I never asked.', 'Tell me what to build.', 'Is something wrong? All my checks pass.', 'See? It held. Ship it!'), ...them('So what broke?')];
     case 'direct': return quill(...mission.fixes.map(({ say }) => boastOf(say)), 'Building exactly what you said.', 'Not one word more.');
