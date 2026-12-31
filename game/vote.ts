@@ -36,7 +36,7 @@ export const NEVER_ASKED: Asked = { id: '', times: 0, day: '', vote: null, sent:
 /** After so many times "Not now" nobody hears the question again. */
 const MOST = 3;
 /** Whoever is gone sooner has not seen anything to vote about. */
-const SOON = 20;
+export const SOON = 20;
 
 /** The day where the player lives, so "another day" is a new morning for them. */
 export const dayOf = (now: Date) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -50,11 +50,12 @@ export const isOver = (scene: string) => LAST.includes(scene);
 export const mayAsk = (moment: Moment, { asked, today, played = 0, seconds = 0, left }: { asked: Asked; today: string; played?: number; /** Since the page opened. */ seconds?: number; left?: Left }) => {
   if (asked.vote || asked.times >= MOST || asked.day === today) return false;
   if (moment === 'leave') return Boolean(left && left.scene !== 'meet' && !isOver(left.scene) && left.seconds >= SOON);
-  // The day's money can be gone before somebody has seen anything of the game.
-  if (moment === 'empty') return played > 0;
-  if (moment === 'exit') return played > 0 && seconds >= SOON;
+  if (moment === 'exit' || moment === 'empty') return played > 0 && seconds >= SOON;
   return true;
 };
+
+/** Two open tabs share one browser, and one browser has one vote. The one that knows more is right. */
+export const furthest = (mine: Asked, other?: Asked): Asked => (!other || (!other.vote && (mine.vote || mine.times > other.times)) ? mine : other);
 
 /** It was there. That counts at once, so nobody sees it again after a refresh. */
 export const askedNow = (asked: Asked, today: string, newId: () => string): Asked => ({ ...asked, id: asked.id || newId(), times: asked.times + 1, day: today });

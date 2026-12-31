@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { askedNow, dayOf, jobsOf, mayAsk, NEVER_ASKED, PAY_ORDER, PAYS, type Asked } from '@/game/vote';
+import { askedNow, dayOf, furthest, jobsOf, mayAsk, NEVER_ASKED, PAY_ORDER, PAYS, type Asked } from '@/game/vote';
 
 const today = '2027-01-05';
 const now = { asked: NEVER_ASKED, today };
@@ -8,9 +8,10 @@ const id = () => 'made-once';
 
 describe('when the vote may come up', () => {
   it('after every finished job', () => expect(mayAsk('end', now)).toBe(true));
-  it('when the AI money is gone, but only for people who have played', () => {
-    expect(mayAsk('empty', { ...now, played: 1 })).toBe(true);
-    expect(mayAsk('empty', now)).toBe(false);
+  it('when the AI money runs out, but only for people who have played, and not in the first seconds', () => {
+    expect(mayAsk('empty', { ...now, played: 1, seconds: 60 })).toBe(true);
+    expect(mayAsk('empty', { ...now, played: 1, seconds: 3 })).toBe(false);
+    expect(mayAsk('empty', { ...now, seconds: 60 })).toBe(false);
   });
   it('on leaving a job, but not from its first screen, not at once, and not from its last screen', () => {
     expect(mayAsk('leave', { ...now, left: { scene: 'desk', seconds: 90 } })).toBe(true);
@@ -41,6 +42,17 @@ describe('when the vote may come up', () => {
   it('keeps the same number for the same browser', () => {
     const asked = askedNow(NEVER_ASKED, today, () => 'first');
     expect(askedNow(asked, '2027-01-06', () => 'second').id).toBe('first');
+  });
+  it('believes the tab that knows more, so two open tabs are still one vote', () => {
+    const vote = { id: 'a', want: 'yes', moment: 'end', career: null, jobs: 1 } as const;
+    const voted: Asked = { id: 'a', times: 1, day: today, vote, sent: true };
+    const notNow = askedNow(NEVER_ASKED, today, id);
+    expect(furthest(NEVER_ASKED, voted)).toBe(voted);
+    expect(furthest(voted, NEVER_ASKED)).toBe(voted);
+    expect(furthest(voted, { ...notNow, times: 3 })).toBe(voted);
+    expect(furthest(NEVER_ASKED, notNow)).toBe(notNow);
+    expect(furthest(notNow, NEVER_ASKED)).toBe(notNow);
+    expect(furthest(notNow, undefined)).toBe(notNow);
   });
   it('uses the day of the player, not of London', () => expect(dayOf(new Date(2027, 0, 5, 0, 30))).toBe(today));
 });

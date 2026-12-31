@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 
-import { askedNow, dayOf, isOver, jobsOf, mayAsk, type Answers, type Left, type Moment } from '@/game/vote';
+import { askedNow, dayOf, isOver, jobsOf, mayAsk, SOON, type Answers, type Left, type Moment } from '@/game/vote';
 
 import { api } from '../api';
 import { save, savedNow } from '../store';
@@ -11,8 +11,8 @@ import { save, savedNow } from '../store';
 interface Open { moment: Moment; then?: () => void }
 export const useVote = create<{ open: Open | null }>(() => ({ open: null }));
 
-/** A film, a card, the wipe, or somebody who is writing. Nothing may fall on top of these. */
-const busy = () => Boolean(document.querySelector('[role=dialog], dialog[open], .wipe') || document.activeElement?.matches('input, textarea'));
+/** A film, a card, the wipe, the menu, the choice of work, a job that is being invented, or somebody who is writing. Nothing may fall on top of these. */
+const busy = () => Boolean(document.querySelector('[role=dialog], dialog[open], .wipe, .menu-box .menu, .choice, .offer:has(input:disabled)') || document.activeElement?.matches('input, textarea'));
 
 /** Shows the card, whatever the rules say. For somebody who asked for it. */
 export const openVote = (moment: Moment, then?: () => void) => {
@@ -54,13 +54,17 @@ export const askInTown = ({ scene, started }: { scene: string; started: number }
 
 /** The wipe needs this long until the town is free. */
 const ARRIVED = 950;
-/** `spent`: the free AI is over for now. That says more than how the last job went, so it comes first. */
+/** It was used up when the page opened. Then nobody just ran out of it, and a card would come out of nowhere. */
+let before = false;
+/** `spent`: the free AI is over for now. If that happened while somebody played, it says more than how the last job went, so it comes first. */
 export const useAskInTown = (here: boolean, spent: boolean) => useEffect(() => {
-  if (!here || !(waiting || spent)) return;
+  if (spent && performance.now() < SOON * 1000) before = true;
+  const empty = spent && !before;
+  if (!here || !(waiting || empty)) return;
   const timer = setTimeout(() => {
     const now = waiting;
     waiting = null;
-    if (spent) askVote('empty');
+    if (empty) askVote('empty');
     else if (now) askVote(now.moment, undefined, now.left);
   }, ARRIVED);
   return () => clearTimeout(timer);

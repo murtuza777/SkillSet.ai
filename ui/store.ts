@@ -8,7 +8,7 @@ import { OWN_DOORS } from '@/game/fields';
 import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Level, Skin } from '@/game/types';
-import { NEVER_ASKED, type Asked } from '@/game/vote';
+import { furthest, NEVER_ASKED, type Asked } from '@/game/vote';
 import type { StopId } from '@/world/stage';
 import { STOPS } from '@/world/town-map';
 
@@ -114,6 +114,15 @@ export const save = (change: Partial<Saved> | ((now: Saved) => Partial<Saved>)) 
   }
   listeners.forEach((tell) => tell());
 };
+
+if (typeof window !== 'undefined') window.addEventListener('storage', ({ key, newValue }) => {
+  if (key !== KEY || !newValue || !state) return;
+  try {
+    const { asked } = JSON.parse(newValue) as Partial<Saved>;
+    state = { ...state, asked: furthest(state.asked, asked) };
+    listeners.forEach((tell) => tell());
+  } catch { /* Not ours, so nothing changes. */ }
+});
 
 /** Puts every open job down. What was earned stays. */
 export const leaveAll = () => save({ job: null, parked: {}, page: null, ad: null, calls: [] });

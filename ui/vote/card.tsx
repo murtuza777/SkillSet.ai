@@ -10,6 +10,7 @@ import { Heading } from '../kit/heading';
 import { Letter } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
 import { sound } from '../sound';
+import { useSaved } from '../store';
 import { answer, closeVote, useSendLater, useVote } from './ask';
 
 type Step = 'want' | 'pay' | 'wish' | 'thanks';
@@ -44,6 +45,7 @@ const Card = ({ moment }: { moment: Moment }) => {
   const [step, setStep] = useState<Step>('want');
   const [said, setSaid] = useState<Partial<Answers>>({});
   const { title, about } = ASKS[step];
+  const sent = useSaved()?.asked.sent;
   useEffect(() => {
     if (!box.current?.open) box.current?.showModal();
     box.current?.querySelector('h2')?.focus();
@@ -61,17 +63,17 @@ const Card = ({ moment }: { moment: Moment }) => {
   const say = (part: Partial<Answers>) => { const all = { ...said, ...part } as Answers; setSaid(all); answer(moment, all); };
   const want = (value: Want) => { say({ want: value }); if (value === 'no') thanks(); else setStep('pay'); };
   return (
-    <dialog ref={box} className={`vote is-${step}`} aria-labelledby={id} aria-describedby={`${id}-about`} onClose={closeVote}
+    <dialog ref={box} className={`vote is-${step}`} aria-labelledby={id} onClose={closeVote}
       onClickCapture={(event) => { if (performance.now() - since.current < READ) { event.preventDefault(); event.stopPropagation(); } }}>
       <Letter tilt={-0.8}>
         <Heading key={step} level="h2"><span id={id}>{title}</span></Heading>
-        <p id={`${id}-about`}>{about}</p>
+        <p aria-live="polite">{about}</p>
         {step === 'want' && <Slabs key={`${step}s`} label={title}>{(Object.keys(WANTS) as Want[]).map((value) => <Slab key={value} onClick={() => want(value)}>{WANTS[value]}</Slab>)}</Slabs>}
         {step === 'pay' && <Slabs key={`${step}s`} label={title}>{PAY_ORDER.map((pay) => <Slab key={pay} onClick={() => { say({ pay }); setStep('wish'); }}>{PAYS[pay]}</Slab>)}</Slabs>}
         {step === 'wish' && <Wishes onSend={(wish, note) => { say({ wish, note }); thanks(); }} onSkip={thanks} />}
         {step === 'want' && <button type="button" className="word" onClick={() => { sound('back'); close(); }}>Not now</button>}
         {step === 'pay' && <button type="button" className="word" onClick={() => { sound('back'); setStep('wish'); }}>Skip</button>}
-        {step === 'thanks' && <><i className="stamp" aria-hidden="true">Counted</i><Slab tone="sun" size="small" onClick={close}>Go on</Slab></>}
+        {step === 'thanks' && <>{sent && <i className="stamp" aria-hidden="true">Counted</i>}<Slab tone="sun" size="small" onClick={close}>Go on</Slab></>}
       </Letter>
     </dialog>
   );
