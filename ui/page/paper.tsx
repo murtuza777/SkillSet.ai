@@ -38,7 +38,7 @@ export const Paper = ({ page }: { page: PageSpec }) => {
       </div>
       {page.stories > 1 && <ul>{MORE.slice(0, page.stories - 1).map((line, n) => <li key={line}><b>{line}</b><span>{SHORT[n]}</span></li>)}</ul>}
       {page.times === 'below' && boats}
-      {page.times === 'menu' && <div className="menu"><span>Menu</span><span>Ferry times: page 12</span></div>}
+      {page.times === 'menu' && <div className="inside"><span>Menu</span><span>Ferry times: page 12</span></div>}
     </div>
   );
 };

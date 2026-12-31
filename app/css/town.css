@@ -49,7 +49,9 @@
 .notebook { position: absolute; right: var(--edge); top: calc(var(--edge) * .42 + 62px); width: min(500px, 42vw); display: flex; justify-content: flex-end; pointer-events: none !important; } .notebook .paper { width: 218px; margin-left: -26px; animation: o-land .52s cubic-bezier(.3, 0, .3, 1) both; } .notebook .sheet { font-size: 17px; line-height: 1.22; padding: 12px 14px 16px; min-height: 96px; }
 @keyframes o-land { 0% { transform: translate(-54vw, 34vh) rotate(-40deg) scale(.3); opacity: 0; } 16% { opacity: 1; } 78% { transform: translate(6px, -8px) rotate(6deg) scale(1.12); } 88% { transform: translate(0, 3px) scale(.95); } 100% { transform: none; } } .transcript { position: absolute; left: var(--edge); top: calc(var(--edge) * .42 + 156px); width: min(420px, 40vw); z-index: 7; animation: o-shove .24s var(--out) both; --from: -20%; } .transcript .sheet { max-height: 46vh; display: grid; gap: 8px; } .transcript .you { color: #6b4d00; }
 
-@media (max-height: 700px) and (min-width: 721px) { .notebook .sheet { font-size: 15px; min-height: 76px; } .notebook .paper { width: 180px; } .places ul { gap: 4px; } .shown { display: none; } }
+@media (max-height: 700px) and (min-width: 721px) { .notebook .sheet { font-size: 15px; min-height: 76px; } .notebook .paper { width: 180px; } .places ul { gap: 4px; } }
+/* Your skills would lie on the name of the bug. */
+@media (max-height: 790px) and (min-width: 721px) { .shown { display: none; } }
 @media (max-width: 720px) {
   .town, .jar-shelf { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--edge) calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
   .yours { top: calc(var(--edge) * .42 + 50px); gap: 6px; } .yours .word { white-space: nowrap; } .yours .long { display: none; } .roofs { clip-path: inset(108px 0 124px); } .roof button { font-size: 15px; }

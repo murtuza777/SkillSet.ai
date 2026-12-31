@@ -11,6 +11,9 @@ import type { App } from './use-app';
 type Knob = NonNullable<Screen['knobs']>[number];
 
 /** What goes in. Touch a line and it changes to the next value that makes sense. */
+/** A date as year, month and day is no list to count: "3" next to it reads like a part of it. */
+const plain = (rows: string[]) => rows.length > 0 && rows.every((row) => /^-?\d+(\.\d+)?$/.test(row));
+
 const Knobs = ({ knobs, press, down, hint, busy }: { knobs: Knob[]; press: (id: string) => void; down: string | null; hint?: string | null; busy: boolean }) => (
   <div className={`knobs n${knobs.length}`} role="group" aria-label="What goes in">
     {knobs.map(({ id, label, value, rows, fixed }) => {
@@ -18,7 +21,7 @@ const Knobs = ({ knobs, press, down, hint, busy }: { knobs: Knob[]; press: (id: 
       const inside = (
         <>
           <span className="name">{label}</span>
-          {rows && !rows.length ? <b>nobody</b> : <b>{value}</b>}
+          {rows && !rows.length ? <b>nobody</b> : !(rows && plain(rows)) && <b>{value}</b>}
           {rows && rows.length > 0 && <span className="rows">{rows.map((row, i) => <i key={i}>{row}</i>)}{more > 0 && <i>and {more} more</i>}</span>}
         </>
       );

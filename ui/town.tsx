@@ -88,7 +88,7 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
     // Every new job is played through by the machine before a person sees it.
     const skin = await makeOwn(wish.trim(), saved.career ?? 'code', () => setBusy('Now we test it, so you can really solve it...'));
     setBusy('');
-    if (typeof skin === 'string') return setNote({ off: 'Nobody calls tonight. Try the jobs in town.', budget: 'No more calls today. Try again tomorrow.', month: 'The free AI is used up for this month. The jobs in town still ring.', used: 'You used all your free AI for today. More tomorrow!', limit: 'That was your last free job for today. More tomorrow!', error: 'That did not work. Try another place, or try again in a minute.' }[skin]);
+    if (typeof skin === 'string') return setNote({ off: 'Nobody calls tonight. Try the jobs in town.', budget: 'No more calls today. Try again tomorrow.', month: 'The free AI is used up for this month. The jobs in town still ring.', used: 'You used all your free AI for today. More tomorrow!', limit: 'No new jobs from this connection any more today. More tomorrow! The jobs in town still ring.', error: 'That did not work. Try another place, or try again in a minute.' }[skin]);
     sound('ring');
     setNote(`${skin.client.name} called, from ${skin.place}. Take the job?`);
     setWish('');
@@ -103,7 +103,7 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
         <button type="submit" disabled={wish.trim().length < 3 || Boolean(busy) || live === false}>Ring</button>
       </form>
       <div role="status">{(busy || note || live === false) && <p className="hook small">{busy || note || (spent ?? 'Nobody calls tonight. The AI is asleep.')}</p>}</div>
-      {saved.made.length > 0 && <ul className="made scroll">{saved.made.map((skin) => <li key={skin.id}><Slab size="small" more={`${skin.place}${saved.best[skin.id] ? `. Best: ${saved.best[skin.id].stars} of 18` : ''}`} onClick={() => onPlay(skin)}>{skin.title}</Slab></li>)}</ul>}
+      {saved.made.length > 0 && <ul className="made scroll">{saved.made.map((skin) => <li key={skin.id}><Slab size="small" more={`${skin.id === saved.job?.skin.id || skin.id in saved.parked ? 'Half done. ' : ''}${skin.place}${saved.best[skin.id] ? `. Best: ${saved.best[skin.id].stars} of 18` : ''}`} onClick={() => onPlay(skin)}>{skin.title}</Slab></li>)}</ul>}
       <Slab tone="back" size="small" onClick={no}>Not now</Slab>
     </>
   );
@@ -294,7 +294,7 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
   const jars = saved.caught.length;
   const field = FIELDS.find(({ id }) => id === saved.career);
   const ask = (what: 'level' | 'career') => { sound('tap'); setAsking(asking === what ? null : what); };
-  const more = ({ field: kind, size, half, call }: Door) => (kind ? <>{half ? 'Half done' : call?.fresh ? 'Brand new' : KIND[size ?? 'shop']}{saved.career !== kind && `, ${FIELDS.find(({ id }) => id === kind)!.name}`}{call && <i className="left" style={left(call)} />}</> : undefined);
+  const more = ({ field: kind, size, half, call }: Door) => (kind ? <>{half ? 'Half done' : call?.fresh ? 'Brand new' : KIND[size ?? 'shop']}{saved.career !== kind && `, ${FIELDS.find(({ id }) => id === kind)!.name}`}{call && <i className="left" style={left(call)} />}</> : half ? 'Half done' : undefined);
   return (
     <main className={`ui game town ${at || asking ? 'at' : ''}`} style={{ '--doors': doors.length } as CSSProperties}>
       <Heading className="sr">The town at night. Choose who you want to help.</Heading>
