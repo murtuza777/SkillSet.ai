@@ -1,4 +1,4 @@
-import type { FieldId } from './types';
+import type { FieldId, Skin } from './types';
 
 export type { FieldId } from './types';
 
@@ -24,6 +24,10 @@ export const FIELDS: Field[] = [
 ];
 
 export const fieldOf = (job: string): Field => FIELDS.find(({ jobs }) => jobs.includes(job)) ?? FIELDS[0];
+/** The kind of work a job is, made up or from our own street. */
+export const workOf = ({ id, case: made }: Pick<Skin, 'id' | 'case'>): FieldId => made?.field ?? fieldOf(id).id;
+/** Only in this work is there code to see, so nobody else is asked how much of it they want. */
+export const hasCode = (skin: Pick<Skin, 'id' | 'case'>) => workOf(skin) === 'code';
 
 /** A door with work that is not a mission from `SKINS`: it has its own rules and its own scenes. */
 export interface OwnDoor {

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { FIRST } from '@/game/cases/first';
-import { fieldOf, FIELDS } from '@/game/fields';
+import { FIELDS, hasCode, workOf } from '@/game/fields';
 import { buildMission, withFix } from '@/game/mission';
 import type { FieldId, Level, Skin } from '@/game/types';
 import { happen, hear, setMoods, setStage, stage, useStage, type Shot } from '@/world/stage';
@@ -139,6 +139,7 @@ const TODO = { buy: ['Is it? Try it.', 'Buy one.'], rain: ['Now pull the lever.'
 /**
  * The first minute: how it works, the AI says "fixed", you pull a lever, it lied, you catch the bug. Then what you want
  * to get good at, and somebody from there calls. A friend's link brings its own caller, and nobody asks for a career.
+ * Only who gets a job with code in it has to say how much of it they want to see.
  * `onLook` is for people who want to see what else there is.
  */
 export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLook }: {
@@ -167,6 +168,12 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
   const asks = beat === 'career' || beat === 'level';
   const shot: Shot = beat === 'how' || beat === 'ring' || (asks && !got) ? 'room' : beat === 'caught' || asks ? 'jar' : 'machine';
   useShot({ place: 'studio', shot, stop: 'rosa', power: true });
+
+  const answer = (level: Level) => { onLevel(level, got); setBeat('ring'); };
+  const askLevel = (next: Skin) => { if (hasCode(next)) setBeat('level'); else answer('none'); };
+  /** After the first catch, and for who skips it. */
+  const onward = useRef(() => {});
+  useEffect(() => { onward.current = () => { if (invited) askLevel(invited); else setBeat('career'); }; });
 
   useEffect(() => { if (caller) soon([{ by: caller.client.look, text: caller.hello }]); }, [caller]);
   useEffect(() => {
@@ -197,7 +204,7 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
       setStage({ bug: { family: FIRST.family, cause: FIRST.id, state: 'caught' }, jars: [FIRST_JAR], machine: machine && { ...machine, broken: false } });
       happen('burst', { where: 'bug', kind: 'star' });
       happen('shake', 0.5);
-      const ask = setTimeout(() => setBeat(invited ? 'level' : 'career'), 1900);
+      const ask = setTimeout(() => onward.current(), 1900);
       return () => clearTimeout(ask);
     }
     // The answer on the table is old now, and it would shine through the question.
@@ -223,20 +230,19 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
   const wrong = Boolean(app.screen?.broken);
   const screen = app.screen && { ...app.screen, knobs: app.screen.knobs?.map((knob) => ({ ...knob, fixed: true })), buttons: app.screen.buttons.map((button) => ({ ...button, off: button.off || wrong })) };
 
-  const answer = (level: Level) => { onLevel(level, got); setBeat('ring'); };
   const choose = (field: FieldId) => {
     onCareer(field);
-    setCaller(callerFor(field));
-    // Only who wants to work with code has to say how much of it.
-    if (field === 'code') setBeat('level'); else answer('none');
+    const next = callerFor(field);
+    setCaller(next);
+    askLevel(invited ?? next);
   };
-  const skip = () => { sound('back'); setBeat(invited ? 'level' : 'career'); };
+  const skip = () => { sound('back'); onward.current(); };
   const go = () => setBeat('boast');
   const drive = () => { if (!caller) return; sound('horn'); onDrive(caller); };
   useEnter({ how: go, alarm: grab, ring: drive }[beat as string] ?? null);
 
   const playing = beat === 'boast' || beat === 'try' || beat === 'alarm';
-  const work = caller && (FIELDS.find(({ id }) => id === caller.case?.field) ?? fieldOf(caller.id));
+  const work = caller && FIELDS.find(({ id }) => id === workOf(caller));
   return (
     <main className={`ui game cold is-${beat}`}>
       <div className="top">{(beat === 'how' || beat === 'boast' || beat === 'try') && <button type="button" className="word" onClick={skip}>Skip</button>}<GuideWord /><Menu /></div>
