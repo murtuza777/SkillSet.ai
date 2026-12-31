@@ -25,7 +25,7 @@
 .dock .levers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; animation: st-under .34s var(--out); } .dock .lever { max-width: none; font-size: 16px; min-height: 50px; } .levers > :last-child:nth-child(odd) { grid-column: 1 / -1; } .dock .lever.slow { justify-content: center; font-size: 20px; min-height: 56px; }
 .views { display: grid; grid-template-columns: repeat(3, auto); background: var(--ink); clip-path: var(--cut-b); padding: 0 6px; } .views button { min-height: 46px; padding: 0 6px; font: 800 16.5px/1.1 var(--talk); text-align: center; color: var(--soft); border-bottom: 4px solid #0000; } .views [aria-pressed=true] { color: var(--sun); border-color: var(--sun); } .views button:is(:hover, :focus-visible) { color: var(--paper); outline: 0; } .views button:focus-visible { box-shadow: inset 0 0 0 3px var(--paper); } .views [data-next] { color: var(--paper); }
 .views .dot { display: inline-block; width: 11px; height: 11px; margin-left: 7px; background: var(--tomato); border-radius: 50%; } .views .dot.good { background: #45c795; }
-.turn { min-height: 0; flex: 0 1 auto !important; position: relative; padding-bottom: 26px; } .turn .over { position: absolute; left: 14px; bottom: 4px; } .try-more { flex: none; }
+.turn { min-height: 0; flex: 0 1 auto !important; display: flex; flex-direction: column; align-items: flex-start; } .turn > .card { flex: 0 1 auto; min-height: 0; width: 100%; display: flex; } .turn > .card > * { flex: 1; min-width: 0; min-height: 0; } .turn .paper { display: flex; } .turn .sheet { flex: 1; min-width: 0; min-height: 0; overflow: auto; } .turn .over { flex: none; position: relative; margin: -9px 0 0 14px; } .try-more { flex: none; }
 
 .dock .phone.any .glass { max-height: none; }
 
@@ -68,7 +68,7 @@
 .film .in-words { width: min(720px, 100%); overflow: auto; background: var(--paper); color: var(--ink); padding: 22px 26px 26px; font: 600 18px/1.45 var(--talk); align-self: center; max-height: 100%; } .in-words h3 { font: 400 21px/1.2 var(--poster); margin: 18px 0 5px; } .in-words h3:first-child { margin-top: 0; }
 @media (max-width: 720px), (max-height: 520px) { .film ol { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; scrollbar-width: none; } .film li { flex: none; } }
 .film header .word, .film h2 { white-space: nowrap; } .film .in-words > div + div, .film .in-words > p + div { margin-top: 20px; }
-@media (max-width: 380px) { .film h2 { font-size: 18px; } .film header .pair { gap: 4px; } }
+@media (max-width: 380px) { .choices .stamp { font-size: 17px; } .film h2 { font-size: 18px; } .film header .pair { gap: 4px; } }
 
 /* While you ask, a small phone shows the questions, and what was said waits. */
 @media (max-width: 720px) { .end-side.asks .facts { display: none; } .ui .roll { top: 58px; } }
