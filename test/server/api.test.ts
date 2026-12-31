@@ -285,8 +285,11 @@ describe('money', () => {
     const before = (await spent()).micros, run = vi.fn(async () => { throw new Error('timeout'); });
     const mine = { ...priced, AI_FETCH: run, AI_DOLLARS_PER_VISITOR: '0.002' };
     const answers = await Promise.all(Array.from({ length: 30 }, () => call('/api/check', { ...rosa, text: 'hello' }, mine, '10.7.7.4')));
-    expect(answers.some(({ data }) => data.why === 'error')).toBe(true);
-    expect(answers.some(({ data }) => data.why === 'used')).toBe(true);
+    // It is only busy. Nobody hears that everything is used up, and what was not asked does not count.
+    expect(answers.every(({ data }) => data.why === 'error')).toBe(true);
+    expect(run.mock.calls.length).toBeLessThan(30);
+    expect(await base.DB.prepare("SELECT times FROM visits WHERE kind = 'ai' ORDER BY rowid DESC LIMIT 1").first()).toEqual({ times: run.mock.calls.length });
+    expect((await call('/api/status', undefined, mine, '10.7.7.4')).data).toEqual({ live: true });
     expect((await spent()).micros - before).toBeLessThanOrEqual(10_000);
     expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...mine, AI_FETCH: priced.AI_FETCH }, '10.7.7.3')).data.live).toBe(true);
   });

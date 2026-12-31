@@ -28,13 +28,13 @@ const PARTS = 5;
  * Before a call. A visitor who used up their own part gets nothing more. What everybody may use is stricter:
  * the worst case is set aside first, in one step, so many players at once can't overspend.
  */
-export const reserve = async (env: Env, request: Request, worst: number, kind: Purse): Promise<Aside | 'used' | 'budget' | 'month'> => {
+export const reserve = async (env: Env, request: Request, worst: number, kind: Purse): Promise<Aside | 'busy' | 'used' | 'budget' | 'month'> => {
   const day = today(), who = await whoIs(env, request, day);
   if (!below((await usedBy(env, day, who, kind)).micros, purse(env, kind))) return 'used';
   const own = await env.DB.prepare(
     'INSERT INTO visits (day, who, kind, times) SELECT ?1, ?2, ?3, ?4 WHERE ?4 <= ?5 ON CONFLICT (day, who, kind) DO UPDATE SET times = times + ?4 WHERE times + ?4 <= ?5',
   ).bind(day, who, `aside-${kind}`, worst, PARTS * purse(env, kind)).run();
-  if (own.meta.changes !== 1) return 'used';
+  if (own.meta.changes !== 1) return 'busy';
   const [, all] = await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO spend (day) VALUES (?)').bind(day),
     env.DB.prepare("UPDATE spend SET micros = micros + ?1, calls = calls + 1 WHERE day = ?2 AND micros + ?1 <= ?3 AND (SELECT SUM(micros) FROM spend WHERE day LIKE ?4) + ?1 <= ?5")
@@ -92,6 +92,10 @@ const whoIs = async (env: Env, request: Request, day: string) => {
   const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, letters.encode(`${day}|${homeOf(request.headers.get('cf-connecting-ip') ?? 'local')}`)));
   return [...bytes.slice(0, 12)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 };
+
+/** A question that nobody asked the AI in the end does not count. */
+export const uncount = async (env: Env, request: Request, kind: string) =>
+  env.DB.prepare('UPDATE visits SET times = times - 1 WHERE day = ? AND who = ? AND kind = ? AND times > 0').bind(today(), await whoIs(env, request, today()), kind).run();
 
 /** Counts one use and says if this visitor still has some left today. Whoever is over the limit writes nothing any more: the free database counts every written row. */
 export const allow = async (env: Env, request: Request, kind: string, limit: number) => {

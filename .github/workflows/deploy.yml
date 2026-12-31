@@ -38,7 +38,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      # Only the two steps that need the token can see it. The packages, the tests and the build can not.
+      # Only the steps that need the token get it, so it is not lying around while packages install, tests run and the site is built.
       - name: Update the database
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
