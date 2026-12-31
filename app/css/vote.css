@@ -1,0 +1,23 @@
+/* The vote: one sheet of paper in the middle, and the answers are stuck on it. */
+.vote { width: min(560px, 100vw); max-width: none; max-height: 100dvh; margin: auto; padding: 26px 30px 40px; overflow: auto; overscroll-behavior: contain; border: 0; background: none; color: var(--ink); animation: vt-in .3s var(--out); }
+@keyframes vt-in { from { translate: 0 -60px; rotate: -5deg; opacity: 0; } }
+.vote::backdrop { background: #071d26b8; }
+.vote .sheet { position: relative; display: grid; gap: 14px; justify-items: start; padding: 32px 34px 26px; font: 600 clamp(17px, 14px + .4vw, 20px)/1.35 var(--talk); }
+.vote h2 { font-size: clamp(27px, 18px + 1.6vw, 40px); line-height: 1.04; text-wrap: balance; } .vote p { text-wrap: pretty; }
+/* The slabs are longer than the paper, like tape. */
+.vote .slabs { width: calc(100% + 26px); margin: 6px -13px 0; gap: 9px; } .vote .slab .face { font-size: clamp(19px, 14px + .7vw, 24px); }
+.vote .word { background: none; color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; font: 800 17px/1 var(--talk); margin-left: -1.1em; } .vote .word:is(:hover, :focus-visible) { background: var(--sun); }
+.vote form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; width: 100%; margin-top: 4px; } .vote .wishes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; } .vote .pick { height: 100%; }
+/* Yellow is only "Send it" here, so what is picked turns green. */
+.vote .pick.tick[aria-pressed=true]:not(:disabled) { background: var(--held); color: var(--paper); } .vote .pick.tick[aria-pressed=true]::after { background: var(--sun); } .vote .pick[aria-pressed=true]:focus-visible { text-decoration: underline 3px; text-underline-offset: 4px; }
+.vote .speak { filter: none; } .vote .speak input { background: #f3e4bd; } .vote .end-row { justify-content: space-between; } .vote .end-row .slab { flex: 0 1 230px; } .vote .slab:disabled .face { background: #d5c9a9; color: #5a5747; }
+.vote.is-thanks .sheet { padding-right: 40px; } .vote.is-thanks .slab { width: auto; } .vote .stamp { right: 22px; top: auto; bottom: 22px; rotate: -9deg; font-style: normal; color: var(--held); outline-color: var(--held); animation: vt-stamp .16s .1s var(--in) both; } @keyframes vt-stamp { from { scale: 2.6; opacity: 0; } }
+/* The line at the end of the roll. */
+.after:focus { outline: 0; box-shadow: none; }
+
+@media (max-width: 720px) { .vote { padding: 18px 16px 26px; } .vote .sheet { padding: 24px 20px 16px; gap: 11px; } .vote .wishes { gap: 7px; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); } .vote .pick.tick { padding: .5em .4em .5em 35px; } .vote .pick.tick::before { left: 9px; width: 14px; height: 14px; margin-top: -10px; } .vote .pick.tick[aria-pressed=true]::after { left: 9px; width: 21px; height: 19px; margin-top: -13px; } }
+/* A phone on its side is low and wide, so the answers stand next to each other. */
+@media (max-height: 480px) {
+  .vote { width: min(700px, 100vw); padding-block: 12px 18px; } .vote .sheet { padding: 18px 28px 10px; gap: 8px; } .vote h2 { font-size: 27px; } .vote p { font-size: 16px; line-height: 1.3; }
+  .vote .slabs { grid-template-columns: 1fr 1fr; gap: 8px 10px; margin-top: 2px; } .vote .slab .face { font-size: 18px; } .vote .wishes { grid-template-columns: repeat(3, 1fr); } .vote form { gap: 9px; margin-top: 0; } .vote .stamp { bottom: 12px; }
+}

@@ -12,7 +12,6 @@ import { happen, stage, useStage, type CrewName, type Person } from '@/world/sta
 
 import { api } from '../api';
 import { bugFor } from '../bugs';
-import { Feedback } from '../feedback';
 import { GuideWord } from '../guide/word';
 import { byKeys } from '../kit/by-keys';
 import { Heading } from '../kit/heading';
@@ -27,6 +26,7 @@ import { music, sound } from '../sound';
 import { quiet, soon } from '../sound/speech';
 import { answers, askWhatNow } from '../sound/spoken';
 import { savedNow } from '../store';
+import { VoteLine } from '../vote/line';
 import { bugOf, type SceneProps } from './kit';
 
 const OUT = [0.16, 1, 0.3, 1] as const, IN = [0.7, 0, 0.84, 0] as const;
@@ -469,7 +469,7 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
         <>
           <div className="roll scroll" tabIndex={-1}>
             <Print><Tonight mission={mission} play={play} good={good} /></Print>
-            <div className="after"><Feedback /></div>
+            <VoteLine />
           </div>
           <div className="next-up"><Slabs label="And now">{[
             !once && <Slab key="again" tone="sun" onClick={onAgain}>Again, new cause</Slab>,

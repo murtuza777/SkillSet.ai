@@ -10,7 +10,6 @@ import { OWN_DOORS } from '@/game/fields';
 import { stars } from '@/game/score';
 import { happen, setStage, useStage } from '@/world/stage';
 
-import { Feedback } from '../feedback';
 import { GuideWord } from '../guide/word';
 import { byKeys } from '../kit/by-keys';
 import { Heading } from '../kit/heading';
@@ -21,6 +20,7 @@ import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
 import { Row, Talk, useNamed } from '../play/ending';
 import { music, sound } from '../sound';
+import { VoteLine } from '../vote/line';
 import { Bill } from './bill';
 import { calm, change, IN, OUT, says, slide } from './kit';
 
@@ -193,7 +193,7 @@ const Report = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void; onAg
             <i className="bars-code" aria-hidden="true" />
           </Receipt>
         </div>
-        <div className="after"><Feedback /></div>
+        <VoteLine />
       </div>
       <div className="next-up"><Slabs label="And now">{[
         <Slab key="again" tone="sun" onClick={onAgain}>{OWN_DOORS.walt.again}</Slab>,

@@ -24,6 +24,8 @@ import { PlayMission, stopOf } from './play/play';
 import { sound } from './sound';
 import { save, savedNow, useSaved, type Saved } from './store';
 import { Town, type Own } from './town';
+import { askInTown, askVote, useAskInTown, useAskOnExit } from './vote/ask';
+import { VoteCard } from './vote/card';
 
 const seed = () => 1 + Math.floor(Math.random() * 1e9);
 
@@ -72,7 +74,7 @@ type View = 'title' | 'open' | 'town' | 'job' | 'page' | 'ad';
 interface Invite { skin: Skin; cause?: string }
 
 /** Who asked for less motion gets short fades and nothing that travels, on every screen. */
-export const Game = () => <MotionConfig reducedMotion="user"><Screens /></MotionConfig>;
+export const Game = () => <MotionConfig reducedMotion="user"><Screens /><VoteCard /></MotionConfig>;
 
 const Screens = () => {
   const saved = useSaved();
@@ -105,6 +107,10 @@ const Screens = () => {
     if (stage().place === 'town') setView('town');
     else travel('The town', () => setView('town'));
   };
+  /** Out of a job. In town we may ask what they think of the game. */
+  const leave = (run: { scene: string; started: number }) => { askInTown(run); toTown(); };
+  useAskInTown(now === 'town');
+  useAskOnExit(now === 'town');
 
   // A link from a friend: "?job=rosa&bug=2" opens that job with that bug. People without a level catch the first bug before.
   const asked = useRef(false);
@@ -141,9 +147,9 @@ const Screens = () => {
 
   const learned = (level: Level, got: boolean) => save(({ caught: jars }) => ({ level, opened: true, ...(got ? { caught: [...new Set([...jars, FIRST_JAR])] } : {}) }));
 
-  if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={toTown} onAgain={() => { const { skin, stop } = savedNow().job!; const again = () => startJob(skin, undefined, stop); if (stage().place === 'town') again(); else travel(skin.place, again); }} />;
-  if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={toTown} onAgain={openPage} />;
-  if (now === 'ad' && saved?.ad) return <AdJob key={saved.ad.id} run={saved.ad} onTown={toTown} onAgain={toAd} />;
+  if (now === 'job' && saved?.job) return <PlayMission key={saved.job.play.id} job={saved.job} onTown={() => leave({ scene: saved.job!.play.scene, started: saved.job!.started })} onAgain={() => { const { skin, stop } = savedNow().job!; const again = () => startJob(skin, undefined, stop); askVote('end', () => { if (stage().place === 'town') again(); else travel(skin.place, again); }); }} />;
+  if (now === 'page' && saved?.page) return <FrontPage key={saved.page.id} run={saved.page} onTown={() => leave(saved.page!)} onAgain={() => askVote('end', openPage)} />;
+  if (now === 'ad' && saved?.ad) return <AdJob key={saved.ad.id} run={saved.ad} onTown={() => leave(saved.ad!)} onAgain={() => askVote('end', toAd)} />;
   if (now === 'open') {
     const look = () => travel('The town', () => { setInvite(null); setView('town'); });
     const drive = (caller: Skin) => {
