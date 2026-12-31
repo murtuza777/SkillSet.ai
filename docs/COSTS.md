@@ -8,11 +8,13 @@ Measured on the live site on 31 December 2026, with DeepSeek V4.1 Flash on Azure
 | A client answers a question of your own | 530 to 690 | 10 to 40 | 0.0002 |
 | Ledger understands a check in your own words | 190 | 7 | 0.0001 |
 | The client reads your letter | 350 | 40 | 0.0002 |
-| Inventing a new job, with its repairs and its second reading | about 12,000 | about 5,000 | about 0.01 |
+| Inventing a new job, with its second reading | 9,700 to 12,900 | 2,800 to 3,000 | 0.006 to 0.008 |
 
 **One full game round costs about a tenth of a cent**: one or two repairs and a few questions. Somebody who uses all power on repairs and asks everything in their own words gets to about $0.004. Voices, 3D, the ready jobs and the practice crew cost nothing.
 
-Inventing is the expensive part, ten times a whole game. So it only starts for people who have finished a job, and once a day.
+The last line comes from three real jobs. A machine that has to be repaired first costs a little more, so we count with a cent.
+
+Inventing is the expensive part, up to ten times a whole game. So it only starts for people who have finished a job, and once a day.
 
 ## The limits
 
