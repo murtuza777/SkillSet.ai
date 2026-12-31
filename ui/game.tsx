@@ -4,7 +4,7 @@ import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { runChecks } from '@/game/box';
-import { fieldOf, OWN_DOORS } from '@/game/fields';
+import { hasCode, OWN_DOORS } from '@/game/fields';
 import { newPlay } from '@/game/play';
 import { buildMission, FAMILIES, pickCause } from '@/game/mission';
 import { pickReader } from '@/game/page';
@@ -41,7 +41,7 @@ const startJob = (skin: Skin, wanted?: string, stop?: string) => {
     const cause = wanted ?? pickCause(skin, seen);
     const all = Object.keys(FAMILIES[skin.family].causes);
     // Only programmers were asked how much code they want. Everybody else works in plain words.
-    const level = (skin.case?.field ?? fieldOf(skin.id).id) === 'code' ? now.level ?? 'none' : 'none';
+    const level = hasCode(skin) ? now.level ?? 'none' : 'none';
     return {
       seen: { ...now.seen, [skin.id]: all.every((one) => seen.includes(one)) || seen.includes(cause) ? [...seen.filter((one) => one !== cause), cause] : [...seen, cause] },
       parked: park(now, skin.id),

@@ -33,8 +33,8 @@ const Grab = ({ kind, label, name, given, stuck, onGive, children }: { kind: 'no
       drag={!given} dragSnapToOrigin dragElastic={0.9} dragMomentum={false} whileDrag={{ scale: 1.07, rotate: 4, zIndex: 9 }}
       onDragStart={() => { dragged.current = true; sound('paper', 0.5); }}
       onDragEnd={(_, { point, offset }) => {
-        // To the left, or on a phone up, is where Quill stands.
-        const there = innerWidth > 720 ? point.x < innerWidth * 0.5 : offset.y < -60;
+        // To the left, or on an upright phone up, is where Quill stands. The styles draw the same line.
+        const there = innerWidth > 720 || (innerWidth >= 560 && innerHeight <= 540) ? point.x < innerWidth * 0.5 : offset.y < -60;
         if (there && paper.current) onGive(paper.current);
         setTimeout(() => { dragged.current = false; }, 60);
       }}

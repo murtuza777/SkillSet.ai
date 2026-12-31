@@ -21,7 +21,7 @@ import { Tape } from './tape';
 import { keepTrick, useTrick } from './trick';
 import { useApp } from './use-app';
 
-/** What each trip is good for. The same three trips in every kind of job. */
+/** What each trip is good for, in the jobs we wrote. In a made-up job the places are made up too, and these words do not fit them. */
 const FINDS: Record<string, string> = { log: 'Facts. What was written down?', mail: 'What did people see?', compare: 'What was different then?' };
 
 /** The hunt. The client's own code runs on the table, and the player makes it go wrong. */
@@ -105,7 +105,7 @@ export const Plan = ({ mission, play, move, before }: SceneProps) => {
           <Slabs label="Places where Scout can look">
             {[
               ...mission.scout.map(({ id, label }) => (open.some((one) => one.id === id)
-                ? <Slab key={id} size="small" disabled={away !== null} aria-pressed={away === id} onClick={() => send(id)} more={FINDS[id]}>{label}<Cost n={COST.scout} /></Slab>
+                ? <Slab key={id} size="small" disabled={away !== null} aria-pressed={away === id} onClick={() => send(id)} more={mission.family === 'case' ? undefined : FINDS[id]}>{label}<Cost n={COST.scout} /></Slab>
                 : <Slab key={id} size="small" className="read-one" disabled={away !== null} onClick={() => setReading(id)} more="Read it again">{label}</Slab>)),
               questions > 0 && <Slab key="ask" size="small" disabled={away !== null} onClick={() => move({ type: 'go', scene: 'meet' })} more={questions === 1 ? 'One question left' : `${questions} questions left`}>{`Ask ${client.name} again`}</Slab>,
             ]}

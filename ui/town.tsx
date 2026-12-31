@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 
 import { LINES } from '@/game/ad-lines';
 import { fame, nextStep, type Call } from '@/game/calls';
-import { FIELDS, fieldOf, OWN_DOORS } from '@/game/fields';
+import { FIELDS, fieldOf, OWN_DOORS, workOf } from '@/game/fields';
 import { buildMission, FAMILIES } from '@/game/mission';
 import { SKINS } from '@/game/skins';
 import type { FieldId, Level, Size, Skin } from '@/game/types';
@@ -15,7 +15,7 @@ import { setStage, stage, steering, useStage, type Caller, type CallStop, type S
 import { middle, STOPS } from '@/world/town-map';
 
 import { useLive, useSpent } from './api';
-import { callFrom, makeOwn, useCalls, useInventing } from './calls';
+import { callFrom, changeWork, makeOwn, useCalls, useInventing } from './calls';
 import { Heading } from './kit/heading';
 import { Hud } from './kit/hud';
 import { sentence } from './kit/sentence';
@@ -29,6 +29,7 @@ import { soon } from './sound/speech';
 import { soonIn } from './sound/spoken';
 import { Steer } from './steer';
 import { save, type Saved } from './store';
+import { useVote } from './vote/ask';
 
 /** Work that is not a mission from `SKINS` brings its own way in, and says if it is half done. */
 export interface OwnJob { go: () => void; half: boolean }
@@ -53,7 +54,7 @@ const WORKSHOP = 'workshop';
 /** There is no fixed list. Who is on it changes while you look. */
 const doorsOf = ({ job, parked, calls }: Saved, own: Own): Door[] => {
   const started = [...(job && job.play.scene !== 'later' ? [job] : []), ...Object.values(parked)].map(({ skin, stop }): Door => ({
-    stop: (stop ?? (known(skin.id) ? skin.id : WORKSHOP)) as StopId, name: skin.place, field: skin.case?.field ?? fieldOf(skin.id).id, size: skin.case?.size ?? 'shop', skin, half: true,
+    stop: (stop ?? (known(skin.id) ? skin.id : WORKSHOP)) as StopId, name: skin.place, field: workOf(skin), size: skin.case?.size ?? 'shop', skin, half: true,
   }));
   const open = Object.entries(own).filter(([, one]) => one?.half).map(([id]): Door => ({ stop: id as StopId, name: OWN_DOORS[id].name, field: fieldOf(id).id, size: 'shop', skin: null, half: true }));
   const ringing = calls.map((call): Door => ({ stop: call.stop as StopId, name: call.skin?.place ?? OWN_DOORS[call.stop].name, field: call.field, size: call.size, skin: call.skin, half: false, call }));
@@ -231,12 +232,14 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
   const news = doors.filter(({ call }) => call && !heard.includes(call.id)).at(-1) ?? null;
   const newest = news?.call?.id;
   const leave = useCallback((id: string) => setHeard((now) => [...now, id]), []);
+  const voting = useVote(({ open }) => open !== null);
+  useEffect(() => { if (newest) sound('ring'); }, [newest]);
+  // Behind the vote nobody hangs up, so it still looks the same afterwards.
   useEffect(() => {
-    if (!newest) return;
-    sound('ring');
+    if (!newest || voting) return;
     const timer = setTimeout(() => leave(newest), 14_000);
     return () => clearTimeout(timer);
-  }, [newest, leave]);
+  }, [newest, leave, voting]);
 
   const { calls, trust } = saved;
   useEffect(() => {
@@ -312,14 +315,14 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
       <nav className="places" ref={list} aria-label="Who needs you now">
         <p className="now" aria-live="off">{doors.length > 1 ? 'They need you now' : 'The phone is quiet'}{spent ? <small>{spent} The practice crew helps.</small> : inventing && <small>The AI thinks up a new job...</small>}</p>
         <ul>
-          {doors.filter((one) => at || one !== news).map((one) => <li key={`${one.stop}/${one.call?.id ?? ''}`}><Slab size="small" className={one === up && one.stop !== WORKSHOP ? 'next-one' : ''} aria-current={at === one.stop ? 'location' : undefined} more={more(one)} onClick={({ detail }) => { chose.current = detail === 0; drive(one.stop); }}>{one.name}</Slab></li>)}
+          {doors.filter((one) => at || one !== news).map((one) => <li key={`${one.stop}/${one.call?.id ?? ''}`} className={one.half ? 'half' : undefined}><Slab size="small" className={one === up && one.stop !== WORKSHOP ? 'next-one' : ''} aria-current={at === one.stop ? 'location' : undefined} more={more(one)} onClick={({ detail }) => { chose.current = detail === 0; drive(one.stop); }}>{one.name}</Slab></li>)}
         </ul>
       </nav>
 
       <AnimatePresence mode="wait">
         {asking ? (
           <motion.div key={asking} className="offer" initial={{ x: 90, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 700, opacity: 0 }} transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}>
-            {asking === 'level' ? <LevelQuestion now={saved.level} onLevel={(level) => { onLevel(level); setAsking(null); }} /> : <Career saved={saved} onPick={(career) => { save({ career }); setAsking(null); }} onClose={() => setAsking(null)} />}
+            {asking === 'level' ? <LevelQuestion now={saved.level} onLevel={(level) => { onLevel(level); setAsking(null); }} /> : <Career saved={saved} onPick={(career) => { changeWork(career); setAsking(null); }} onClose={() => setAsking(null)} />}
           </motion.div>
         ) : door && (
           <motion.section ref={job} key={`${door.stop}/${door.skin?.id ?? ''}`} className="offer" data-over aria-label={door.name} initial={{ x: 90, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 700, rotate: 5, opacity: 0, transition: { duration: 0.16, ease: [0.7, 0, 0.84, 0] } }} transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}>

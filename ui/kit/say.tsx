@@ -27,9 +27,9 @@ const reading = (text: string) => 700 + text.length * 26;
  * Somebody says something. The words appear with their voice, a little ahead of it. A click or Space shows
  * the rest at once and stops the voice, and one more goes on. `name` is only needed when you can not see who talks.
  * `onDone`: all words are there, so buttons may come. `onSaid`: the voice is finished too, or there was
- * time to read, so the next line may come.
+ * time to read, so the next line may come. `kept`: what they said before and you still need, in small above it.
  */
-export const Say = ({ by, text, name, voice = true, onDone, onSaid, className = '' }: { by: Person | CrewName | 'sana' | 'bug' | 'speaker'; text: string; name?: boolean | string; voice?: boolean; onDone?: () => void; onSaid?: () => void; className?: string }) => {
+export const Say = ({ by, text, name, kept, voice = true, onDone, onSaid, className = '' }: { by: Person | CrewName | 'sana' | 'bug' | 'speaker'; text: string; name?: boolean | string; kept?: string; voice?: boolean; onDone?: () => void; onSaid?: () => void; className?: string }) => {
   const [narrow, setNarrow] = useState(false);
   const broken = useMemo(() => lines(text, narrow ? 28 : 34), [text, narrow]);
   // The count belongs to a sentence, so a new sentence starts at nothing.
@@ -41,7 +41,7 @@ export const Say = ({ by, text, name, voice = true, onDone, onSaid, className = 
   const skip = useRef(() => {});
 
   useEffect(() => {
-    const small = matchMedia('(max-width: 720px)');
+    const small = matchMedia('(max-width: 720px), (max-height: 540px)');
     const look = () => setNarrow(small.matches);
     look();
     small.addEventListener('change', look);
@@ -107,6 +107,7 @@ export const Say = ({ by, text, name, voice = true, onDone, onSaid, className = 
       <p className="sr" aria-live="polite">{label && `${label}: `}{text}</p>
       <div aria-hidden="true">
         {label && <span className="name">{label}</span>}
+        {kept && <span className="kept">{kept}</span>}
         {broken.map((words, i) => <span className="line" key={i}>{words.map((word, j) => <i key={j} className={n++ < count ? 'on' : ''}>{word} </i>)}</span>)}
       </div>
     </div>

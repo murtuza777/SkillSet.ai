@@ -43,7 +43,7 @@ export default function About() {
           </li>
         ))}
       </ol>
-      <p className="lead">Not sure what to press? Tap &quot;Help&quot; or &quot;What do I do?&quot; at the top. It tells you what to do on that very screen, and what a good choice looks like.</p>
+      <p className="lead">Not sure what to press? Tap &quot;Guide&quot; at the top. It is a short film of the game, and it opens at the step you are in. You can read it too.</p>
 
       <h2 className="shout how">What to choose</h2>
       <ul className="six work-list">{FIELDS.map(({ id, name, ai, you }) => <li key={id}><b>{name}</b><span>{ai} {you}</span></li>)}</ul>
@@ -70,6 +70,8 @@ export default function About() {
         </ul>
         <p>The game is made for people aged 13 and up.</p>
       </Letter>
+      <p className="lead">Something is broken, or a problem in the game is wrong? Please tell us. All the code is open, so you can look inside and help.</p>
+      <p className="links"><a className="word" href="https://github.com/murtuza777/SkillSet.ai/issues/new/choose">Report a problem</a><a className="word" href="https://github.com/murtuza777/SkillSet.ai">See the code</a></p>
       <p className="lead small">Characters, houses and streets are based on free models by Kay Lousberg (KayKit). The voices are made with Kokoro, an open text to speech model.</p>
     </main>
   );

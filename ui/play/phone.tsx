@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { Mission, Screen } from '@/game/types';
 
+import { goesOn } from '../kit/goes-on';
 import { sound } from '../sound';
 import type { App } from './use-app';
 
@@ -41,17 +42,23 @@ export const Phone = ({ mission, app: { screen, crash, press, on, down, broken, 
   // While it works, small screens follow the steps. A touch brings the other side back.
   const [input, setInput] = useState(false);
   const steps = made.length > 0 && !input;
+  // In a low window the glass scrolls. What comes out is at the end, and what goes in at the top. Whoever changes a value stays where they are.
+  const said = useRef<HTMLDivElement>(null);
+  const out = screen?.lines.at(-1)?.text;
+  const end = !input && (steps || Boolean(broken) || !knobs.length);
+  useEffect(() => { const glass = said.current?.parentElement; if (end) glass?.scrollTo(0, glass.scrollHeight); }, [end, made.length, out, broken]);
+  useEffect(() => { const glass = said.current?.parentElement; if (!end) glass?.scrollTo(0, 0); }, [end]);
   const touch = (id: string) => { setInput(false); press(id); };
   return (
     <section className={`phone ${knobs.length ? 'any' : ''} ${steps ? 'on-steps' : ''} ${crash ? 'off' : ''} ${broken ? 'wrong' : ''}`} aria-label={`${mission.skin.place}, the ${mission.wording.it}`}>
       <header aria-hidden="true"><span>{screen?.clock ?? ' '}</span><i className="signal">{[1, 2, 3, 4].map((n) => <b key={n} className={n <= signal ? '' : 'gone'} />)}</i></header>
-      <div className="glass">
+      <div className="glass" ref={goesOn}>
         <h2>{mission.skin.place}</h2>
         {knobs.length > 0 && <p className="soft now">{screen?.lines[0]?.text}</p>}
         {made.length > 0 && <div className="sides">{['What goes in', 'Every step'].map((name, i) => <button type="button" key={name} aria-pressed={steps === (i > 0)} onClick={() => { sound('tap'); setInput(!i); }}>{name}</button>)}</div>}
         {made.length > 0 && <Made rows={made} />}
         {knobs.length > 0 && <Knobs knobs={knobs} press={press} down={down} hint={hint} busy={keys.some(({ off }) => off)} />}
-        <div className="said" aria-live="polite">
+        <div className="said" ref={said} aria-live="polite">
           {crash ? <p className="row bad">The {mission.wording.it} stopped. {crash}</p> : !screen ? <p className="row soft">Waking up</p> : (
             <>
               {knobs.length > 0 && screen.lines.length < 2 && !broken && <p className="row soft">Nothing came out yet.</p>}

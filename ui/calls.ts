@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { runChecks } from '@/game/box';
-import { drawSize, freeDoor, MOST, nextRing, patience, stillThere, type Call } from '@/game/calls';
+import { callsFor, drawSize, firstRing, freeDoor, MOST, nextRing, patience, stillThere, waitLonger, type Call } from '@/game/calls';
 import { CASES } from '@/game/cases';
 import { FIELDS } from '@/game/fields';
 import { arrange, proveCase } from '@/game/prove-case';
@@ -13,6 +13,7 @@ import type { FieldId, Size, Skin } from '@/game/types';
 import { adHalf } from './ad/door';
 import { api, type Invented, type Quiet } from './api';
 import { save, savedNow, type Saved } from './store';
+import { useVote } from './vote/ask';
 
 /**
  * The phone of the studio. While somebody is in town it rings at random: with problems from the pool, with the shops
@@ -90,6 +91,17 @@ const setInventing = (on: boolean) => { inventing = on; listeners.forEach((tell)
 /** Is the AI making up a problem right now? */
 export const useInventing = () => useSyncExternalStore((tell) => { listeners.add(tell); return () => listeners.delete(tell); }, () => inventing, () => false);
 
+/** While somebody answers the vote, the street behind it stands still. */
+const held = () => useVote.getState().open !== null;
+
+/** Something waits to be finished. */
+const halfDone = ({ job, parked, ad, page }: Saved) => Boolean(job && job.play.scene !== 'later') || Object.keys(parked).length > 0 || adHalf({ ad }) || Boolean(page && page.scene !== 'later');
+
+/** Another career: the callers of the old one hang up, and the phone rings for the new one. A job that is half done is no call, so it stays. */
+export const changeWork = (career: FieldId) => {
+  if (savedNow().career !== career) { save(({ calls }) => ({ career, calls: callsFor(calls, career) })); ringAt = Date.now() + 900; }
+};
+
 const sizesKnown = (field: FieldId, { known }: Saved) => (['mid', 'big'] as const).filter((size) => known.includes(`${field}/${size}`));
 
 const ring = async (field: FieldId) => {
@@ -105,7 +117,7 @@ const ring = async (field: FieldId) => {
   const skin = await findCase(field, size, [...saved.met, ...saved.calls.map(({ id }) => id)]);
   // The player may have changed something while we looked.
   const now = savedNow();
-  if (now.career !== field) return;
+  if (now.career !== field || held()) return;
   const first = size !== 'shop' && !now.known.includes(`${field}/${size}`);
   const call = skin && atDoor(skin, first && now.helped.length ? { sent: now.helped.at(-1) } : {});
   if (call) return add(call);
@@ -128,19 +140,27 @@ const invent = async (field: FieldId) => {
   setInventing(false);
 };
 
+/** Since when the street stands still, or 0. */
+let heldAt = 0;
+
 const tick = () => {
-  const saved = savedNow(), now = Date.now();
+  const now = Date.now();
+  if (held()) { heldAt ||= now; return; }
+  if (heldAt) { const still = now - heldAt; heldAt = 0; save(({ calls }) => ({ calls: waitLonger(calls, still) })); }
+  const saved = savedNow();
   const field = saved.career;
   if (!field || document.hidden) return;
   const calls = stillThere(saved.calls, now, keep);
   if (calls.length !== saved.calls.length) save({ calls });
   // Inventing costs ten times as much as playing. It starts when somebody has finished a job and wants more.
   if (!inventing && Object.keys(saved.best).length > 0 && !invented.some((skin) => skin.case!.field === field) && now > inventAt) { inventAt = now + 90_000; void invent(field); }
-  if (busy || calls.length >= MOST) return;
-  if (!ringAt) ringAt = now + (calls.length < 2 ? 900 : 1500);
+  // Somebody from another career may still wait at a door you drove to. They take no place from the others.
+  const waiting = callsFor(calls, field).length;
+  if (busy || waiting >= MOST) return;
+  if (!ringAt) ringAt = now + firstRing(waiting, halfDone(saved)) * 1000;
   if (now < ringAt) return;
   busy = true;
-  void ring(field).catch(() => undefined).finally(() => { busy = false; ringAt = Date.now() + nextRing(savedNow().calls.length) * 1000; });
+  void ring(field).catch(() => undefined).finally(() => { busy = false; ringAt = Date.now() + nextRing(callsFor(savedNow().calls, savedNow().career ?? field).length) * 1000; });
 };
 
 /** `at` is the door where the player is, or drives to. It does not close in front of them. */
@@ -149,6 +169,7 @@ export const useCalls = (on: boolean, at: string | null) => {
   useEffect(() => {
     if (!on) return;
     ringAt = 0;
+    heldAt = 0;
     tick();
     const timer = setInterval(tick, 700);
     return () => clearInterval(timer);
