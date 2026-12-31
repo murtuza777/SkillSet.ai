@@ -108,7 +108,7 @@ You do not have to write code. A good idea for a mistake that an AI makes at wor
 
 ## Privacy
 
-The game is saved on the player's device. The server keeps anonymous results, the problems the AI invents, and the notes people send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. One thing is different: the words typed for "Make your own job" are saved with that job, and anybody who has its link can open it. To count the limits we keep a code made from the internet address. It changes every day. The full list is on the site under ["How it works and what we keep"](https://skillset-ai-web.mdmurtuzaali777.workers.dev/about).
+The game is saved on the player's device. The server keeps anonymous results, the problems the AI invents, and the votes and notes people send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. One thing is different: the words typed for "Make your own job" are saved with that job, and anybody who has its link can open it. To count the limits we keep a code made from the internet address. It changes every day. The full list is on the site under ["How it works and what we keep"](https://skillset-ai-web.mdmurtuzaali777.workers.dev/about).
 
 ## Licence and credits
 

@@ -111,7 +111,9 @@ SITE_URL=https://your-address npm run deploy
 
 ## Your numbers
 
-Starts, finishes, shares, votes and notes, and what the AI has cost each day. It needs the secret `OWNER_KEY`: in GitHub as above, or from your own computer with `npx wrangler secret put OWNER_KEY`. Without that secret the page stays closed.
+Open `/numbers` on your own address, for example https://skillset-ai-web.mdmurtuzaali777.workers.dev/numbers, and type your key. No link in the game leads there. It shows the votes for a bigger version, starts, finishes, shares, where people stop, notes, and what the AI has cost each day. It needs the secret `OWNER_KEY`: in GitHub as above, or from your own computer with `npx wrangler secret put OWNER_KEY`. Without that secret the page stays closed.
+
+The same as plain data:
 
 ```bash
 curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuzaali777.workers.dev/api/stats

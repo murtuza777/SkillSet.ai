@@ -8,6 +8,7 @@ import { OWN_DOORS } from '@/game/fields';
 import type { Play } from '@/game/play';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Level, Skin } from '@/game/types';
+import { furthest, NEVER_ASKED, type Asked } from '@/game/vote';
 import type { StopId } from '@/world/stage';
 import { STOPS } from '@/world/town-map';
 
@@ -51,7 +52,8 @@ export interface Saved {
   known: string[];
   /** The last clients who were happy, newest last. They tell others about you. */
   helped: string[];
-  voted: boolean;
+  /** The question if they want a bigger version, and what they said. */
+  asked: Asked;
   sound: boolean;
 }
 
@@ -70,7 +72,7 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], known: [], helped: [], voted: false, sound: true };
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], known: [], helped: [], asked: NEVER_ASKED, sound: true };
 const KEY = 'skillset-1';
 
 const isDoor = (stop?: string) => Boolean(stop && Object.hasOwn(STOPS, stop));
@@ -85,6 +87,7 @@ export const healed = (old: Partial<Saved>): Partial<Saved> => ({
   job: wholeJob(old.job),
   parked: Object.fromEntries(Object.entries(old.parked ?? {}).flatMap(([id, job]) => { const whole = wholeJob(job); return whole ? [[id, whole]] : []; })),
   trust: { ...EMPTY.trust, ...old.trust },
+  asked: { ...NEVER_ASKED, ...old.asked },
 });
 
 let state: Saved | null = null;
@@ -111,6 +114,15 @@ export const save = (change: Partial<Saved> | ((now: Saved) => Partial<Saved>)) 
   }
   listeners.forEach((tell) => tell());
 };
+
+if (typeof window !== 'undefined') window.addEventListener('storage', ({ key, newValue }) => {
+  if (key !== KEY || !newValue || !state) return;
+  try {
+    const { asked } = JSON.parse(newValue) as Partial<Saved>;
+    state = { ...state, asked: furthest(state.asked, asked) };
+    listeners.forEach((tell) => tell());
+  } catch { /* Not ours, so nothing changes. */ }
+});
 
 /** Puts every open job down. What was earned stays. */
 export const leaveAll = () => save({ job: null, parked: {}, page: null, ad: null, calls: [] });

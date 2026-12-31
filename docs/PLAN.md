@@ -191,7 +191,7 @@ Without names or emails:
 | Is it worth finishing? | Finish a job | 35% of starts |
 | Do they want more? | Start a second job | 25% of finishers |
 | Would they tell a friend? | Share the result | 10% of finishers |
-| What next? | The vote at the end | The top vote gets built |
+| Do they want a bigger version, and would they pay? | The vote after a job, on leaving one, on the way out, or when the free AI runs out. One browser counts once, the results are at `/numbers` | Not agreed yet. The owner reads the votes and decides |
 
 We need about 100 starts before reading anything into them.
 

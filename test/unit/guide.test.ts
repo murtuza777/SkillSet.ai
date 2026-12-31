@@ -102,6 +102,7 @@ describe('a game that was saved by another version', () => {
     expect(healed({ job: today }).job?.play).toMatchObject({ scene: 'dark', rounds: [{ results: {} }] });
   });
   it('survives nothing at all and half a job', () => {
+    expect(healed({ voted: true } as never)).toMatchObject({ asked: { id: '', times: 0, vote: null } });
     expect(healed({})).toMatchObject({ calls: [], job: null, parked: {}, trust: { code: 0, marketing: 0, business: 0 } });
     expect(healed({ job: { cause: 'x' } as never, trust: { code: 4 } as never })).toMatchObject({ job: null, trust: { code: 4, marketing: 0, business: 0 } });
   });

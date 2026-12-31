@@ -7,6 +7,7 @@ import type { Draft, Facts, Order } from '@/game/case-rules';
 import type { Failed } from '@/game/crew';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Size, Skin } from '@/game/types';
+import type { Vote } from '@/game/vote';
 
 export type Quiet = 'off' | 'budget' | 'month' | 'used' | 'limit' | 'error';
 export type Answer<T> = ({ live: true } & T) | { live: false; why: Quiet };
@@ -57,7 +58,8 @@ export const api = {
     }
   },
   played: (body: object) => void post('plays', body),
-  note: (kind: 'vote' | 'feedback', value: string) => post('notes', { kind, value }),
+  /** True when the server has it. */
+  vote: async (vote: Vote) => Boolean(((await post('votes', vote, 15)) as { saved?: boolean }).saved),
 };
 
 /** What we know about the AI right now. Null while we find out. */

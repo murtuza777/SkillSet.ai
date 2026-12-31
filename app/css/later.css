@@ -57,11 +57,6 @@
 .poster .note .sheet { font-size: 21px; padding: 20px 22px 26px; } .poster .end-side { width: min(460px, 36vw); }
 .shelf .shout { position: absolute; left: var(--edge); top: 8dvh; font-size: clamp(56px, 10vw, 150px); } .shelf > .tape { position: absolute; left: var(--edge); top: calc(8dvh + clamp(64px, 11vw, 168px)); } .shelf .end-side { width: min(430px, 34vw); }
 
-/* Votes and notes at the end of the roll. */
-.ballot .sheet { padding: 26px 26px 34px; } .ballot ul { display: grid; } .ballot button.tick { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 46px; font: 700 18px/1.2 var(--type); } .ballot button.tick i { flex: none; width: 24px; height: 24px; border: 3px solid var(--ink); display: grid; place-items: center; overflow: visible; } .ballot button.tick:is(:hover, :focus-visible) { background: var(--sun); outline: 0; box-shadow: none; } .ballot button.tick .mark { border: 0; width: 30px; height: 28px; translate: 4px -5px; } .ballot button.tick:disabled { color: #5b6f76; } .ballot button.tick[aria-pressed=true] { color: var(--ink); }
-.ballot textarea { display: block; width: 100%; background: repeating-linear-gradient(#0000 0 27px, #9fb0ac 27px 28px); color: var(--ink); line-height: 28px; resize: none; margin-bottom: 14px; } .ballot textarea:focus-visible { outline: 0; box-shadow: 0 4px 0 var(--sun); } .ballot ::placeholder { color: #5b6f76; opacity: 1; }
-.ballot + .ballot { margin-top: 18px; } .ballot .slab { width: fit-content; }
-
 @media (max-width: 720px), (max-aspect-ratio: 1/1) {
   .end { --side: calc(100vw - var(--edge) * 2); } .end-say, .later-on.open .end-say, .later-on.street .end-say { width: auto; right: var(--edge); bottom: auto; top: 41dvh; }
   .end-side, .poster .end-side, .shelf .end-side { grid-template-columns: minmax(0, 1fr); width: auto; left: var(--edge); bottom: calc(16px + env(safe-area-inset-bottom)); gap: 11px; } .choices .slab[aria-pressed=true] .face { padding-right: 6.6em; }

@@ -11,6 +11,7 @@ import { SKINS } from '../game/skins';
 import { bestMatch } from '../game/text';
 import { draw } from '../game/traps';
 import type { Skin } from '../game/types';
+import { MOMENTS, PAY_ORDER, WISHES, type Wish } from '../game/vote';
 import film from '../ui/guide/chapters.json';
 import { ask, isOn, type Job } from './ai';
 import { badRule, draftJob, heard, mendDraft, mendStory, readStory, readerJob, storyJob } from './case-job';
@@ -308,11 +309,28 @@ app.post('/api/plays', async (c) => {
   return c.json({ saved: true });
 });
 
-app.post('/api/notes', async (c) => {
-  const body = await read(c, z.object({ kind: z.enum(['vote', 'feedback']), value: words(600) }));
+const vote = z.object({
+  id: z.string().uuid().toLowerCase(),
+  want: z.enum(['yes', 'maybe', 'no']),
+  pay: z.enum(PAY_ORDER).optional(),
+  wish: z.enum(Object.keys(WISHES) as [Wish, ...Wish[]]).optional(),
+  note: z.string().trim().max(300).optional(),
+  moment: z.enum(MOMENTS),
+  career: kind.shape.field.nullable(),
+  jobs: z.number().int().min(0).max(100_000),
+});
+
+/** Does somebody want a bigger version? One browser is one vote, and every step of the card adds to it. */
+app.post('/api/votes', async (c) => {
+  const body = await read(c, vote);
   if (body instanceof Response) return body;
-  if (!(await allow(c.env, c.req.raw, body.kind, 10))) return c.json({ saved: false });
-  await c.env.DB.prepare('INSERT INTO notes (kind, value) VALUES (?, ?)').bind(body.kind, body.value).run();
+  // A vote takes three requests, and a whole school class can share one address.
+  if (!(await allow(c.env, c.req.raw, 'bigger', 200))) return c.json({ saved: false });
+  await c.env.DB.prepare(
+    `INSERT INTO votes (id, want, pay, wish, note, moment, career, jobs) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET want = excluded.want, pay = COALESCE(excluded.pay, pay), wish = COALESCE(excluded.wish, wish), note = COALESCE(excluded.note, note),
+       moment = excluded.moment, career = COALESCE(excluded.career, career), jobs = MAX(jobs, excluded.jobs), updated_at = CURRENT_TIMESTAMP`,
+  ).bind(body.id, body.want, body.pay ?? null, body.wish ?? null, body.note || null, body.moment, body.career, body.jobs).run();
   return c.json({ saved: true });
 });
 
@@ -320,14 +338,22 @@ app.post('/api/notes', async (c) => {
 app.get('/api/stats', async (c) => {
   const key = c.req.header('authorization')?.replace('Bearer ', '');
   if (!c.env.OWNER_KEY || key !== c.env.OWNER_KEY) return c.json({ error: 'Not found' }, 404);
-  const [missions, scenes, votes, feedback, spend] = await c.env.DB.batch([
+  const count = (what: string) => c.env.DB.prepare(`SELECT ${what}, COUNT(*) AS votes FROM votes GROUP BY ${what} ORDER BY votes DESC`);
+  const [missions, scenes, votes, feedback, spend, want, pay, wish, moment, who, notes] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT mission, COUNT(*) AS started, SUM(finished) AS finished, SUM(worked) AS worked, SUM(shared) AS shared, ROUND(AVG(CASE WHEN finished THEN seconds END) / 60.0, 1) AS minutes FROM plays GROUP BY mission ORDER BY started DESC LIMIT 30'),
     c.env.DB.prepare('SELECT scene AS stopped_at, COUNT(*) AS plays FROM plays GROUP BY scene ORDER BY plays DESC'),
     c.env.DB.prepare("SELECT value, COUNT(*) AS votes FROM notes WHERE kind = 'vote' GROUP BY value ORDER BY votes DESC LIMIT 20"),
     c.env.DB.prepare("SELECT value, created_at FROM notes WHERE kind = 'feedback' ORDER BY id DESC LIMIT 50"),
     c.env.DB.prepare('SELECT day, calls, ROUND(micros / 1000000.0, 4) AS dollars FROM spend ORDER BY day DESC LIMIT 30'),
+    count('want'), count('want, pay'), count('wish'), count('moment'),
+    c.env.DB.prepare('SELECT career, COUNT(*) AS votes, ROUND(AVG(jobs), 1) AS jobs FROM votes GROUP BY career ORDER BY votes DESC'),
+    c.env.DB.prepare('SELECT note, want, pay, created_at FROM votes WHERE note IS NOT NULL ORDER BY updated_at DESC LIMIT 50'),
   ]);
-  return c.json({ missions: missions.results, scenes: scenes.results, votes: votes.results, feedback: feedback.results, spend: spend.results });
+  // `votes` and `feedback` come from the two forms the game had before.
+  return c.json({
+    missions: missions.results, scenes: scenes.results, votes: votes.results, feedback: feedback.results, spend: spend.results,
+    bigger: { want: want.results, pay: pay.results, wish: wish.results, moment: moment.results, who: who.results, notes: notes.results },
+  });
 });
 
 app.get('/guide/:file', async (c) => {

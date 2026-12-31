@@ -8,7 +8,6 @@ import { wordOfMouth } from '@/game/trust';
 import { happen, setMoods, setStage, stage } from '@/world/stage';
 
 import { api, useLive } from '../api';
-import { Feedback } from '../feedback';
 import { GuideWord } from '../guide/word';
 import { byKeys } from '../kit/by-keys';
 import { Heading } from '../kit/heading';
@@ -22,6 +21,7 @@ import { Talk, useNamed, type Line } from '../play/ending';
 import { music, sound } from '../sound';
 import { quiet, soon } from '../sound/speech';
 import { save, savedNow, type PageRun } from '../store';
+import { VoteLine } from '../vote/line';
 import { Paper } from './paper';
 
 const JOBS = 2;
@@ -275,7 +275,7 @@ const Later = ({ run, onTown, onAgain }: { run: PageRun; onTown: () => void; onA
               <Receipt tilt={-0.9} className="tonight" title="Ines sees it like this"><p>{editorView(run.page!)}</p><p>{kept === 3 ? 'Your page hangs on the office wall.' : kept === 2 ? 'The page stays. She calls you about the last point.' : 'She thinks about the old page again.'}</p><p><b>One view, not an answer. Where do you disagree?</b></p><i className="bars-code" aria-hidden="true" /></Receipt>
               <Receipt tilt={1.1} className="tonight" title="Nobody scored your taste"><p>This job only looks at what the page does for its readers.</p><p>{run.jobs.length < 2 ? 'You decided without everything Scout could find.' : 'You found out who they are before you decided.'}</p></Receipt>
             </div>
-            <div className="after"><Feedback /></div>
+            <VoteLine />
           </div>
           <div className="next-up"><Slabs label="And now">{[
             <Slab key="again" tone="sun" onClick={onAgain}>Again, other readers</Slab>,
