@@ -524,6 +524,58 @@ describe('results', () => {
     expect(await knock('secret', '10.4.4.5')).toBe(200);
   });
 
+  describe('the card at the start', () => {
+    const card = { id: crypto.randomUUID(), name: '  Mira   K. ', email: ' Mira@Example.org ', age: '25-34', work: 'marketing' };
+    const row = (id: string) => base.DB.prepare('SELECT name, email, age, work FROM players WHERE id = ?').bind(id).first();
+    const drop = async (id: string) => (await app.fetch(new Request(`http://game.test/api/players/${id}`, { method: 'DELETE' }), base)).status;
+    const players = async () => ((await (await app.fetch(new Request('http://game.test/api/stats', { headers: { authorization: 'Bearer secret' } }), { ...base, OWNER_KEY: 'secret' })).json()) as { players: Record<string, Record<string, unknown>[]>; bigger: { notes: Record<string, unknown>[] } });
+    beforeEach(async () => { await base.DB.batch(['DELETE FROM players', 'DELETE FROM votes'].map((query) => base.DB.prepare(query))); });
+
+    it('keeps who plays, and shows the owner their games and their vote by name', async () => {
+      expect((await call('/api/players', card)).data).toEqual({ saved: true });
+      expect((await call('/api/players', card)).data).toEqual({ saved: true });
+      expect(await row(card.id)).toEqual({ name: 'Mira K.', email: 'mira@example.org', age: '25-34', work: 'marketing' });
+      await call('/api/plays', { ...play, id: crypto.randomUUID(), player: card.id, finished: true });
+      await call('/api/plays', { ...play, id: crypto.randomUUID(), player: card.id, finished: false });
+      await call('/api/votes', { id: crypto.randomUUID(), want: 'yes', pay: '5', note: 'More law.', moment: 'end', career: 'code', jobs: 1, player: card.id });
+      const now = await players();
+      expect(now.players.list).toEqual([expect.objectContaining({ name: 'Mira K.', email: 'mira@example.org', started: 2, finished: 1, want: 'yes', pay: '5' })]);
+      expect(now.players.list[0]).not.toHaveProperty('id');
+      expect(now.players.ages).toEqual([{ age: '25-34', players: 1, emails: 1 }]);
+      expect(now.players.works).toEqual([{ work: 'marketing', players: 1 }]);
+      expect(now.bigger.notes[0]).toMatchObject({ note: 'More law.', name: 'Mira K.' });
+    });
+
+    it('shows nobody without the owner key who plays', async () => {
+      await call('/api/players', card);
+      for (const path of ['/api/players', `/api/players/${card.id}`, '/api/stats']) expect((await call(path)).status, path).toBe(404);
+    });
+
+    it('takes a card without an email, and keeps nothing about children', async () => {
+      const { email, ...rest } = card;
+      expect((await call('/api/players', { ...rest, age: '13-15' })).data).toEqual({ saved: true });
+      expect(await row(card.id)).toMatchObject({ email: null });
+      for (const odd of [{ age: '13-15', email }, { age: 'child' }, { age: 'child', email }]) expect((await call('/api/players', { ...rest, id: crypto.randomUUID(), ...odd })).status, JSON.stringify(odd)).toBe(400);
+    });
+
+    it('refuses what is no name, email, age or work', async () => {
+      for (const odd of [{ name: 'x' }, { name: 'a'.repeat(25) }, { name: '<b>me</b>' }, { name: 'a\u0000b' }, { email: 'mira' }, { email: 'a@b' }, { email: 'a@b.c,d@e.f' }, { email: `${'a'.repeat(250)}@b.co` }, { age: 12 }, { work: 'spy' }, { id: '1' }]) expect((await call('/api/players', { ...card, ...odd })).status, JSON.stringify(odd)).toBe(400);
+      expect(await base.DB.prepare('SELECT COUNT(*) AS n FROM players').first()).toEqual({ n: 0 });
+    });
+
+    it('deletes a card, and what is left of the games has no name', async () => {
+      const id = crypto.randomUUID();
+      await call('/api/players', card);
+      await call('/api/plays', { ...play, id, player: card.id });
+      expect(await drop(crypto.randomUUID())).toBe(200);
+      expect(await row(card.id)).not.toBeNull();
+      expect(await drop('nobody')).toBe(400);
+      expect(await drop(card.id)).toBe(200);
+      expect(await row(card.id)).toBeNull();
+      expect(await base.DB.prepare('SELECT player FROM plays WHERE id = ?').bind(id).first()).toEqual({ player: null });
+    });
+  });
+
   describe('a vote for a bigger version', () => {
     const vote = { id: crypto.randomUUID(), want: 'yes', moment: 'end', career: 'code', jobs: 1 };
     const rowOf = (id: string) => base.DB.prepare('SELECT want, pay, wish, note, moment, career, jobs FROM votes WHERE id = ?').bind(id).first();
@@ -552,7 +604,7 @@ describe('results', () => {
       expect(now.bigger.wish).toContainEqual({ wish: 'farm', votes: 1 });
       expect(now.bigger.moment).toHaveLength(3);
       expect(now.bigger.who.reduce((sum, { votes }) => sum + Number(votes), 0)).toBe(3);
-      expect(now.bigger.notes).toEqual([{ note: '<b>Hi</b>', want: 'yes', pay: '5', created_at: expect.any(String) }]);
+      expect(now.bigger.notes).toEqual([{ note: '<b>Hi</b>', name: null, want: 'yes', pay: '5', created_at: expect.any(String) }]);
       expect([now.votes, now.feedback]).toEqual([[], []]);
       expect((await call('/api/stats')).data).toEqual({ error: 'Not found' });
       expect((await call('/api/votes')).status).toBe(404);
