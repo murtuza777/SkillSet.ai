@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'https://skillset-ai-web.mdmurtuzaali777.workers.dev'),
   title: { default: 'SkillSet: the AI does the work, you make the calls', template: '%s | SkillSet' },
   description: text,
-  openGraph: { title: 'The AI does the work. You make the calls.', description: text, images: [{ url: '/og.png', width: 1200, height: 630, alt: 'A yellow van in front of a small software studio, in a town at night' }], type: 'website' },
+  openGraph: { siteName: 'SkillSet', title: 'The AI does the work. You make the calls.', description: text, images: [{ url: '/og.png', width: 1200, height: 630, alt: 'A yellow van in front of a small software studio, in a town at night' }], type: 'website' },
   twitter: { card: 'summary_large_image' },
 };
 

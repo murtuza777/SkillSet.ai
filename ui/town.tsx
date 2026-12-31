@@ -87,7 +87,7 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
     // Every new job is played through by the machine before a person sees it.
     const skin = await makeOwn(wish.trim(), saved.career ?? 'code', () => setBusy('Now we test it, so you can really solve it...'));
     setBusy('');
-    if (typeof skin === 'string') return setNote({ off: 'Nobody calls tonight. Try the jobs in town.', budget: 'No more calls today. Try again tomorrow.', month: 'The free AI is used up for this month. The jobs in town still ring.', used: 'You used all your free AI for today. More tomorrow!', limit: 'That was your last free job for today. More tomorrow!', error: 'That job failed our own test. Try another place.' }[skin]);
+    if (typeof skin === 'string') return setNote({ off: 'Nobody calls tonight. Try the jobs in town.', budget: 'No more calls today. Try again tomorrow.', month: 'The free AI is used up for this month. The jobs in town still ring.', used: 'You used all your free AI for today. More tomorrow!', limit: 'That was your last free job for today. More tomorrow!', error: 'That did not work. Try another place, or try again in a minute.' }[skin]);
     sound('ring');
     setNote(`${skin.client.name} called, from ${skin.place}. Take the job?`);
     setWish('');

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { Env } from './env';
 import type { Job } from './job';
-import { allow, priceOf, reserve, settle } from './money';
+import { allow, priceOf, reserve, settle, uncount } from './money';
 
 export type { Job } from './job';
 
@@ -142,6 +142,8 @@ export const ask = async <T>(env: Env, request: Request, job: Job<T>, inventing 
   // Setting aside too much is fine: the rest is given back. A quick question may be asked twice, see `complete`.
   const worst = priceOf(env, mostTokens(job), roomFor(job, env.AI_OPTIONS)) * (job.slow ? 1 : 2);
   const aside = await reserve(env, request, worst, inventing ? 'make' : 'play');
+  // Too many questions from one address are on their way, or broke off. That is over soon, so it must not sound like "all used up".
+  if (aside === 'busy') { await uncount(env, request, inventing ? 'make' : 'ai'); return { live: false, why: 'error' }; }
   if (typeof aside === 'string') return { live: false, why: aside === 'used' && inventing ? 'limit' : aside };
 
   // Nobody tells us what a call costs that broke off, so all of it counts as spent. The visitor does not pay for that.
