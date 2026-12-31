@@ -16,6 +16,8 @@ In short:
 
 Tell the owner of the repository privately, with GitHub's private report form: open the [Security tab](https://github.com/murtuza777/SkillSet.ai/security) and choose "Report a vulnerability". It is made for security holes, but only the owner and you can read what you write there. Start the title with "Conduct". Please do not open a public issue about a person.
 
+If that button is not there, open an issue that says only "I would like to talk to the owner privately", without any name or detail. We will find a private way to talk.
+
 If it is about the owner, or if you feel unsafe, [report it to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).
 
 The owner reads every report, keeps your name private, and may edit or delete words, close a thread, or keep somebody out of the project for a time or for good.

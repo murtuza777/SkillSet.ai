@@ -19,7 +19,8 @@ Thank you for looking. You do not need to be a programmer: a mistake you have re
 You need Node 22.19 or newer. Wrangler, the tool of Cloudflare, does not start with an older one.
 
 ```bash
-git clone https://github.com/murtuza777/SkillSet.ai.git && cd SkillSet.ai
+git clone https://github.com/murtuza777/SkillSet.ai.git
+cd SkillSet.ai
 npm install
 npm run dev:fake
 ```
@@ -68,14 +69,14 @@ The boxes that run code stop after a short time. On a computer that is very busy
 - **Read the texts.** A sentence that is hard to understand is a bug.
 - **Play with only the keyboard, or with a screen reader**, and tell us where you get stuck.
 
-Issues that suit newcomers have the label [good first issue](https://github.com/murtuza777/SkillSet.ai/labels/good%20first%20issue).
+Look at the issues with the label [good first issue](https://github.com/murtuza777/SkillSet.ai/labels/good%20first%20issue).
 
 ## Add a kind of mistake (one line)
 
 The AI invents problems from seeds. One kind of seed is a list of mistakes that really happen, in `game/traps.ts`, at the top, under `TRAPS`. Find your field (`code`, `marketing`, `business`) and size (`shop`, `mid`, `big`) and add a line:
 
 ```ts
-'a gift card that forgets what is left on it',
+'a table is called free as soon as the guests ask for the bill',
 ```
 
 A good one is told as a whole in one sentence, happens at a real job, is about a rule, a number, a date, a list or a text, and names no real company. Then run `npx vitest run --project game test/unit/traps.test.ts`.
@@ -112,7 +113,7 @@ Some rules for the words: every company and person is made up, and nobody else m
 
 What people in the game say is recorded ahead of time. The game finds a recording by who says what, so a changed word needs a new recording. `voices.test.ts` tells you which one is missing.
 
-- **You do not have to record anything.** Write in your pull request that the voices are missing. We record them before it goes in.
+- **You do not have to record anything.** Write in your pull request that the voices are missing. We record them when we can, so it may take a while.
 - **You want to record it yourself?** Install Kokoro as described at the top of `dev/make-voices.py`, then run `npm run voices`. It records what is new and deletes what nobody says any more. Commit the files in `public/voice/` and `ui/sound/recorded.json`.
 - **You only want the list of missing lines?** With Python and numpy, without Kokoro: `KOKORO_PYTHON=python3 npm run voices -- --list`.
 
@@ -205,7 +206,7 @@ There is no formatter. Look at the file you are in, and write like that.
 
 1. For anything bigger than a small repair, open an issue first. It would be sad if you did the work for nothing.
 2. Open a pull request against `main`. The form asks what, why and how you tested it. Add pictures when something looks different, also from a phone.
-3. The checks have to be green. A missing voice is the one exception, and we solve it before it goes in.
+3. The checks have to be green. A missing voice is the one exception. We record it before the change goes in.
 4. The owner of the repository reads it. We look at: is it true, is it easy to understand, is it fair to the player, can it cost money, does it work on a small phone and without 3D.
 5. **Everything on `main` goes live by itself**, so nothing is merged half done.
 
