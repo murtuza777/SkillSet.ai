@@ -1,3 +1,4 @@
+import { CASES } from '@/game/cases';
 import { describe, expect, it } from 'vitest';
 
 import { FIRST } from '@/game/cases/first';
@@ -70,5 +71,11 @@ describe('changing causes', () => {
     for (let i = 0; i < 3; i++) seen.push(pickCause(rosa, seen));
     expect(new Set(seen).size).toBe(3);
     expect(pickCause(rosa, seen)).not.toBe(seen[2]);
+  });
+  it('gives a made-up problem again when somebody plays it a second time', () => {
+    const [made] = CASES;
+    const cause = pickCause(made, []);
+    expect(pickCause(made, [cause])).toBe(cause);
+    expect(() => buildMission(made, pickCause(made, [cause, cause]))).not.toThrow();
   });
 });

@@ -43,7 +43,9 @@ export const buildMission = (skin: Skin, cause: string): Mission => {
 export const pickCause = (skin: Skin, seen: string[], random = Math.random()) => {
   const all = Object.keys(FAMILIES[skin.family].causes);
   const fresh = all.filter((cause) => !seen.includes(cause));
-  const from = fresh.length ? fresh : all.filter((cause) => cause !== seen.at(-1));
+  const other = all.filter((cause) => cause !== seen.at(-1));
+  // A made-up problem has one cause only. Played again, it has to be that one again.
+  const from = [fresh, other, all].find(({ length }) => length)!;
   return from[Math.floor(random * from.length)];
 };
 
