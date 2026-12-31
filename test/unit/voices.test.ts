@@ -1,6 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import poolSaid from '@/dev/pool-said.json';
+import { CASES } from '@/game/cases';
 import { buildMission, FAMILIES } from '@/game/mission';
 import { clientReply } from '@/game/play';
 import { SKINS } from '@/game/skins';
@@ -47,6 +49,14 @@ describe('recorded voices', () => {
     }
   });
 
+  it('gives the people in problems the AI made ahead of time their own words', () => {
+    // The ones in the database: dev/pool-said.json holds what is said in them.
+    expect(poolSaid.length).toBeGreaterThan(90);
+    for (const { id, said } of poolSaid) for (const [by, texts] of said as [string, string[]][]) for (const text of texts) expect(book[keyOf({ by, text })], `${id}: ${by}: ${text}`).toBeDefined();
+    // The ones that come with the game.
+    for (const skin of CASES) { const mission = buildMission(skin, Object.keys(FAMILIES[skin.family].causes)[0]); for (const line of [...soonIn(mission, 'door'), ...mission.questions.flatMap(({ say }) => breaths(say).map((text) => ({ by: skin.client.look, text }))), ...askWhatNow(mission).map((text) => ({ by: skin.client.look, text }))]) expect(book[keyOf(line)], `${skin.id}: ${line.by}: ${line.text}`).toBeDefined(); }
+  });
+
   it('keeps the first words of every job ready before they are said', () => {
     for (const skin of SKINS) for (const cause of Object.keys(FAMILIES[skin.family].causes)) {
       const mission = buildMission(skin, cause);
@@ -60,6 +70,8 @@ describe('what is said', () => {
     const text = 'Some people paid twice for one burger. A man showed me his bank app today, in front of everyone. I wanted to disappear.';
     expect(breaths(text).join(' ')).toBe(text);
     expect(breaths(text).length).toBe(3);
+    expect(breaths('It cost $0.01 per click. We spent 1.000 of it.')).toEqual(['It cost $0.01 per click. We spent 1.000 of it.']);
+    expect(breaths('It cost me $0.01 for every single click that night. We spent 1.000 of it!')).toEqual(['It cost me $0.01 for every single click that night.', 'We spent 1.000 of it!']);
     expect(answers('Now I understand it. Thank you. Go to sleep!').join(' ')).toBe('Now I understand it. Thank you. Go to sleep!');
   });
 

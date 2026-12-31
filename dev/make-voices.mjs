@@ -6,11 +6,12 @@
  * The recordings are made with Kokoro (Apache 2.0) on this computer. KOKORO is the folder with
  * kokoro.onnx, voices.bin and venv (see make-voices.py for what is in it).
  *   npm run voices -- --list    only show which lines are missing
+ *   npm run voices -- --pool https://the-address   read the problems the AI made on that site first, so that their people talk too
  *   npm run voices -- --check   also listen to every new recording again and compare the words
  */
 import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -34,6 +35,22 @@ const run = (command, args) => {
   if (error) console.error(`${command} does not start. Set KOKORO to the folder with kokoro.onnx, voices.bin and venv.`);
   if (status !== 0) process.exit(status || 1);
 };
-run(process.execPath, [join(work, 'lines.cjs'), list]);
+const flags = process.argv.slice(2), from = flags.indexOf('--pool') < 0 ? null : flags.splice(flags.indexOf('--pool'), 2)[1].replace(/\/$/, '');
+const pool = join(work, 'pool.json');
+if (from) {
+  // The way a player gets them: one random call after the other, until there is none I do not know.
+  const all = [];
+  for (const field of ['code', 'marketing', 'business']) for (const size of ['shop', 'mid', 'big']) for (const had = []; had.length < 199;) {
+    const answer = await fetch(`${from}/api/calls`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ field, size, had }) });
+    const { skin } = await answer.json();
+    if (!skin) break;
+    had.push(skin.id); all.push(skin);
+  }
+  if (!all.length) { console.error('No problems came from there. Today\'s limit may be reached.'); process.exit(1); }
+  all.sort((a, b) => a.id.localeCompare(b.id));
+  writeFileSync(pool, JSON.stringify(all));
+  console.log(`${all.length} problems the AI made.`);
+}
+run(process.execPath, [join(work, 'lines.cjs'), list, ...(from ? [pool] : [])]);
 const home = process.env.KOKORO ?? join(root, '.wrangler/kokoro');
-run(process.env.KOKORO_PYTHON ?? join(home, 'venv/bin/python'), ['dev/make-voices.py', list, home, work, ...process.argv.slice(2)]);
+run(process.env.KOKORO_PYTHON ?? join(home, 'venv/bin/python'), ['dev/make-voices.py', list, home, work, ...flags]);

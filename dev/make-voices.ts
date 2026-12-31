@@ -6,11 +6,13 @@ import { clientReply } from '@/game/play';
 import { buildMission, FAMILIES } from '@/game/mission';
 import { practiceQuill, STUCK } from '@/game/crew';
 import { READERS } from '@/game/page';
+import { CASES } from '@/game/cases';
 import { SKINS } from '@/game/skins';
-import { LOOKS, type Mission } from '@/game/types';
+import { LOOKS, type Mission, type Skin } from '@/game/types';
 import { BUG_NAMES } from '@/ui/share';
+import { NOTED } from '@/ui/play/desk';
 import { thoughts } from '@/ui/play/working';
-import { answers, askWhatNow, boastOf, breaths, keyOf, REACTIONS, type Spoken } from '@/ui/sound/spoken';
+import { answers, askWhatNow, boastOf, breaths, dispute, keyOf, REACTIONS, type Spoken } from '@/ui/sound/spoken';
 import * as extra from 'spoken-modules';
 
 /**
@@ -18,6 +20,8 @@ import * as extra from 'spoken-modules';
  * 1. Fixed text: every `{ by, text }` and every `<Say by text>` in game/ and ui/.
  * 2. Text with changing parts: every module that exports `spoken()`.
  * 3. The jobs written by hand: built here, with every cause and everything that can happen in them.
+ * 4. The problems the AI made ahead of time, which callers bring. They live in the database, so what is said in them
+ *    is kept in dev/pool-said.json. `npm run voices -- --pool https://the-address` writes that file again.
  * Start it with `npm run voices`.
  */
 const found = new Map<string, Spoken & { from: string }>();
@@ -152,6 +156,25 @@ const broken = ({ family, skin }: Mission): string[] => {
 };
 for (const skin of SKINS) for (const cause of Object.keys(FAMILIES[skin.family].causes)) job(buildMission(skin, cause));
 
+// 4. The problems the AI made. What Quill says while it repairs comes from the AI at that moment, so only the ready answers are here.
+const called = (skin: Skin): Spoken[] => {
+  const mission = buildMission(skin, Object.keys(FAMILIES[skin.family].causes)[0]);
+  const { other, skin: { client, who } } = mission;
+  const by = (one: string, ...texts: string[]) => texts.map((text) => ({ by: one, text }));
+  const names = mission.files.map(({ name }) => name);
+  return [
+    ...by(client.look, ...mission.opening.flatMap((text) => breaths(text)), ...mission.questions.flatMap(({ say }) => breaths(say)), ...askWhatNow(mission), `My ${who.many} will ask me.`),
+    ...by(client.look, ...[['cause'], ['cause', 'people'], ['cause', 'people', 'fix'], ['blame'], ['never'], []].flatMap((cards) => [true, false].flatMap((fixed) => answers(clientReply(mission, cards, fixed))))),
+    ...(other ? by(other.ai ? 'speaker' : other.look, ...breaths(other.says)) : []),
+    ...by('quill', `${client.name} said it? Then it must be true!`, ...names.map((name) => `${name}. Crunchy.`), `Thinking about ${skin.item}s.`, mission.wording.hum),
+    ...mission.fixes.flatMap(({ say }) => by('quill', boastOf(say))),
+  ];
+};
+const SAID = 'dev/pool-said.json';
+if (process.argv[3]) writeFileSync(SAID, `${JSON.stringify((JSON.parse(readFileSync(process.argv[3], 'utf8')) as Skin[]).map((skin) => ({ id: skin.id, said: Object.entries(Object.groupBy(called(skin), ({ by }) => by)).map(([by, lines]) => [by, [...new Set(lines!.map(({ text }) => text))]]) })), null, 0).replaceAll('{"id"', '\n{"id"')}\n`);
+for (const skin of CASES) called(skin).forEach(({ by, text }) => add(skin.id, by, text));
+for (const { id, said } of JSON.parse(readFileSync(SAID, 'utf8')) as { id: string; said: [string, string[]][] }[]) for (const [by, texts] of said) add(id, by, ...texts);
+
 // What every client says in the same words, whatever happened. So the clients an AI invents have a voice there as well.
 const ENDS = [['blame'], ['jargon'], ['never'], [], ['cause'], ['cause', 'people'], ['cause', 'people', 'fix']];
 const hand = SKINS.flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).map((cause) => buildMission(skin, cause)));
@@ -162,15 +185,18 @@ const marked = <T,>(value: T, key = ''): T => (typeof value === 'string' ? (['id
 const told = (mission: Mission) => [...mission.opening.flatMap((text) => breaths(text)), ...mission.questions.flatMap(({ say }) => breaths(say)), ...askWhatNow(mission)];
 const free = SKINS.filter(({ family }) => family !== 'bad-count').flatMap((skin) => Object.keys(FAMILIES[skin.family].causes).flatMap((cause) => { const real = new Set(told(buildMission(skin, cause))); return told(buildMission(marked(skin), cause)).filter((text) => real.has(text)); }));
 const bugs = hand.filter(({ family }) => family !== 'bad-count').map(({ cause }) => `${BUG_NAMES[cause]}! So that is what it looks like.`);
-for (const client of clients) add('every client', client, ...same, ...bugs, ...free);
+// And the last word in a quarrel, with a person and with an AI.
+const quarrel = [true, false].flatMap((ai) => dispute({ other: { name: 'X', job: 'x', look: 'mina', ai, says: 'x' } }));
+for (const client of clients) add('every client', client, ...same, ...bugs, ...free, ...quarrel);
 
 add('desk', 'quill', ...Object.values(STUCK));
+add('desk', 'ledger', NOTED);
 add('later', 'bug', 'You changed something. It still goes wrong.', 'You covered me up. Now look at everyone else.');
 for (const { truth } of Object.values(READERS)) add('front page', 'ines', truth);
 for (const [mine, last] of [['Done!', ' One more?'], ['Done!', ''], ['Done, just like you said.', ' One more?'], ['Done, just like you said.', '']]) add('front page', 'quill', `${mine}${last}`);
 add('front page', 'quill', 'Two notes. Then it goes to print.', 'Wait, wait. Changing the page...', 'Hm? Which part should change, and how?');
 
-// 4. Short reactions for everything an AI makes up while somebody plays.
+// 5. Short reactions for everything an AI makes up while somebody plays.
 for (const [who, few] of Object.entries(REACTIONS)) for (const texts of Object.values(few)) add('reaction', who, ...texts);
 
 const lines = [...found].map(([key, line]) => ({ key, ...line }));

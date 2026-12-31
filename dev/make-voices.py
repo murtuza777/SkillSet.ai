@@ -1,7 +1,7 @@
 """
 Records what make-voices.ts found. Do not start it by hand, use `npm run voices`.
 
-  make-voices.py <lines.json> <kokoro folder> <work folder> [--list] [--check] [--who rosa]
+  make-voices.py <lines.json> <kokoro folder> <work folder> [--list] [--check]
 
 The kokoro folder needs kokoro.onnx and voices.bin (https://github.com/thewh1teagle/kokoro-onnx/releases) and
 a Python 3.12 `venv` with: kokoro-onnx soundfile scipy spacy num2words regex addict misaki (misaki with --no-deps)
@@ -37,6 +37,7 @@ CAST = {
     'quill': dict(mix={'am_puck': 1}, speed=1.12, pitch=1.06, through='small'),
     'ledger': dict(mix={'am_michael': 0.5, 'bm_daniel': 0.5}, speed=0.88, pitch=0.87, gb=True, through='big'),
     'sana': dict(mix={'af_sarah': 0.6, 'af_nicole': 0.4}, speed=1.0, pitch=1.0, through='radio'),
+    'speaker': dict(mix={'bf_isabella': 0.6, 'af_nova': 0.4}, speed=1.02, pitch=1.0, gb=True, through='small'),
     'rosa': dict(mix={'af_heart': 1}, speed=0.95, pitch=0.95),
     'theo': dict(mix={'am_michael': 0.7, 'am_fenrir': 0.3}, speed=1.0, pitch=0.98),
     'mina': dict(mix={'bf_emma': 1}, speed=1.0, pitch=1.02, gb=True),
@@ -72,6 +73,10 @@ def aloud(text):
     """What is on the screen, written the way it is said."""
     text = re.sub(r'\b(\w+)\.js\b', r'\1 dot jay ess', text)
     text = re.sub(r'\b(\d{1,2}):(\d\d)(:\d\d)?\b', clock, text)
+    text = re.sub(r'\b(\d{1,3}) (?=000\b)', r'\1', text)
+    text = re.sub(r'(?<![\d/])0?(\d{1,2})/0?(\d{1,2})(?![\d/])', r'\1 slash \2', text)
+    # A zero in front is part of a code, and often the whole point: 0123 is "zero one two three".
+    text = re.sub(r'(?<![\d.,/])(?<!\d )0\d+\b(?![.,/]\d)', lambda match: ' '.join('zero one two three four five six seven eight nine'.split()[int(n)] for n in match[0]), text)
     text = text.replace(' & ', ' and ').replace('...', '…').replace('“', '"').replace('”', '"')
     text = re.sub(r'\b([A-Z]{3,})\b', lambda match: match[1].capitalize(), text)
     for word, sound in SAID.items():
@@ -87,10 +92,13 @@ def take_of(who, text):
 
 
 class Studio:
-    def __init__(self, home, work):
+    def __init__(self, home, work, threads=0):
         from kokoro_onnx import Kokoro
         from misaki import en, espeak
-        self.kokoro = Kokoro(str(home / 'kokoro.onnx'), str(home / 'voices.bin'))
+        import onnxruntime
+        how = onnxruntime.SessionOptions()
+        how.intra_op_num_threads = threads
+        self.kokoro = Kokoro.from_session(onnxruntime.InferenceSession(str(home / 'kokoro.onnx'), how, providers=['CPUExecutionProvider']), str(home / 'voices.bin'))
         self.reads = {gb: en.G2P(trf=False, british=gb, fallback=espeak.EspeakFallback(british=gb)) for gb in (False, True)}
         self.raw = work / 'raw'
         self.raw.mkdir(parents=True, exist_ok=True)
@@ -206,10 +214,10 @@ def finish(who, audio, seed, hold=False):
 
 class Ear:
     """Listens again and writes down what it heard."""
-    def __init__(self, home):
+    def __init__(self, home, threads=3):
         import sherpa_onnx
         model = str(home / 'listen/parakeet')
-        self.ear = sherpa_onnx.OfflineRecognizer.from_transducer(encoder=f'{model}/encoder.int8.onnx', decoder=f'{model}/decoder.int8.onnx', joiner=f'{model}/joiner.int8.onnx', tokens=f'{model}/tokens.txt', num_threads=3, model_type='nemo_transducer')
+        self.ear = sherpa_onnx.OfflineRecognizer.from_transducer(encoder=f'{model}/encoder.int8.onnx', decoder=f'{model}/decoder.int8.onnx', joiner=f'{model}/joiner.int8.onnx', tokens=f'{model}/tokens.txt', num_threads=threads, model_type='nemo_transducer')
 
     def hear(self, audio):
         from scipy.signal import resample_poly
@@ -283,9 +291,19 @@ def main():
         for line, _, _ in todo:
             print(f"  {line['by']}: {line['text']}   ({line['from']})")
         return
+    # Many at once: this same script, once for every part of the work. They only write files, and are counted afterwards.
+    part = [int(n) for n in flags[flags.index('--part') + 1].split('/')] if '--part' in flags else None
+    if part:
+        todo = todo[part[0]::part[1]]
+    elif len(todo) > 40:
+        cores = os.cpu_count() or 1
+        several = [subprocess.Popen([sys.executable, *sys.argv, '--part', f'{n}/{cores}']) for n in range(cores)]
+        if any([one.wait() for one in several]):
+            sys.exit('A part of the work stopped. Start again: what is recorded stays.')
+        return main()
     if todo:
-        studio = Studio(home, work)
-        ear = Ear(home) if '--check' in flags else None
+        studio = Studio(home, work, 1 if part else 0)
+        ear = Ear(home, 1 if part else 3) if '--check' in flags else None
         for n, (line, take, path) in enumerate(todo, 1):
             who, text = line['by'], line['text']
             best = None
@@ -303,8 +321,10 @@ def main():
             new[line['key']] = f'{take}{round(len(audio) / RATE * 100)}'
             note = f'   HEARD: {heard}' if miss else ''
             print(f"{n}/{len(todo)} {who} {len(audio) / RATE:.1f}s {text}{note}", flush=True)
-            if n % 25 == 0:
+            if n % 25 == 0 and not part:
                 save({**book, **new})
+    if part:
+        return
     for path in gone:
         path.unlink()
     save(new)

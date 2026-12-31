@@ -57,7 +57,7 @@ Then open http://localhost:3000. `npm run dev` starts it with the practice crew 
 | `npm run preview` | Builds the real site and serves it with the pretend AI on port 8787 |
 | `npm run try-model` | Cost for each play, and how well the real model plays Quill |
 | `npm run problems` | Lets the model invent problems and proves them. Better started on GitHub, see below |
-| `npm run voices` | Records every spoken line that is new and deletes the ones nobody says any more, see `dev/make-voices.mjs` |
+| `npm run voices` | Records every spoken line that is new and deletes the ones nobody says any more, see `dev/make-voices.mjs`. After new problems were added to the pool: `npm run voices -- --pool https://the-address` |
 | `npm run deploy` | Builds, updates the database and puts it live |
 
 ## The AI

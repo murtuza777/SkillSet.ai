@@ -130,7 +130,7 @@ Problems for the pool pass two more tests: the real model has to solve them with
 
 **5. AI-written code runs in the player's browser, in a locked box.** It has no network and no access to the page or the saved game. Code that never ends is stopped after three seconds.
 
-**6. Voices are recorded, not generated while you play.** Every sentence we wrote is a small sound file, made once with the open model [Kokoro](https://github.com/hexgrad/kokoro). That costs nothing for each player. What the AI writes has no recording, so there the person says a few fitting words ("Oh no.") and the screen shows the rest.
+**6. Voices are recorded, not generated while you play.** Every sentence we wrote is a small sound file, made once with the open model [Kokoro](https://github.com/hexgrad/kokoro). So is every sentence in the problems the AI made ahead of time. That costs nothing for each player. What the AI writes while you play has no recording, so there the person says a few fitting words ("Oh no.") and the screen shows the rest.
 
 **7. There is always a practice crew.** If the AI is off, broken, or has used its money for the day, a crew with fixed answers takes over. The game says so.
 
@@ -166,14 +166,14 @@ These are estimates from our real prompts at $0.30 in and $1.20 out for a millio
 
 | | Result |
 |---|---|
-| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 414 automatic tests |
+| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 416 automatic tests |
 | API: limits, the film in parts, broken AI, 40 players at the same moment, the request to Azure, private statistics, a slow AI, missing files, inventing problems | 35 automatic tests |
 | Full plays in a real browser, desktop and phone, all three levels, with and without a pretend AI | Work from start to end |
 | Hostile code in the locked box: page, storage, network, endless loops, endless memory, faked results | All blocked. Code that eats memory without end crashed the tab with the first, longer timer. With the shorter one it is stopped, but on a weak device it could still happen. A refresh brings the game back |
 | Every town job in a real browser: phone, small phone, desktop, keyboard only, reduced motion, without 3D, and lost on purpose | Work from start to end |
 | Keyboard only, refresh in the middle, broken save, nine screen widths | Work |
 | The real AI on the live site: talking, repairing, checking, ads, front page, new jobs | Works. Most questions take 1 to 4 seconds. When the model is slow, the game asks a second time and takes the first answer. A vague order often gets a wrong repair, a precise one mostly a right one, and that is the game |
-| Sound: 1,274 recorded lines, one voice at a time, music without drop-outs in our measurements | Works. A speech recogniser understood nearly all lines. Nobody has listened to all of them yet |
+| Sound: 3,979 recorded lines, one voice at a time, music without drop-outs in our measurements | Works. A speech recogniser understood nearly all lines. Nobody has listened to all of them yet |
 | A file that is missing for a moment, for example while a new version goes live, or no net for some seconds | The page tries again by itself, and never reloads a game that is in use |
 | Accessibility scan of the screens (WCAG AA) | No known problems |
 

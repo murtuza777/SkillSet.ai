@@ -10,9 +10,9 @@ export const keyOf = ({ by, text }: Spoken) => {
   return n.toString(36).padStart(7, '0');
 };
 
-/** Long speeches become short subtitles, one breath each. */
+/** Long speeches become short subtitles, one breath each. The point in $0.01 ends no sentence. */
 export const breaths = (text: string, most = 64) => {
-  const parts = text.match(/[^.!?]+[.!?]+["”]?\s*|[^.!?]+$/g)?.map((part) => part.trim()).filter(Boolean) ?? [text];
+  const parts = text.match(/.+?[.!?]+["”]?(?=\s|$)|.+$/gs)?.map((part) => part.trim()).filter(Boolean) ?? [text];
   return parts.reduce<string[]>((all, part) => {
     const last = all.at(-1);
     if (last && `${last} ${part}`.length <= most) all[all.length - 1] = `${last} ${part}`;

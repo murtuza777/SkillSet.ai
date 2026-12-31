@@ -8,8 +8,8 @@ import recorded from './recorded.json';
 import { keyOf, moodOf, REACTIONS, type Spoken } from './spoken';
 
 /**
- * Real voices. Every sentence we wrote is a small recording, made by dev/make-voices. What an AI
- * writes while you play has none: there the person only says a few fitting words ("Oh no.") and the
+ * Real voices. Every sentence we wrote, and every sentence in the problems an AI made ahead of time, is a small
+ * recording, made by dev/make-voices. What an AI writes while you play has none: there the person only says a few fitting words ("Oh no.") and the
  * screen has the rest. Nothing here can stop the game: without a recording, without net or
  * without sound the words on the screen go on alone.
  */
