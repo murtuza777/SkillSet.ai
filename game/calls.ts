@@ -51,11 +51,16 @@ export const freeDoor = (size: Size, taken: string[], dice: Dice = Math.random):
 
 /** Seconds until the next one rings. An empty street does not stay empty for long. */
 export const nextRing = (waiting: number, dice: Dice = Math.random) => (waiting === 0 ? 2 : waiting === 1 ? 5 + dice() * 6 : 16 + dice() * 26);
+/** Seconds until the first ring in town. Whoever left a job half done sees that job first. */
+export const firstRing = (waiting: number, half: boolean) => (half ? 12 : waiting < 2 ? 0.9 : 1.5);
 /** Seconds until they ask somebody else. Big companies are less patient. */
 export const patience = (size: Size, dice: Dice = Math.random) => ({ shop: 480, mid: 420, big: 360 })[size] * (0.75 + dice() * 0.5);
 
 /** Who is still there. The door you stand at does not close in front of you. */
 export const stillThere = (calls: Call[], now: number, at: string | null) => calls.filter(({ stop, until }) => until > now || stop === at);
+
+/** The callers for this kind of work. Who changes the work gets new ones, and the old ones ask somebody else. */
+export const callsFor = (calls: Call[], work: FieldId) => calls.filter(({ field }) => field === work);
 
 /** "Two more good jobs, and bigger companies hear about you." */
 export const nextStep = (trust: number): { size: 'mid' | 'big'; jobs: number } | null =>
