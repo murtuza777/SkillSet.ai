@@ -41,8 +41,8 @@ describe('the film', () => {
     expect(times).toEqual(times.toSorted((a, b) => a - b));
     expect(times.at(-1)!).toBeLessThan(long);
   });
-  it('knows a part for every step of a job', () => {
-    for (const { name, scenes } of ROUTES.job!) for (const scene of scenes) expect(chapters.filter((one) => (one.scenes as string[]).includes(`job/${scene}`)), `${name}: ${scene}`).toHaveLength(1);
+  it('knows a part for every step of every kind of job', () => {
+    for (const flow of ['job', 'page', 'ad'] as const) for (const { name, scenes } of ROUTES[flow]!) for (const scene of scenes) expect(chapters.filter((one) => (one.scenes as string[]).includes(`${flow}/${scene}`)), `${flow}, ${name}: ${scene}`).toHaveLength(1);
   });
   it('only names screens that exist', () => {
     for (const { scenes } of chapters) for (const one of scenes as string[]) { const [flow, scene] = one.split('/'); expect(SCENES[flow as HelpFlow], one).toContain(scene); }

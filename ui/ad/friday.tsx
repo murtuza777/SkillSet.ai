@@ -185,7 +185,7 @@ const Report = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void; onAg
           </Receipt>
           <Note tilt={1.2} className="engineer"><h3>How a professional does it</h3><p>Every number and every promise in an ad needs a person who said it. No person, no line.</p><p>The bad news goes in first. People forgive a cold room. They do not forgive a surprise.</p></Note>
           <Receipt tilt={-0.8} className="tonight">
-            <Heading level="h2">What you showed tonight</Heading>
+            <Heading level="h2">Your skill report</Heading>
             <ol className="skills">{skills.map((skill, n) => <Row key={skill.id} skill={skill} start={n === missed} />)}</ol>
             <p className="total"><span>Total</span><b>{total} of 18</b></p>
             <p>Every line is something you did.</p>

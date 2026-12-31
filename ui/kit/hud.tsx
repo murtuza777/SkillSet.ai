@@ -4,20 +4,20 @@ import type { ReactNode } from 'react';
 
 import type { Size } from '@/game/types';
 
-import { stopAt, type HelpFlow } from '../guide/help-text';
+import { stopAt, trains, type HelpFlow } from '../guide/help-text';
 import { GuideWord } from '../guide/word';
 import { Menu } from './menu';
 
 export interface At { flow: HelpFlow; scene: string; size?: Size }
 
-/** What to do now, and how far it still is. */
+/** What to do now, which skill it trains, and how far it still is. */
 const Step = ({ flow, scene, size, now }: At & { now?: string }) => {
   const line = stopAt(flow, scene, size);
   if (!line) return null;
-  const { route, at, steps } = line;
+  const { route, at, steps } = line, skill = trains(flow, scene);
   return (
     <div className="step">
-      <p key={at}><small>Step {at + 1} of {steps}</small> <b>{now ?? route[at].name}</b></p>
+      <p key={at}><small>Step {at + 1} of {steps}{skill && <><span>. Skill:</span> <em>{skill}</em></>}</small> <b>{now ?? route[at].name}</b></p>
       <div className="pips" aria-hidden="true">{Array.from({ length: steps }, (_, i) => <i key={i} className={i < at ? 'done' : i === at ? 'here' : ''} />)}</div>
     </div>
   );

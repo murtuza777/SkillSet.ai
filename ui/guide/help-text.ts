@@ -1,3 +1,4 @@
+import { skill, type SkillId } from '@/game/skills';
 import type { Size } from '@/game/types';
 
 /** The kinds of evenings: the town, and three sorts of work. */
@@ -45,6 +46,13 @@ export const ROUTES: Partial<Record<HelpFlow, Stop[]>> = {
   ],
 };
 
+/** What each scene is practice for. */
+export const TRAINS: Partial<Record<HelpFlow, Record<string, SkillId>>> = {
+  job: { meet: 'frame', plan: 'frame', brief: 'delegate', desk: 'check', direct: 'delegate', dark: 'alone', code: 'alone', light: 'check', rollout: 'decide', decide: 'decide', tell: 'explain' },
+  page: { meet: 'frame', goal: 'frame', choose: 'decide', notes: 'delegate', why: 'explain' },
+  ad: { meet: 'frame', brief: 'delegate', choose: 'decide', check: 'check', decide: 'decide' },
+};
+
 export interface Help {
   goal: string;
   can: string[];
@@ -59,13 +67,13 @@ const JOB: Record<string, Help> = {
   brief: { goal: 'Tell Quill what you know', can: ['Yellow notes are what you found out. White sheets are parts of the work.', 'Tap one and Quill has it. Tap again to take it back.', 'Or say it in your own words.'], good: 'Facts, and the part they are about. From a guess, Quill makes a guess.' },
   desk: { goal: 'Find out if it is really fixed', can: ['Do again what broke it before. Then try something new.', 'Ledger tries more things for you.', '"Send it back": Quill tries again. "Ship it": the client gets it.'], good: 'Try what Quill did not think of. Can not break it? Then ship it.' },
   direct: { goal: 'Say what Quill should build', can: ['Choose a plan, or say it yourself.', 'Quill builds exactly that, word for word.'], good: 'Think of a very different day. Is the plan still right?' },
-  dark: { goal: 'Explain it without any robot', can: ['Put the story in the right order.', 'Then tap the step that goes wrong.', 'A wrong tap costs one lamp. You get it back.'], good: 'What does a person do first? Then go one step at a time.' },
-  code: { goal: 'Fix it without any robot', can: ['Change the code, then press "Try it".', 'After two tries you may look at the answer.'], good: 'You saw it break. Which line let that happen?' },
+  dark: { goal: 'Explain it without any AI', can: ['Put the story in the right order.', 'Then tap the step that goes wrong.', 'A wrong tap costs one lamp. You get it back.'], good: 'What does a person do first? Then go one step at a time.' },
+  code: { goal: 'Fix it without any AI', can: ['Change the code, then press "Try it".', 'After two tries you may look at the answer.'], good: 'You saw it break. Which line let that happen?' },
   light: { goal: 'Look at both papers', can: ['Left is what broke. Right is what Quill changed.', '"Ship it" gives it to the client. Or go back to the machine.'], good: 'Does the change touch the step that broke? Then it can help.' },
   rollout: { goal: 'Decide who gets it first', can: ['Give the new version to a few people, then to more, or to everyone.', 'Read what they write. Somebody unhappy? Pull it back.'], good: 'Start small. Then a mistake hurts few people, not all.' },
   decide: { goal: 'Decide what the client should do', can: ['Tap one answer.', 'Then say why, in a few words.'], good: 'Could you say your reason to the people it happened to?' },
   tell: { goal: 'Explain it to the client', can: ['Tap up to three lines for your letter.', 'Tap a line in the letter to take it out.', 'Then fold it and throw it.'], good: 'Is every word true? Would your grandmother understand it?' },
-  later: { goal: 'See if your fix held', can: ['Open the jar.', 'Then look at what you showed tonight.'], good: 'Take the next call. Every problem has another reason.' },
+  later: { goal: 'See if your fix held', can: ['Open the jar.', 'Then see which skills you practiced.'], good: 'Take the next call. Every problem has another reason.' },
 };
 
 export const HELP: Record<HelpFlow, Record<string, Help>> = {
@@ -93,6 +101,8 @@ export const HELP: Record<HelpFlow, Record<string, Help>> = {
 };
 
 export const helpFor = (flow: HelpFlow, scene: string): Help | undefined => HELP[flow][scene];
+/** The name of the skill that is practiced here. */
+export const trains = (flow: HelpFlow, scene: string) => { const id = TRAINS[flow]?.[scene]; return id && skill(id).name; };
 export const stopAt = (flow: HelpFlow, scene: string, size: Size = 'shop') => {
   const route = ROUTES[flow]?.filter(({ big }) => !big || size === 'big');
   if (!route) return null;

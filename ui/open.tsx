@@ -94,9 +94,9 @@ export const Title = ({ onPlay }: { onPlay: () => void }) => {
       <div className="pitch">
         <h1 className="shout slam">
           <span className="sr">SkillSet. </span>
-          {['The AI does', 'the work.', 'You make', 'the calls.'].map((line, i) => <span key={line} className={i > 1 ? 'you' : ''} style={{ '--n': i > 1 ? i + 1.6 : i } as never}>{line} </span>)}
+          {['Practice', 'AI-native skills', 'in a real-world', 'simulation.'].map((line, i) => <span key={line} className={i === 1 ? 'you' : ''} style={{ '--n': i > 1 ? i + 1.6 : i } as never}>{line} </span>)}
         </h1>
-        <p className="what"><span className="hook">A free game: find the mistakes of the AI.</span><span className="hook small">For everyone from 13. You need no code.</span></p>
+        <p className="what"><span className="hook">Run a studio with AI agents. Solve realistic problems. Make the call.</span><span className="hook small">Free. No sign-up, no code. From 13.</span></p>
         <div className="start">
           <Slab tone="sun" onClick={onPlay}>Play</Slab>
           <GuideWord>Watch how to play</GuideWord>
@@ -106,11 +106,11 @@ export const Title = ({ onPlay }: { onPlay: () => void }) => {
   );
 };
 
-/** The whole game in three pictures. */
+/** The whole simulation in three pictures. */
 const PICTURES = [
-  { photo: 'how-call', name: 'Somebody calls.', text: 'An app, an ad or a plan went wrong.' },
-  { photo: 'how-work', name: 'The AI works.', text: 'It is fast. It always says: "Fixed!"' },
-  { photo: 'how-check', name: 'You check.', text: 'Is it really fixed? You find out.' },
+  { photo: 'how-call', name: 'A client calls.', text: 'An app, an ad or a plan went wrong.' },
+  { photo: 'how-work', name: 'You brief the AI.', text: 'It is fast. It knows what you tell it.' },
+  { photo: 'how-check', name: 'You check and decide.', text: 'A month later you see what came of it.' },
 ];
 const HowItWorks = ({ onGo }: { onGo: () => void }) => {
   useEffect(() => {
@@ -274,7 +274,7 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
         )}
       </AnimatePresence>
 
-      {got && (beat === 'caught' || asks) && <div className="won" data-over><Shout as="h2" lines={['You caught it.', "The AI didn't."]} /><p className="hook so">That is the game. The AI says it is done. You check.</p><p className="sr" aria-live="polite">You caught it. The AI did not.</p></div>}
+      {got && (beat === 'caught' || asks) && <div className="won" data-over><Shout as="h2" lines={['You caught it.', "The AI didn't."]} /><p className="hook so">You just used a skill: Check. The AI says it is done. You prove it.</p><p className="sr" aria-live="polite">You caught it. The AI did not.</p></div>}
       {beat === 'career' && <CareerQuestion onCareer={choose} />}
       {beat === 'level' && <LevelQuestion onLevel={answer} />}
 

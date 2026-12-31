@@ -1,18 +1,39 @@
 # SkillSet
 
-**The AI does the work. You make the calls.** A free browser game about catching the mistakes of AI, in a live 3D toy town at night.
+**Practice AI-native skills in a real-world simulation.**
 
-**[Play it now](https://skillset-ai-web.mdmurtuzaali777.workers.dev)**. No sign-up, no download, no code needed.
+SkillSet is a simulation where you run a studio with AI agents, solve realistic problems for clients, and learn the skills school doesn't teach: directing AI, checking its work and making the call.
+
+**[Start the simulation](https://skillset-ai-web.mdmurtuzaali777.workers.dev)**. Free, in your browser. No sign-up, no download, no code needed.
 
 [![CI](https://github.com/murtuza777/SkillSet.ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/murtuza777/SkillSet.ai/actions/workflows/ci.yml)
 [![Deploy](https://github.com/murtuza777/SkillSet.ai/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/murtuza777/SkillSet.ai/actions/workflows/deploy.yml)
 [![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
 
-[![The first screen: a studio in a small town at night, a yellow van in front of it, and the words "The AI does the work. You make the calls."](docs/screens/start.webp)](https://skillset-ai-web.mdmurtuzaali777.workers.dev)
+[![The first screen: a studio in a small town at night, a yellow van in front of it, and the words "Practice AI-native skills in a real-world simulation."](docs/screens/start.webp)](https://skillset-ai-web.mdmurtuzaali777.workers.dev)
 
-## What you do
+## Why it exists
 
-You run a small studio with a crew of three AI robots. The phone rings: a shop or a company has a problem. The robots are fast, friendly and sometimes wrong, and you answer for the result.
+Schools teach theory. Jobs now need people who can work with AI. You can't learn that from a course, you learn it by doing the work.
+
+Pilots train in a simulator before they fly. We wanted one for working with AI.
+
+## The six skills
+
+| Skill | What you practice |
+|---|---|
+| **Frame** | Turn a vague problem into a clear question |
+| **Delegate** | Decide what the AI should do, and brief it well |
+| **Check** | Find what is wrong in work that looks finished |
+| **Decide** | Make the call and own the result |
+| **Explain** | Tell the client the truth in plain words |
+| **On your own** | Do one key part with no AI at all |
+
+Every step says which skill it trains. At the end of almost every job you get a skill report, and every line in it points at something you did. It is practice, not a certificate: nobody has measured yet how much people learn from it.
+
+## How a job goes
+
+You run a small studio in a 3D town. The phone rings: a shop or a company has a problem. Your three AI agents are fast, friendly and sometimes wrong, and you answer for the result.
 
 | 1. Ask what happened | 2. Make it go wrong yourself | 3. Brief the AI, then check its work |
 |---|---|---|
@@ -22,22 +43,24 @@ You run a small studio with a crew of three AI robots. The phone rings: a shop o
 |---|---|---|
 | ![A power cut: point at the step that breaks](docs/screens/dark.webp) | ![42,000 of 4,200,000 people have the new version](docs/screens/release.webp) | ![The bug is still in the jar](docs/screens/caught.webp) |
 
-Pick what you want to get good at. You can change it at any time.
+Between the last two pictures you write to the client: what happened, in plain and true words.
 
-| Career | What the AI does | What you learn |
+Pick a career. You can change it at any time.
+
+| Career | What the AI does | What you do |
 |---|---|---|
-| **Programming** | Builds and repairs apps | To prove that "fixed" is really fixed |
-| **Marketing** | Writes ads and runs campaigns | To catch what is wrong before everybody sees it |
-| **Business** | Counts, plans and gives advice | To find the number that lies |
+| **Programming** | Builds and repairs apps | Prove that "fixed" is really fixed |
+| **Marketing** | Writes ads and runs campaigns | Catch what is wrong before everybody sees it |
+| **Business** | Counts, plans and gives advice | Find the number that lies |
 
-Small shops call first. Do good work and bigger companies hear about you, up to world companies, where one mistake reaches millions of people. Step 5 is only for those.
+Small shops call first. Do good work and bigger companies hear about you, up to world companies, where one mistake reaches millions of people. Only there you let a few people try the repair first (picture 5).
 
-New here? Press **Watch how to play** on the first screen. It is a short film of the game itself. Later the same film is behind **Guide** at the top, and opens at the step you are in. You can read it too.
+New here? Press **Watch how to play** on the first screen. It is a short film of the simulation itself. Later the same film is behind **Guide** at the top, and opens at the step you are in. You can read it too.
 
 ## What is special
 
-- **The mistakes are real.** When the AI repairs something, nobody tells it to fail. It is told to be quick and sure of itself, and it only knows what you gave it. In the jobs that it made up itself, a brief with nothing but the client's guess gets no repair at all. The very first repair, in the opening, is prepared. One job is different: in Walt's cinema ad we ask the AI to make things up, and you have to find them.
-- **Most problems are new.** An AI invents the companies and what goes wrong there, and plain code proves each of these problems before you play it. A few in town are written by hand. Every company is made up.
+- **The AI's mistakes are real.** When the AI repairs something, nobody tells it to fail. It is told to be quick and sure of itself, and it only knows what you gave it. In the jobs that it made up itself, a brief with nothing but the client's guess gets no repair at all. The very first repair, in the opening, is prepared. One job is different: in Walt's cinema ad we ask the AI to make things up, and you have to find them.
+- **The problems are realistic, and most are new.** An AI invents the companies and what goes wrong there, and plain code proves each of these problems before you play it. A few in town are written by hand. Every company is made up.
 - **The code really runs.** The client's app and the AI's repair run in a locked box in your browser, without network and without access to the page. Plain code reads the result, so no AI decides if your repair works.
 - **Everybody has a voice.** The lines we wrote are recorded ahead of time, so nothing is generated for them while you play.
 - **No account.** Your game is saved on your own device.

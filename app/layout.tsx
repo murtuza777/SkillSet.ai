@@ -19,13 +19,13 @@ import './css/first.css';
 import './css/dock.css';
 import './css/low.css';
 
-const text = 'A free game. Your AI crew is fast, friendly and sometimes wrong. Catch it before your client does.';
+const text = 'Run a studio with AI agents and solve realistic client problems. Brief the AI, check its work, make the call, and see what happens next. Free, no sign-up, no code needed.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'https://skillset-ai-web.mdmurtuzaali777.workers.dev'),
-  title: { default: 'SkillSet: the AI does the work, you make the calls', template: '%s | SkillSet' },
+  title: { default: 'SkillSet: practice AI-native skills in a real-world simulation', template: '%s | SkillSet' },
   description: text,
-  openGraph: { siteName: 'SkillSet', title: 'The AI does the work. You make the calls.', description: text, images: [{ url: '/og.png', width: 1200, height: 630, alt: 'A yellow van in front of a small software studio, in a town at night' }], type: 'website' },
+  openGraph: { siteName: 'SkillSet', title: 'Practice AI-native skills in a real-world simulation', description: text, images: [{ url: '/og.png', width: 1200, height: 630, alt: 'A yellow van in front of a small software studio, in a town at night' }], type: 'website' },
   twitter: { card: 'summary_large_image' },
 };
 

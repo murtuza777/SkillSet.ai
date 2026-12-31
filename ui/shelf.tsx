@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 
+import { SKILLS } from '@/game/skills';
 import type { FamilyId } from '@/game/types';
 import { recipeOf } from '@/world/recipe';
 import { hear, setStage, type StopId } from '@/world/stage';
@@ -17,7 +18,6 @@ import type { Saved } from './store';
 
 /** Where to look for them. The made-up ones can be anywhere. */
 const HOME: Record<FamilyId, { stop: StopId; name: string } | null> = { twice: { stop: 'rosa', name: "Rosa's" }, 'last-one': { stop: 'theo', name: "Theo's" }, 'wrong-day': { stop: 'mina', name: "Mina's" }, 'bad-count': { stop: 'june', name: "June's" }, case: null };
-const SKILLS: [string, string][] = [['frame', 'Find the real problem'], ['delegate', 'Brief the AI'], ['check', 'Prove it works'], ['decide', 'Make the call'], ['explain', 'Explain it'], ['alone', 'Work with no AI']];
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'];
 /** With the made-up ones there is no last bug, so nobody ever has all of them. */
 const count = (caught: string[]) => { const n = COUNT[caught.length] ?? String(caught.length); return caught.length === JARS.length && !caught.some((id) => id.startsWith('case/')) ? `All ${n.toLowerCase()}` : n; };
@@ -51,7 +51,7 @@ export const Shelf = ({ saved, onBack, onDrive }: { saved: Saved; onBack: () => 
     return () => window.removeEventListener('keydown', key);
   }, [onBack]);
   useEnter(got || home === null ? onBack : () => onDrive(home.stop));
-  const shown = SKILLS.filter(([id]) => skills[id] !== undefined);
+  const shown = SKILLS.filter(({ id }) => skills[id] !== undefined);
 
   const button = (place: Place) => {
     const { id, family } = place, has = caught.includes(id);
@@ -70,7 +70,7 @@ export const Shelf = ({ saved, onBack, onDrive }: { saved: Saved; onBack: () => 
         {!got && (home ? <Slab tone="sun" onClick={() => onDrive(home.stop)}>{`Hunt at ${home.name}`}</Slab> : <Slab tone="sun" onClick={onBack}>Wait for a new call</Slab>)}
       </section>
 
-      {shown.length > 0 && <Receipt className="shown" title="What you have shown" tilt={-1.6}><ul>{shown.map(([id, name]) => <li key={id}><span>{name}</span><b>{skills[id]}/3</b></li>)}</ul></Receipt>}
+      {shown.length > 0 && <Receipt className="shown" title="Your skills" tilt={-1.6}><ul>{shown.map(({ id, name }) => <li key={id}><span>{name}</span><b>{skills[id]}/3</b></li>)}</ul></Receipt>}
 
       <div className="racks">
         <ul className="jars" aria-label="Jars">{JARS.map(button)}</ul>

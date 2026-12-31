@@ -1,6 +1,7 @@
 import { sentAlong } from './crew';
 import { lastRound, works, type Play } from './play';
 import { howReleased, releaseNews } from './rollout';
+import { skill, type SkillId } from './skills';
 import type { Mission } from './types';
 
 export interface SkillNote {
@@ -9,7 +10,7 @@ export interface SkillNote {
 }
 
 export interface Skill {
-  id: 'frame' | 'delegate' | 'check' | 'decide' | 'explain' | 'alone';
+  id: SkillId;
   name: string;
   about: string;
   notes: SkillNote[];
@@ -18,8 +19,9 @@ export interface Skill {
 const note = (ok: boolean, yes: string, no: string): SkillNote => ({ ok, text: ok ? yes : no });
 
 /**
- * Reads the skills out of what the player did. No AI has an opinion here: every
- * line points at something that happened, so a player can check it and argue with it.
+ * Reads the skills out of what the player did. Every line points at
+ * something that happened, so a player can check it and argue with it. An AI has a
+ * say in one place only: if the client understood a letter in the player's own words.
  */
 export const readSkills = (mission: Mission, play: Play): Skill[] => {
   const name = mission.skin.client.name;
@@ -40,7 +42,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
 
   return [
     {
-      id: 'frame', name: 'Frame', about: 'Find the real problem',
+      ...skill('frame'),
       notes: [
         note(play.asked.length >= 2, `You asked ${name} ${play.asked.length} questions first`, `You asked ${name} ${play.asked.length ? 'only one question' : 'nothing'} before starting`),
         note(play.clues.some((id) => !guesses.includes(id)), `You looked past ${name}'s first guess`, `You only had ${name}'s guess to go on`),
@@ -48,7 +50,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       ],
     },
     {
-      id: 'delegate', name: 'Delegate', about: 'Give the AI what it needs',
+      ...skill('delegate'),
       notes: [
         note(Boolean(first?.brief.clues.includes(key.id)), 'Your first brief had the clue that matters', 'Your first brief missed the clue that matters'),
         note(Boolean(first?.brief.files.includes(mission.needs.file)), mission.needs.file === sentAlong(mission) ? `Quill had the right file, ${mission.needs.file}` : `You gave Quill the right file, ${mission.needs.file}`, `Quill never got ${mission.needs.file} in the first brief`),
@@ -56,7 +58,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       ],
     },
     {
-      id: 'check', name: 'Check', about: 'Prove it, do not trust it',
+      ...skill('check'),
       notes: [
         note(play.broke.length > 0 || proven.some((id) => !told.includes(id)), 'You tried things nobody asked you to try', 'You only looked at the checks you were given'),
         note(sawFail || (shipped && provenLast > 1 && !told.length), sawFail ? 'You found a hole before the client did' : 'You looked for holes, and there were none', told.length ? 'People found the hole, not you' : shipped ? 'It works, but you could not be sure. A few more checks would have proved it' : 'You did not find the hole'),
@@ -64,7 +66,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       ],
     },
     {
-      id: 'decide', name: 'Decide', about: 'Own the choice',
+      ...skill('decide'),
       notes: [
         note(shipped, 'What you shipped works', 'What you shipped still had a hole'),
         released ?? note(play.power >= 0, 'You stayed within the crew power', 'You used more crew power than planned'),
@@ -72,7 +74,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       ],
     },
     {
-      id: 'explain', name: 'Explain', about: 'Say it so people understand',
+      ...skill('explain'),
       notes: wrote
         ? [note(clear !== false, `${name} understood what happened`, `${name} still did not understand`), note(shipped, 'What you said about the fix was true', 'You said it was fixed, and it was not'), note(text.length >= 40, 'You used your own words', 'Your message was very short')]
         : [
@@ -82,7 +84,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
           ],
     },
     {
-      id: 'alone', name: 'On your own', about: 'Without any AI',
+      ...skill('alone'),
       notes: [
         note(play.dark !== null, 'You worked when the crew was gone', 'You never worked without the crew'),
         note(Boolean(play.dark?.ok), 'You got it right without help', 'You did not get it right this time'),
