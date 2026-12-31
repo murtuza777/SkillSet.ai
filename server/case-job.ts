@@ -168,6 +168,10 @@ const numbers = (text: string | null) => (text ?? '').replace(/(\d),(?=\d{3})/g,
 const KNOWN = /\b(kew|olympus|lumen|amazon|google|apple|microsoft|netflix|spotify|uber|airbnb|paypal|visa|ikea|nike|adidas|tesla|toyota|samsung|sony|nokia|lego|disney|starbucks|mcdonald|coca|pepsi|walmart|tesco|aldi|lidl|zara|gucci|harrods|hilton|marriott|ryanair|lufthansa|emirates|fedex|dhl|ups|oracle|intel|nintendo|tiffany|barnes|walgreens|wembley|louvre|tate|allstream|cinelux|staynest|horizon air)\b/i;
 /** What code can see: used-up ideas, choices that are none, and a client who tells another story than the machine shows. */
 const slips = ({ worry, chain, ...story }: Story, { said }: Facts) => {
+  const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '');
+  // The first real word is the name. "Bank" or "Group" behind it is none.
+  const name = plain(story.company).split(' ').find((word) => word.length > 3);
+  const named = !name || plain(story.hello).includes(name);
   const worn = WORN.exec(JSON.stringify({ worry, chain, ...story }))?.[0];
   const known = KNOWN.exec(story.company)?.[0];
   const early = Object.entries({ worry, ask: story.ask, story: story.story, clue: story.clue, chain: chain.join(' '), 'tell.cause': story.tell.cause }).find(([, text]) => /\bQuill\b/.test(text))?.[0];
@@ -177,6 +181,7 @@ const slips = ({ worry, chain, ...story }: Story, { said }: Facts) => {
   return [
     ...(worn ? [`Everybody writes about "${worn}". Find something of your own instead, everywhere it is used`] : []),
     ...(known ? [`"company" sounds like a real one, because of "${known}". Invent another name, and use it everywhere`] : []),
+    ...(named ? [] : [`"hello" does not say where the call comes from. The company is "${story.company}". Use one name for it, everywhere`]),
     ...(early ? [`"${early}" talks about Quill, who was not there when the mistake was made. Say what the machine did`] : []),
     ...(cheap >= 0 ? [`decision.choices[${cheap}] is no choice a good person would make. Find one that helps somebody and costs somebody`] : []),
     ...(shown.length && !shown.some((n) => told.includes(n)) ? [`"worry" and "chain" have to tell situation 1, with the numbers from there: people see ${JSON.stringify(seen.broken)}. You tell another one`] : []),

@@ -173,6 +173,17 @@ export interface Order {
   mood?: { guess: string; tried: string; aside: string };
 }
 
+/** A new name for the company takes the place of the old one in every sentence, also where only its first word is said. */
+const renamed = <T extends object>(before: T, now: T): T => {
+  const [old, name] = [before, now].map((all) => (all as { company?: unknown }).company);
+  if (typeof old !== 'string' || typeof name !== 'string' || !old || !name || old === name) return now;
+  const [short, first] = [old, name].map((all) => all.split(' ')[0]);
+  const alone = short.length > 3 && /^\p{L}+$/u.test(short) && !name.includes(short) ? new RegExp(`(?<!\\p{L})${short}(?!\\p{L})`, 'gu') : null;
+  const swap = (text: string) => { const all = text.replaceAll(old, () => name); return alone ? all.replace(alone, () => (first.length > 3 ? first : name)) : all; };
+  const walk = (part: unknown): unknown => typeof part === 'string' ? swap(part) : Array.isArray(part) ? part.map(walk) : part && typeof part === 'object' ? Object.fromEntries(Object.entries(part).map(([key, one]) => [key, walk(one)])) : part;
+  return { ...(walk(now) as T), company: name };
+};
+
 /** Takes over what the AI changed. A part that was fine and comes back in a wrong form stays as it was. */
 export const mendWith = <T extends object>(rules: z.ZodType, raw: T, better: object): T => {
   const bad = (all: object, key: string) => rules.safeParse(all).error?.issues.some(({ path }) => path[0] === key) ?? false;
@@ -181,7 +192,7 @@ export const mendWith = <T extends object>(rules: z.ZodType, raw: T, better: obj
     const next = { ...now, [key]: part as unknown };
     if (key !== 'plan' && (bad(now, key) || !bad(next, key))) now = next;
   }
-  return now;
+  return renamed(raw, now);
 };
 
 const ending = (tries: Story['tries'], place: number) => { const { ifFails, share } = tries.find(({ n }) => n === place + 1) ?? { ifFails: '', share: 0 }; return { ifFails, share }; };

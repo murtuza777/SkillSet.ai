@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { FIRST } from '@/game/cases/first';
 import { CASES } from '@/game/cases';
 import { CAUSE } from '@/game/case';
-import { draftRules, readForm, rightOf, storyRules, toCase, withLazy, type Order } from '@/game/case-rules';
+import { draftRules, mendWith, readForm, rightOf, storyRules, toCase, withLazy, type Order } from '@/game/case-rules';
 import { arrange, proveCase } from '@/game/prove-case';
 import { buildMission } from '@/game/mission';
 import type { Skin } from '@/game/types';
@@ -16,6 +16,17 @@ import { ownWords } from '@/game/text';
 
 const ORDER: Order = { field: 'code', size: 'shop', trap: 'x', place: 'y', client: { name: 'Omar', look: 'omar' }, people: 60, letter: 'D' };
 const change = (skin: Skin, more: Partial<NonNullable<Skin['case']>>): Skin => ({ ...skin, case: { ...skin.case!, ...more } });
+
+describe('a new name for a company', () => {
+  const story = { ...storyOf(FIRST), company: 'Kew & Sons', hello: 'Hello, Ann here, from Kew & Sons.', worry: 'Fern is late. Ferns are green.' };
+  it('is used in every sentence', () => {
+    const next = mendWith(storyRules, story, { company: 'Hollin Garden' });
+    expect(next.company).toBe('Hollin Garden');
+    expect(next.hello).toBe('Hello, Ann here, from Hollin Garden.');
+    expect(mendWith(storyRules, { ...story, company: 'Fern Hotel' }, { company: 'Hollin Hotel' }).worry).toBe('Hollin is late. Ferns are green.');
+    expect(mendWith(storyRules, story, { worry: 'Now it is late.' }).hello).toBe(story.hello);
+  });
+});
 
 describe('a second opinion', () => {
   it('is told in the words of whoever has it', () => {
@@ -94,6 +105,8 @@ describe('a whole problem as data', () => {
     expect(slips.value).not.toBeNull();
     expect(slips.problems).toEqual([expect.stringContaining('Everybody writes about'), expect.stringContaining('choices[1]'), expect.stringContaining('situation 1')]);
     expect(readStory({ ...storyOf(FIRST), company: 'Kew Gardens' }, facts, ORDER).problems.join()).toContain('sounds like a real one, because of "Kew"');
+    expect(readStory({ ...storyOf(FIRST), company: 'Fjordane Bank', hello: 'Hello, Tilda from Fenwick Trust. The bank.' }, facts, ORDER).problems.join()).toContain('does not say where the call comes from');
+    expect(readStory({ ...storyOf(FIRST), company: 'Drelvin Parcel Group', hello: 'Hello, Nora here, from Drelvin.' }, facts, ORDER).problems.join()).not.toContain('where the call comes from');
     for (const label of ['Fix it quietly tonight', 'Let the boss find out from North', 'Tell only the ones who ask', 'Refund only the clubs that complain', 'Hold the money for a week and pay whoever asks', 'Ask the board to say it was a draft', 'Buy toys and explain later']) expect(readStory({ ...storyOf(FIRST), decision: { situation: 'x', choices: [1, 2, 3].map((n) => ({ label: n === 2 ? label : `Pay ${n}`, later: 'y' })) } }, facts, ORDER).problems.join()).toContain('choices[1]');
     expect(readStory({ ...storyOf(FIRST), clue: 'Quill put every customer on the list.' }, facts, ORDER).problems.join()).toContain('"clue" talks about Quill');
     // The reader may only talk about what has to be true.
