@@ -7,7 +7,8 @@ import { allow, priceOf, reserve, settle } from './money';
 export type { Job } from './job';
 
 /** Why the practice crew answers instead of the AI. The game says this out loud. */
-export type Quiet = 'off' | 'budget' | 'limit' | 'error';
+/** `used`: this visitor had their free share of today. `budget`: everybody together had it. `limit`: no more new jobs for this visitor today. */
+export type Quiet = 'off' | 'budget' | 'used' | 'limit' | 'error';
 
 interface Reply {
   choices?: { message?: { content?: string | null }; finish_reason?: string }[];
@@ -131,12 +132,12 @@ export const promptLength = (job: Job<unknown>) => shape(job).length + job.user.
 export const ask = async <T>(env: Env, request: Request, job: Job<T>, inventing = false): Promise<Result<T>> => {
   if (!isOn(env)) return { live: false, why: 'off' };
   const most = inventing ? 10 * (Number(env.FRESH_PER_VISITOR) + Number(env.MISSIONS_PER_VISITOR)) : Number(env.AI_CALLS_PER_VISITOR);
-  if (!(await allow(env, request, inventing ? 'make' : 'ai', most))) return { live: false, why: 'limit' };
+  if (!(await allow(env, request, inventing ? 'make' : 'ai', most))) return { live: false, why: inventing ? 'limit' : 'used' };
 
   // Setting aside too much is fine: the rest is given back. A quick question may be asked twice, see `complete`.
   const worst = priceOf(env, mostTokens(job), roomFor(job, env.AI_OPTIONS)) * (job.slow ? 1 : 2);
-  const day = await reserve(env, worst);
-  if (!day) return { live: false, why: 'budget' };
+  const aside = await reserve(env, request, worst);
+  if (typeof aside === 'string') return { live: false, why: aside };
 
   let real = worst;
   const from = Date.now();
@@ -151,6 +152,6 @@ export const ask = async <T>(env: Env, request: Request, job: Job<T>, inventing 
     console.error(JSON.stringify({ event: 'ai-failed', model: env.AI_MODEL, error: String(error).slice(0, 300) }));
     return { live: false, why: 'error', note: `ai;dur=${Date.now() - from};desc="${reason(error)}${note && `, ${note}`}"` };
   } finally {
-    await settle(env, day, worst, real);
+    await settle(env, aside, real);
   }
 };

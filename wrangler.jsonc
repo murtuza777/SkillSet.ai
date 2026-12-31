@@ -24,10 +24,13 @@
     // Dollars per million tokens. The daily limit is counted with these, so keep them right.
     "AI_PRICE_IN": "0.30",
     "AI_PRICE_OUT": "1.20",
+    // One game costs about $0.001, at most $0.004. Inventing a new job costs about $0.01. After a limit the practice crew plays.
     "AI_DOLLARS_PER_DAY": "1",
-    "AI_CALLS_PER_VISITOR": "60",
-    "MISSIONS_PER_VISITOR": "3",
-    "FRESH_PER_VISITOR": "4"
+    "AI_DOLLARS_PER_MONTH": "10",
+    "AI_DOLLARS_PER_VISITOR": "0.02",
+    "AI_CALLS_PER_VISITOR": "40",
+    "MISSIONS_PER_VISITOR": "1",
+    "FRESH_PER_VISITOR": "1"
   },
   "d1_databases": [
     {

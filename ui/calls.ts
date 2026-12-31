@@ -127,7 +127,8 @@ const tick = () => {
   if (!field || document.hidden) return;
   const calls = stillThere(saved.calls, now, keep);
   if (calls.length !== saved.calls.length) save({ calls });
-  if (!inventing && !asleep && !invented.some((skin) => skin.case!.field === field) && now > inventAt) { inventAt = now + 90_000; void invent(field); }
+  // Inventing costs ten times as much as playing. It starts when somebody has finished a job and wants more.
+  if (!inventing && !asleep && Object.keys(saved.best).length > 0 && !invented.some((skin) => skin.case!.field === field) && now > inventAt) { inventAt = now + 90_000; void invent(field); }
   if (busy || calls.length >= MOST) return;
   if (!ringAt) ringAt = now + (calls.length < 2 ? 900 : 1500);
   if (now < ringAt) return;

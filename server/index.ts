@@ -17,7 +17,7 @@ import { badRule, draftJob, heard, mendDraft, mendStory, readStory, readerJob, s
 import type { Env } from './env';
 import { inParts } from './film';
 import { build, changePage, listen, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
-import { allow, spentToday } from './money';
+import { allow, spentToday, usedUp } from './money';
 
 const app = new Hono<{ Bindings: Env }>();
 type Ctx = Context<{ Bindings: Env }>;
@@ -70,13 +70,15 @@ const asked = async <T>(c: Ctx, job: Job<T>, inventing = false) => {
   // When somebody closes the page in the middle, the money that was set aside still has to come back.
   try { c.executionCtx.waitUntil(answer); } catch { /* There is none in the tests. */ }
   const { note, ...result } = await answer;
-  if (note) c.header('server-timing', note);
+  // Inventing takes several calls, and every one of them is in the list.
+  if (note) c.header('server-timing', note, { append: true });
   return result;
 };
 
 app.get('/api/status', async (c) => {
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
-  return c.json((await spentToday(c.env)) >= 0.98 ? { live: false, why: 'budget' } : { live: true });
+  if ((await spentToday(c.env)) >= 0.98) return c.json({ live: false, why: 'budget' });
+  return c.json((await usedUp(c.env, c.req.raw)) ? { live: false, why: 'used' } : { live: true });
 });
 
 app.post('/api/talk', async (c) => {

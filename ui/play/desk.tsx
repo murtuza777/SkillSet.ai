@@ -10,7 +10,7 @@ import type { CheckResults } from '@/game/types';
 import { cap } from '@/game/words';
 import { happen, useStage } from '@/world/stage';
 
-import { api } from '../api';
+import { api, useSpent } from '../api';
 import { Dock } from '../kit/dock';
 import { Heading } from '../kit/heading';
 import { FileSheet, Mark, Receipt } from '../kit/paper';
@@ -48,6 +48,7 @@ const Change = (props: SceneProps) => {
   const round = lastRound(play)!;
   const { build } = round;
   const [code, setCode] = useState(false);
+  const spent = useSpent();
   const { changed, names } = versions(props);
   const needs = mission.files.find(({ name }) => name === build.needs);
   return (
@@ -59,7 +60,7 @@ const Change = (props: SceneProps) => {
               <figure key={name}><figcaption>{name}{back && ', put back'}</figcaption><pre>{diff(old, now).map(({ kind, text }, i) => <span key={i} className={kind}><i>{{ add: '+', cut: '-', same: ' ' }[kind]}</i>{text || ' '}{'\n'}</span>)}</pre></figure>
             ))}</div>
           ) : !changed.length ? <p className="plain">{build.idle && needs ? `Nothing yet. It needs ${needs.name}: ${small(needs.about)}.` : build.say}</p> : <><p className="plain">{build.plain}</p><p>{names}</p></>}
-          {live && build.by === 'practice' && round.brief.fix === undefined && <p>The real AI did not answer. The practice crew did this.</p>}
+          {(live || spent) && build.by === 'practice' && round.brief.fix === undefined && <p>{spent ?? 'The real AI did not answer.'} The practice crew did this.</p>}
         </FileSheet>
       </div>
       {changed.length > 0 && <button type="button" className="word over" onClick={() => { sound('paper'); setCode(!code); }}>{code ? 'In plain words' : `Show me the ${mission.wording.made}`}</button>}
