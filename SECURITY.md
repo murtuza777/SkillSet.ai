@@ -24,6 +24,16 @@ Tell us what somebody could do, how you did it step by step, and what you think 
 - **Data of players.** We keep no names or addresses. If something that we keep points to a person, we want to know.
 - **Changing what other players get**, for example a problem in the pool.
 
+## What protects the game now
+
+- The key of the AI is a secret of the Worker. It is not in the repository, not in the browser, and only goes to the address in `AI_ENDPOINT`. The log keeps the name of an error, never the text around it.
+- Money is set aside before each question. There are limits for one visitor, one network, a day and a month, and a "no" writes nothing.
+- 240 requests in a minute from one address. Other websites can not use the API.
+- The box locks everything it needs before the first line of a mission runs, and a file that breaks out of its own function finds no key to answer with.
+- The owner key can be guessed 20 times a day from one address. Make a long one: `openssl rand -base64 32`.
+- Actions are fixed to one commit, install scripts of packages do not run, and only the steps that publish see a token.
+- Results are deleted after 180 days, codes of visitors after a day, and words for a job that nobody finished after about two days.
+
 ## What is not a security hole
 
 - Cheating in your own browser. The rules run there, the save is yours, and the answers are in this public repository.

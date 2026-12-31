@@ -28,10 +28,12 @@
     "AI_DOLLARS_PER_DAY": "1",
     "AI_DOLLARS_PER_MONTH": "10",
     "AI_DOLLARS_PER_VISITOR": "0.01",
-    "AI_DOLLARS_TO_INVENT": "0.03",
+    "AI_DOLLARS_TO_INVENT": "0.01",
     "AI_CALLS_PER_VISITOR": "40",
     "MISSIONS_PER_VISITOR": "2",
-    "FRESH_PER_VISITOR": "1"
+    "FRESH_PER_VISITOR": "1",
+    // For the same papers the AI answers three times. Then one of those is drawn, and it costs nothing.
+    "AI_ANSWERS_KEPT": "3"
   },
   "d1_databases": [
     {
@@ -41,6 +43,8 @@
       "migrations_dir": "d1/migrations"
     }
   ],
+  // The first guard: at most this many requests to the API in a minute from one address. It protects the database. A request that is stopped here still counts for Cloudflare.
+  "ratelimits": [{ "name": "RUSH", "namespace_id": "7001", "simple": { "limit": 240, "period": 60 } }],
   // Errors are kept, but no list of requests, because those would hold the addresses of visitors.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

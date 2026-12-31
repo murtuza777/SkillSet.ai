@@ -14,7 +14,13 @@ Measured on the live site on 31 December 2026, with DeepSeek V4.1 Flash on Azure
 
 The last line comes from three real jobs. A machine that has to be repaired first costs a little more, so we count with a cent.
 
-Inventing is the expensive part, up to ten times a whole game. So it only starts for people who have finished a job, and once a day.
+Inventing is the expensive part, up to ten times a whole game. So the AI only does it on its own for people who have finished a job **and have had all the ready problems of that career and size**, and once a day. Before that, everybody gets problems that the AI made ahead of time.
+
+## What is never paid for
+
+- **Ready cards in the envelope.** Many players send Quill off with the same papers. The AI answers the same papers three times (`AI_ANSWERS_KEPT`), and after that one of those answers is drawn. The same goes for ads without words of your own. What a player typed is never kept.
+- **Questions that plain code understands.** Somebody who types nearly the words of a ready question gets its answer at once.
+- **A job that could not be finished.** A new job only starts when there is money left for all of it.
 
 ## The limits
 
@@ -23,14 +29,14 @@ All of them are in `wrangler.jsonc`. The first one that is reached wins.
 | Setting | Now | What it means |
 |---|---|---|
 | `AI_DOLLARS_PER_VISITOR` | $0.01 a day | Playing: about ten games. A visitor is one home or phone connection. Below $0.002 a repair is too dear to start |
-| `AI_DOLLARS_TO_INVENT` | $0.03 a day | New jobs for one visitor, apart from playing, so nobody loses their questions to them |
+| `AI_DOLLARS_TO_INVENT` | $0.01 a day | New jobs for one visitor, apart from playing, so nobody loses their questions to them |
 | `AI_CALLS_PER_VISITOR` | 40 a day | A second guard, against somebody who sends many tiny questions |
 | `FRESH_PER_VISITOR` | 1 a day | New jobs that the AI invents while somebody plays |
-| `MISSIONS_PER_VISITOR` | 2 a day | "Make your own job" |
+| `MISSIONS_PER_VISITOR` | 2 a day | "Make your own job". With $0.01 for new jobs it is mostly one |
 | `AI_DOLLARS_PER_DAY` | $1 | Everybody together. At half of it the AI stops inventing on its own, so the rest is for playing and for jobs that somebody asks for |
 | `AI_DOLLARS_PER_MONTH` | $10 | Everybody together. **The most the game spends in a month.** At half of it the AI stops inventing on its own here too |
 
-The worst case is set aside before a call, and what is left is given back after it, so a thousand players at the same moment can't go over the limits for a day or a month. A call that breaks off counts in full there, because Azure may charge for it. The visitor does not pay for that, up to a point: with everything that is set aside or broken, one visitor can take five times their own part from the day, and no more. That is $0.05 for playing and $0.15 for new jobs.
+The worst case is set aside before a call, and what is left is given back after it, so a thousand players at the same moment can't go over the limits for a day or a month. A call that breaks off counts in full there, because Azure may charge for it. The visitor does not pay for that, up to a point: with everything that is set aside or broken, one visitor can take three times their own part from the day, and no more. That is $0.03 for playing and $0.03 for new jobs. One network, such as a rented server with thousands of addresses, can take a fifth of the day.
 
 Two things are not counted: `npm run try-model` and the action "Make problems", which has a limit of its own. So set a budget with an alert in Azure too (Cost Management, then Budgets).
 
@@ -44,7 +50,9 @@ The site itself is plain files, and those are free without a limit. Only the sma
 
 | Free for a day | One player | Enough for about |
 |---|---|---|
-| 100,000 requests to the Worker | 23 | 15,000 visitors |
-| 100,000 written rows in the database | 70 | 7,000 visitors |
+| 100,000 requests to the Worker | 18 | 18,000 visitors |
+| 100,000 written rows in the database | 51 | 9,000 visitors |
+
+Before any of that, one address gets at most 240 requests in a minute (`ratelimits` in `wrangler.jsonc`). That is counted without the database. A stopped request still counts as a request to the Worker, so somebody with bad intentions can use up the free 100,000. Then the town, the ready problems in the code and the practice crew still work. Against that helps an own domain with one rate limit rule of Cloudflare, or Workers Paid.
 
 The visitors are a guess: most people look and leave, about one in seven finishes a job. After the database limit the game goes on with the practice crew and the problems in the code, but results are lost until midnight UTC, and a vote only arrives when that player comes back. So look at `/numbers` on a big day. With [Workers Paid](https://developers.cloudflare.com/workers/platform/pricing/), from $5 a month, 50,000 visitors on one day fit.

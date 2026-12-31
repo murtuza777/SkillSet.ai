@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { Env } from './env';
 import type { Job } from './job';
-import { allow, priceOf, reserve, settle, uncount } from './money';
+import { allow, priceOf, refused, reserve, settle, uncount } from './money';
 
 export type { Job } from './job';
 
@@ -18,10 +18,10 @@ interface Reply {
   usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
-/** The most tokens one answer may cost. Some models think before they answer, and that counts too. Unused room costs nothing. */
-export const roomFor = ({ maxTokens, slow }: Pick<Job<unknown>, 'maxTokens' | 'slow'>, options = '') => maxTokens + (slow && options.includes('"enabled"') ? 9000 : 1500);
+/** The most tokens one answer may cost. Some models think before they answer, and that counts too. One that does not needs little more than its answer, and a call that breaks off counts in full. Unused room costs nothing. */
+export const roomFor = ({ maxTokens, slow }: Pick<Job<unknown>, 'maxTokens' | 'slow'>, options = '') => maxTokens + (options.includes('"disabled"') ? 300 : slow && options.includes('"enabled"') ? 9000 : 1500);
 
-const shape = (job: Job<unknown>) => (job.form === 'own' ? job.system : `${job.system}\n\nAnswer with one JSON object and nothing else. It must fit this JSON schema:\n${JSON.stringify(z.toJSONSchema(job.schema))}`);
+export const shape = (job: Job<unknown>) => (job.form === 'own' ? job.system : `${job.system}\n\nAnswer with one JSON object and nothing else. It must fit this JSON schema:\n${JSON.stringify(z.toJSONSchema(job.schema))}`);
 
 /** Azure said no before doing any work, so it costs nothing. */
 class Unpaid extends Error {}
@@ -56,7 +56,8 @@ export const complete = async <T>(env: Env, job: Job<T>) => {
     // Every model knows other extra settings. One that it does not know must not stop the game.
     if (response.status === 400 && Object.keys(options).length && !/content_filter/.test(await response.clone().text())) response = await post({});
     if (!response.ok) {
-      const why = `Azure answered ${response.status}: ${(await response.text()).slice(0, 200)}`;
+      // Only the name of the problem goes into the log. The rest of what Azure says can hold words of the player.
+      const why = `Azure answered ${response.status}: ${/"code"\s*:\s*"([\w.-]{1,60})"/.exec(await response.text())?.[1] ?? 'no reason'}`;
       // A 400 can be a question that the filter of Azure stopped.
       throw response.status === 400 ? new OnlyRead(why) : new Unpaid(why);
     }
@@ -137,14 +138,16 @@ export const promptLength = (job: Job<unknown>) => shape(job).length + job.user.
 export const ask = async <T>(env: Env, request: Request, job: Job<T>, inventing = false): Promise<Result<T>> => {
   if (!isOn(env)) return { live: false, why: 'off' };
   const most = inventing ? 10 * (Number(env.FRESH_PER_VISITOR) + Number(env.MISSIONS_PER_VISITOR)) : Number(env.AI_CALLS_PER_VISITOR);
-  if (!(await allow(env, request, inventing ? 'make' : 'ai', most))) return { live: false, why: inventing ? 'limit' : 'used' };
-
   // Setting aside too much is fine: the rest is given back. A quick question may be asked twice, see `complete`.
   const worst = priceOf(env, mostTokens(job), roomFor(job, env.AI_OPTIONS)) * (job.slow ? 1 : 2);
-  const aside = await reserve(env, request, worst, inventing ? 'make' : 'play');
+  const no = await refused(env, request, worst, inventing ? 'make' : 'play');
   // Too many questions from one address are on their way, or broke off. That is over soon, so it must not sound like "all used up".
+  if (no) return { live: false, why: no === 'busy' ? 'error' : inventing ? 'limit' : 'used' };
+  if (!(await allow(env, request, inventing ? 'make' : 'ai', most))) return { live: false, why: inventing ? 'limit' : 'used' };
+
+  const aside = await reserve(env, request, worst, inventing ? 'make' : 'play');
   if (aside === 'busy') { await uncount(env, request, inventing ? 'make' : 'ai'); return { live: false, why: 'error' }; }
-  if (typeof aside === 'string') return { live: false, why: aside === 'used' && inventing ? 'limit' : aside };
+  if (typeof aside === 'string') return { live: false, why: aside };
 
   // Nobody tells us what a call costs that broke off, so all of it counts as spent. The visitor does not pay for that.
   let real = worst, own = 0;
