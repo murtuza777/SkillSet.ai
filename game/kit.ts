@@ -98,6 +98,20 @@ const runLive = () => {
 };
 `;
 
+/**
+ * This runs before any code of a mission. Nothing the box itself needs can be changed after it, so a file can't
+ * make a check say yes by giving `Promise.race` another meaning. Only `Error` stays open: people set the name of an error.
+ */
+const LOCK = String.raw`
+const lock = (thing) => Object.freeze(thing);
+[Object, Array, String, Number, Boolean, Math, JSON, Promise, Map, Set, WeakMap, WeakSet, Date, RegExp, Symbol, Reflect, BigInt].forEach((thing) => { lock(thing); if (thing.prototype) lock(thing.prototype); });
+lock(Function.prototype);
+[[], '', new Map(), new Set(), 'a'.matchAll(/a/g)].forEach((list) => { const steps = Object.getPrototypeOf(list[Symbol.iterator]()); lock(steps); lock(Object.getPrototypeOf(steps)); });
+[async () => {}, function* () {}, async function* () {}].forEach((one) => { lock(Object.getPrototypeOf(one)); if (one.prototype) lock(Object.getPrototypeOf(Object.getPrototypeOf(one.prototype))); });
+Object.entries({ Object, Array, String, Number, Boolean, Math, JSON, Promise, Map, Set, WeakMap, WeakSet, Date, RegExp, Error, Symbol, Reflect, Proxy, BigInt, parseInt, parseFloat, isNaN, setTimeout, clearTimeout, setInterval, clearInterval, postMessage })
+  .forEach(([name, value]) => Object.defineProperty(globalThis, name, { value, writable: false, configurable: false }));
+`;
+
 export const wrap = ({ name, code }: Pick<CodeFile, 'name' | 'code'>) =>
   // Handing in empty names keeps mission code away from the worker's own tools.
   `FILES[${JSON.stringify(name)}] = function (exports, postMessage, onmessage, self, globalThis, fetch, importScripts, WebSocket, Worker, tell, makeKit, makeWorld, runLive, runChecks, FILES, CHECKS, dispatchEvent, addEventListener) {\n${code}\n};`;
@@ -116,10 +130,13 @@ const START = Date.UTC(2026, 2, 5, 19, 42);
 
 export const boxSource = ({ files, harness, mode, checks = [], key = '' }: BoxJob) =>
   [
-    `(() => { 'use strict'; const post = postMessage.bind(null), tell = (m) => post({ ...m, key: ${JSON.stringify(key)} }); const START = ${START}; const FILES = {}; const CHECKS = {};`,
-    KIT,
+    // The files come first and by themselves: one that closes its own function too early still finds no key, no checks and no way to answer.
+    `(() => { 'use strict'; const FILES = {};`,
+    LOCK,
     ...files.map(wrap),
+    `(() => { const post = postMessage.bind(null), tell = (m) => post({ ...m, key: ${JSON.stringify(key)} }); const START = ${START}; const CHECKS = {};`,
+    KIT,
     harness,
     ...checks.map(({ id, code }) => `CHECKS[${JSON.stringify(id)}] = async (t) => {\n${code}\n};`),
-    mode === 'checks' ? 'runChecks(); })();' : 'runLive(); })();',
+    mode === 'checks' ? 'runChecks(); })(); })();' : 'runLive(); })(); })();',
   ].join('\n');
