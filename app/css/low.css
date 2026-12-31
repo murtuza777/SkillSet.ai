@@ -1,0 +1,113 @@
+/*
+ * A phone on its side: wide, but as low as two hands. The world stays on the left, the one thing to do stands on the right,
+ * what does not fit scrolls, and the next step is always there. These rules win over the ones for narrow phones.
+ */
+@media (max-height: 540px) and (min-width: 560px) {
+  :root { --edge: max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); --top: 52px; --low: max(8px, env(safe-area-inset-bottom)); --say: 19px; --slab: 18px; --half: min(62vw, 620px); --free: calc(100vw - var(--half) - var(--edge) * 3); --most: calc(100dvh - var(--top) - var(--low)); }
+  .scene { min-height: 0; }
+
+  /* One line at the top. */
+  .hud, .game > .hud { inset: 5px var(--edge) auto; } .hud .step { padding: 6px 40px 6px 12px; margin-left: -10px; } .step :is(small, b) { display: inline; } .step small { font-size: 14px; margin-right: 5px; } .step b { font-size: 17px; } .pips { margin-top: 4px; } .pips i { height: 4px; }
+  .top, .end-top { top: 5px; right: var(--edge); } .menu { max-height: calc(100dvh - 60px); overflow: auto; }
+
+  /* The place for your hands. Buttons under it stay, everything above them scrolls. */
+  .scene:is(.hunt, .test, .handover, .direct, .meet) { display: block; padding: 0; }
+  .scene > .dock, .scene .dock.wide { position: absolute; top: var(--top); right: var(--edge); bottom: var(--low); width: var(--half); max-height: none; gap: 7px; animation-name: dk-in; }
+  .dock > .inside { overflow: hidden auto; gap: 7px; padding: 4px 6px 5px; margin: -4px -6px -5px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--sun) transparent; } .dock > .inside[data-goes-on] { mask: linear-gradient(#000 calc(100% - 34px), #0000); }
+  .dock .plate { font-size: 18px; padding-block: .35em .42em; } .foot > .slab, .foot > .slab > .face { min-height: 44px; } .foot .face { font-size: 17px; padding-block: .3em .4em; } .foot .slab small { display: none; }
+  .dock .slabs { gap: 6px; } .dock .slab.small .face, .dock .slab.long .face { font-size: 16px; padding-block: .5em .55em; } .dock .slabs .slab small { font-size: 14px; }
+  .speak :is(input, button) { min-height: 44px; padding-block: .4em; }
+
+  /* The levers stand next to the phone. */
+  .dock > .inside:has(> .phone) { mask: none; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 36%); gap: 7px 9px; }
+  .inside:has(> .phone) > .views { grid-area: 1 / 1 / 2 / -1; } .dock .inside > .phone { grid-area: 2 / 1; max-width: none; max-height: 100%; border-radius: 24px; padding: 7px; align-self: end; } .dock .inside > .phone:last-child { grid-column: 1 / -1; }
+  .inside > .phone + .levers { grid-area: 2 / 2; align-self: end; grid-template-columns: 1fr; gap: 6px; max-height: 100%; overflow: hidden auto; scrollbar-width: none; } .dock .lever { font-size: 14.5px; min-height: 44px; padding: 4px 12px 4px 7px; gap: 7px; } .dock .lever i { scale: .85; margin-inline: -3px; } .dock .lever.slow { font-size: 16px; min-height: 48px; }
+  .phone header, .dock .phone.any h2 { display: none; } .dock .phone .glass { min-height: 0; gap: 7px; padding: 9px 11px 0; border-radius: 18px; } .phone h2 { margin: -9px -11px 0; padding: 6px 12px; font-size: 15px; } .phone .row { padding: 1px 0; font-size: 16px; } .phone .said, .phone.any .said { min-height: 26px; } .phone .alarm { font-size: 15px; padding: 6px 9px; margin-top: 3px; } .phone .keys { gap: 6px; padding-bottom: 9px; } .phone .keys button { min-height: 44px; padding: 5px 6px; }
+  .phone.any .now { font-size: 14px; } .dock .phone.any .glass > .knobs, .dock .phone.any .glass > .by-step { flex: none; min-height: 0; overflow: visible; }
+  .views button { min-height: 40px; font-size: 15.5px; border-width: 3px; }
+  .checks, .turn, .more, .landing, .dock .my-notes, .dock .files { min-height: min(116px, 100%); } .checks .sheet { padding: 12px 14px 16px; } .checks h3 { font-size: 16px; margin-bottom: 4px; } .checks li { font-size: 15px; padding-block: 3px; } .turn .sheet, .landing .sheet { padding-block: 13px 18px; font-size: 15.5px; } .turn .plain { font-size: 17px; margin-bottom: 8px; } .mine-check .help { max-height: 62px; } .mine-check textarea { height: 74px; }
+  .telling, .test .telling { left: var(--edge); right: auto; top: var(--top); width: var(--free); min-height: 0; max-height: 42dvh; padding: 9px 12px 11px; font-size: 13.5px; line-height: 1.3; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+
+  /* Who talks, talks in what is left. */
+  .scene:is(.hunt, .test, .handover, .direct) > .talk { position: absolute; left: var(--edge); bottom: var(--low); max-width: var(--free); } .scene .talk .say { --say: 18px; }
+  .working .talk { left: var(--edge); right: auto; bottom: var(--low); } .cranked { left: auto; right: var(--edge); top: var(--top); bottom: auto; width: var(--half); max-height: var(--most); overflow: hidden; }
+
+  /* Papers for Quill, and your own words. */
+  .dock .my-notes, .dock .files { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: max-content; gap: 9px; max-height: none; } .dock .take, .dock .take.note .leaf, .dock .take.file .leaf { width: 100%; min-height: 84px; } .dock .take.note .leaf { font-size: 15.5px; padding: 9px 11px 15px; }
+  .own-words .sheet { padding: 12px 16px 16px; } .own-words label { font-size: 17px; margin-bottom: 3px; } .own-words textarea { font-size: 17px; height: calc(100dvh - 232px); min-height: 60px; } .own-words .along { margin-top: 6px; font-size: 14px; }
+
+  /* The door of the client. */
+  .meet .they-say { position: absolute; left: var(--edge); bottom: var(--low); width: 58vw; min-height: 0; padding-right: 54px; } .meet:has(.dock) .they-say { width: var(--free); padding-right: 0; } .meet .you-said { margin-left: 14px; font-size: 15.5px; } .meet .questions .face { min-height: 44px; font-size: 16px; } .loudspeaker { width: 72px; }
+  .ui .notebook, .ui .notebook.two { position: absolute; top: var(--top); left: auto; right: var(--edge); width: 46vw; } .notebook .sheet { font-size: 14.5px; min-height: 0; padding: 9px 11px 13px; } .meet:has(.dock, .transcript) .notebook, .meet:has(.transcript) .they-say { visibility: hidden; }
+  .transcript { left: var(--edge); right: auto; top: var(--top); width: min(60vw, 460px); } .transcript .sheet { max-height: calc(var(--most) - 26px); padding: 14px 16px 22px; font-size: 15.5px; }
+
+  /* The power cut. */
+  .night .call { left: var(--edge); top: auto; bottom: var(--low); width: var(--free); gap: 6px; } .night .call .shout { font-size: 26px; } .night .call .say { display: block; --say: 17px; }
+  .puzzle { left: auto; right: var(--edge); top: var(--top); bottom: var(--low); width: var(--half); gap: 7px; justify-content: flex-start; padding: 2px 4px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--sun) transparent; } .puzzle > :first-child { margin-top: auto; }
+  .plate.big { font-size: 19px; padding-block: .3em .4em; } .lamps { position: absolute; right: 8px; top: 12px; gap: 6px; } .lamps i { width: 16px; height: 16px; } .story:not(.whole) li:not(:last-child) { display: none; } .story, .story.whole { gap: 5px; } .plank, .whole .plank { font-size: 15.5px; padding: 5px 14px 6px 8px; min-height: 40px; } button.plank { min-height: 44px !important; } .plank b { font-size: 18px; } .night .slabs { gap: 6px; } .night .slab.long .face { font-size: 16px; padding-block: .5em .55em; }
+  .puzzle > .pair { position: sticky; bottom: 0; min-height: 0; z-index: 1; } .note-line { font-size: 15px; }
+  /* Code needs room, so the talk makes way, and what you press stands beside the file. */
+  .night:not(.at-none) .call { display: none; } .night:not(.at-none) .puzzle { left: var(--edge); width: auto; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 236px); gap: 8px 12px; overflow: visible; }
+  .night:not(.at-none) .puzzle > * { grid-column: 2; margin: 0; } .night:not(.at-none) .puzzle > .names { grid-row: 2; } .night:not(.at-none) .puzzle > .torchlit { grid-area: 1 / 1 / -1 / 2; } .night:not(.at-none) .puzzle > .note-line { grid-row: 3; align-self: end; max-height: 100%; overflow: auto; } .night:not(.at-none) .puzzle > .pair { grid-row: 4; position: static; flex-wrap: wrap; } .pair > .slab.sun { flex: 1; }
+  .torchlit pre:has(input) { white-space: pre-wrap; }
+  .names { gap: 5px; } .names .word { font-size: 14px; padding-inline: .7em; } .torchlit .sheet { padding: 12px 12px 12px 30px; } .torchlit :is(pre, textarea) { height: auto; max-height: none; flex: 1; font-size: 14px; } .torchlit h3 { font-size: 16px; margin-bottom: 5px; }
+
+  /* The light is back: two papers, one question, two answers. */
+  .who-is { left: var(--edge); top: calc(var(--top) + 6px); gap: 3px; rotate: -2deg; } .who-is .shout { font-size: 34px; } .who-is > span { font-size: 15px; }
+  .compare { display: block; position: static; } .compare > * { position: absolute; bottom: calc(var(--low) + 56px); width: 36vw; display: flex; } .compare .broke-here { left: var(--edge); max-height: calc(var(--most) - 126px); } .compare .fixed-here { right: var(--edge); max-height: calc(var(--most) - 60px); } .compare .sheet { flex: 1; min-width: 0; overflow: auto; font-size: 15px; line-height: 1.3; padding: 12px 14px 16px; } .compare .fixed-here .sheet { padding-left: 30px; } .compare h3 { font-size: 17px; margin-bottom: 5px; }
+  .light .verdict { left: var(--edge); right: var(--edge); bottom: var(--low); } .light .verdict .slab { min-width: 0; flex: 0 0 29vw; } .light .verdict .slab .face { font-size: 19px; padding-block: .5em .6em; } .question { font-size: 25px; bottom: calc(var(--low) + 9px); }
+
+  /* The new version goes out: numbers on the left, letters and choices on the right. */
+  .rollout { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 7px 16px; padding: var(--top) var(--edge) var(--low); overflow: hidden auto; } .rollout > :is(.live, .letters, .let-out, .talk) { position: static; width: auto; }
+  .rollout > .live { grid-area: 1 / 1 / 3 / 2; gap: 7px; align-content: start; } .big-count b { font-size: 34px; } .big-count span { font-size: 15px; margin-top: -2px; } .crowd { grid-template-columns: repeat(25, 1fr); gap: 3px 2px; padding: 8px 10px 9px; } .crowd i { width: 11px; height: 17px; } .hurt { font-size: 17px; }
+  .rollout > .letters { grid-area: 1 / 2; gap: 6px; } .letters .sheet { font-size: 14px; line-height: 1.15; min-height: 0; padding: 7px 10px 11px; gap: 2px; } .letters .sheet span { font-size: 13px; } .letters .paper { --r: 0deg; }
+  .rollout > .let-out { grid-area: 2 / 2; align-self: end; gap: 6px; } .let-out .slabs { gap: 6px; } .let-out .slab .face { font-size: 18px; padding-block: .4em .5em; } .let-out .slab small { display: inline; } .let-out .slab b { display: inline-block; margin-right: 10px; }
+  .rollout > .talk { grid-area: 2 / 1; align-self: end; order: 0; margin: 0; } .rollout.trouble > .talk { display: none; }
+
+  /* Decide, tell, one month later. */
+  .end { --side: 52vw; --rest: calc(100vw - var(--side) - var(--edge) * 3); } .end-say .say, .they-say .say { --say: 19px; }
+  .end:has(> .end-side > .choices li) { display: block; padding: 0; }
+  .end > .end-say, .end:has(> .end-side > .choices li) > .end-say, .later-on:is(.open, .street) > .end-say { position: absolute; left: var(--edge); right: auto; top: auto; bottom: var(--low); width: var(--rest); gap: 7px; }
+  .end > .end-side, .end:has(> .end-side > .choices li) > .end-side { position: absolute; left: auto; right: var(--edge); top: auto; bottom: var(--low); width: var(--side); max-height: var(--most); gap: 8px; padding: 3px 2px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--sun) transparent; } .scene.end > .end-side.low.low { width: 40vw; }
+  .choices { gap: 7px; } .choices .slab .face { padding-block: .5em .6em; } .because { gap: 6px; }
+  .tell > .end-side:not(.low) { top: var(--top); width: 66vw; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); gap: 7px 12px; overflow: visible; } .tell { --side: 66vw; } .tell > .end-side > :first-child { grid-area: 1 / 1; min-height: 0; display: flex; align-items: flex-end; } .tell > .end-side:not(:has(.lines)) > :first-child { grid-column: 1 / -1; } .tell > .end-side > .lines { grid-area: 1 / 2; max-height: none; align-content: start; gap: 5px; } .tell > .end-side > .end-row { grid-area: 2 / 1 / 3 / -1; } .tell .end-row small { display: none; }
+  .tell > .end-side.low > :first-child { display: block; } .tell .letter { flex: 1; min-width: 0; max-height: 100%; display: flex; } .tell .letter .sheet { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 8px 14px 8px; font-size: 15px; line-height: 23px; background: repeating-linear-gradient(#0000 0 22px, #cfe0dd 22px 23px) 0 8px / 100% 23px, var(--paper); } .tell .letter :is(ol button, textarea) { line-height: 23px; } .tell .letter textarea { height: calc(100dvh - 232px); min-height: 46px; } .tell .letter .from { font-size: 18px; line-height: 23px; } .lines .pick { font-size: 15.5px; padding-block: .5em .55em; }
+  .end-shout { left: var(--edge); right: auto; top: 54px; text-align: left; font-size: 44px; }
+  .cuttings { left: var(--edge); right: auto; bottom: var(--low); width: calc(60vw - var(--edge) * 3); max-height: var(--most); gap: 6px; overflow: hidden auto; } .cutting p, .ad-friday .cutting p { font-size: 15.5px; padding: 8px 14px 9px 12px; gap: 9px; }
+  .roll { left: 0; right: auto; top: 0; bottom: 0; width: 62vw; padding: 50px 20px 26px var(--edge); } .tonight .sheet { padding: 20px 20px 30px; font-size: 16px; }
+  .next-up { left: auto; right: var(--edge); bottom: var(--low); width: 34vw; } .next-up .slabs { grid-template-columns: 1fr; gap: 6px; } .next-up .slabs > :nth-child(n):nth-child(n):last-child { grid-column: auto; } .next-up .slab .face { font-size: 16px; padding: .55em 1em .62em .8em; }
+  .jar-picture { left: 58vw; top: auto; bottom: 76px; width: min(26vw, 42dvh); margin: 0; }
+  .poster .print { left: 9vw; right: auto; top: 8px; display: block; } .poster .print img { height: calc(100dvh - 22px); border-width: 5px; } .scene.poster > .end-side.low.low { width: 44vw; } .poster .note .sheet { font-size: 16px; padding: 11px 14px 18px; }
+  .shelf .shout { left: var(--edge); right: auto; top: 14px; text-align: left; font-size: 46px; } .shelf > .tape { left: var(--edge); right: auto; margin: 0; top: 68px; }
+
+  /* The title and the first minute. */
+  .title .pitch { right: auto; bottom: 14px; gap: 14px; } .title h1 { font-size: min(6.7vw, 11.6vh); } .title .what .hook { font-size: 17px; } .title .what .small { font-size: 15.5px; } .title .start .slab .face { font-size: 32px; }
+  .how-it { padding: 0 var(--edge); gap: 12px; } .how-it > .shout { position: absolute; left: var(--edge); top: 10px; font-size: 26px; } .how-it ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 760px; margin-top: 38px; } .how-it li { display: block; padding: 7px 7px 10px; } .how-it img { height: calc(100dvh - 250px); aspect-ratio: auto; } .how-it p { font-size: 15px; line-height: 1.2; margin-top: 6px; } .how-it b { font-size: 18px; margin-bottom: 2px; } .how-it .slab { width: auto; margin: 0; } .how-it .slab .face { font-size: 27px; padding: .3em 1.5em .4em 1.1em; }
+  .cold { display: block; padding: 0; } .claim { position: absolute; left: var(--edge); top: var(--top); margin: 0; max-width: 48vw; gap: 10px; } .claim .case { font-size: 15.5px; } .fixed { font-size: 11vw; } .is-try .fixed { font-size: 34px; } .is-alarm .fixed { font-size: 9vw; } .todo { font-size: 28px; }
+  .rig { position: absolute; right: var(--edge); bottom: var(--low); width: min(43vw, 330px); gap: 8px; } .rig .phone { width: 100%; max-width: none; margin: 0; } .rig .phone.any .glass { min-height: 0; max-height: calc(100dvh - 130px); overflow: hidden auto; padding: 9px 11px 11px; gap: 6px; } .rig .phone.any :is(header, h2, .now) { display: none; } .rig .phone .keys { position: sticky; bottom: 0; } .rig .phone.any .glass > .knobs { min-height: 0; overflow: visible; } .rig .keys button { min-height: 46px; font-size: 20px; } .rig .levers { width: 100%; max-width: none; } .rig .lever { width: 100%; font-size: 17px; min-height: 48px; padding-block: 5px; }
+  .grab { position: absolute; left: var(--edge); bottom: 12px; translate: none; } .grab .slab { width: auto; } .grab .face { font-size: 40px !important; }
+  .won, :is(.is-career, .is-level) .won { display: block; left: var(--edge); top: 58px; width: 42vw; } .won .shout { font-size: 7vw; } :is(.is-career, .is-level) .won .shout { font-size: 4.1vw; } .won .so { font-size: 15.5px; margin-top: 8px; }
+  .cold .level { left: auto; right: var(--edge); bottom: 0; width: 52vw; max-height: calc(100dvh - var(--top)); padding: 3px 3px 10px; gap: 8px; overflow: hidden auto; } .level .shout { font-size: 24px; } .level .slab .face { font-size: 19px; padding-block: .4em .5em; } .level .slab small { font-size: 14px; } .career .like { display: none; } .level .slabs { gap: 6px; }
+  .call-in { inset: auto var(--edge) 12px; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; justify-items: start; } .call-in > :not(.phone) { width: auto; } .call-in .say { --say: 20px; margin: 0; } .call-in .ringing { display: none; } .go-on { justify-items: end; } .go-on .slab { width: auto; } .call-in .slab .face { font-size: 26px; } .go-on small { font-size: 15px; } .call-in .go-on .small .face { font-size: 17px; }
+
+  /* The town. */
+  .town:has(.rings) .honk { display: none; }
+  .town > .offer { position: absolute; right: var(--edge); bottom: 0; width: 52vw; max-height: calc(100dvh - var(--top)); padding: 3px 3px 10px; gap: 8px; overflow: hidden auto; } .offer .title { font-size: min(5vw, 9.4vh); margin: 8px 0 2px; } .offer .hook { font-size: 16px; } .offer .slab.sun .face, .doors .sun .face { font-size: 23px; } .town:has(.offer) .honk { display: none; }
+
+  /* The front page and Walt's ad. */
+  .scene.end.press > .end-say { top: auto; right: auto; bottom: var(--low); left: var(--edge); width: var(--rest); } .press .facts .sheet, .ad-meet .facts .sheet, .order .sheet { font-size: 14.5px; line-height: 1.25; padding: 9px 13px 14px; } .press .facts h3, .order h3 { font-size: 15px; margin-bottom: 3px; }
+  /* What brings you on stays at the bottom, and the rest scrolls under it. */ .press:not(.later-on) > .end-side > :is(.slab, .pair:last-child) { position: sticky; bottom: 0; z-index: 2; } .ad-brief.at-facts .order { display: none; }
+  .ad-meet .slabs { grid-template-columns: 1fr; } .ad-meet .slabs > li { min-height: 0; } .press .slab.long .face, .pick.tick { font-size: 16px; padding-block: .45em .5em; }
+  /* Three sheets on the line: they keep a size you can read, so they scroll, and the buttons do not. */
+  .choose > .end-say { display: none; } .rope { top: 46px; height: 22px; } .hang { left: var(--edge); right: var(--edge); top: 48px; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 24px 4px 8px; overflow: hidden auto; scroll-snap-type: none; } .hang > li { gap: 8px; align-content: space-between; } .swing { width: 100%; } .hang .slab { position: sticky; bottom: 0; z-index: 3; } .hang .tape { font-size: 14.5px; }
+  .proof { left: var(--edge); top: calc(var(--top) + 6px); width: min(24vw, calc((100dvh - 78px) / 1.4)); } .notes { --side: 44vw; } .scene.end.notes > .end-say { left: calc(var(--edge) * 2 + 24vw); width: calc(100vw - 68vw - var(--edge) * 4); } .notes > .end-side { grid-template-rows: none; align-content: start; } .notes .lines { max-height: none; } .notes .measured { position: static; width: auto; } .measured small { display: none; } .measured .sheet { font-size: 14.5px; padding: 8px 12px 12px; } .measured h3 { font-size: 15px; margin-bottom: 2px; } .measured li { grid-template-columns: 20px 1fr auto; padding: 2px 0; } .measured li b { grid-column: auto; }
+  .why .end-side:has(form) .held-up, .ad-decide .held-up { display: none; } .why .because textarea { height: 76px; }
+  /* Line by line: the ad on the left, the pens on the right, what they say above the pens. Your notes lie on the ad. */
+  .only-tall { display: block; } .ad-check { --side: 50vw; } .ad-wall { left: var(--edge); right: auto; top: 48px; bottom: 0; width: calc(48vw - var(--edge) * 2); height: auto; min-height: 0; max-height: none; margin: 0; padding: 8px 6px 12px; } .ad-check .bill { width: 100%; } .ad-check .bill li { font-size: 16px !important; } .ad-check .bill li.head { font-size: 22px !important; } .ad-check .bill .tram { display: none; }
+  .scene.end.ad-check > .end-say { left: auto; right: var(--edge); top: var(--top); bottom: auto; width: var(--side); pointer-events: none; } .ad-check .end-say .say { --say: 16.5px; } .ad-check > .end-side { max-height: calc(var(--most) - 62px); gap: 7px; } .judge { gap: 6px; } .judge .quote { font-size: 16px; } .judge .slabs { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; } .judge .slab .face { font-size: 15px; padding-block: .5em .55em; } .helpers .word { font-size: 14px; padding-inline: .9em; }
+  .notes-of-walt { display: none; } .looks-up .notes-of-walt { display: block; left: var(--edge); right: auto; top: var(--top); bottom: auto; width: calc(48vw - var(--edge) * 2); max-height: var(--most); overflow: auto; z-index: 6; } .looks-up .ad-wall { visibility: hidden; }
+  .ad-friday .end-shout, .ad-friday:has(.cutting:nth-child(4)) .end-shout { left: auto; right: var(--edge); top: 56px; font-size: 34px; }
+}
+@media (max-height: 540px) and (min-width: 560px) and (max-width: 720px) { .lights { left: var(--edge); right: auto; top: 56px; width: 40vw; height: 92px; font-size: 24px; } }
+/* So small that nothing helps, for example a phone with its keyboard open: then the whole picture scrolls. */
+@media (max-height: 539px) and (max-width: 559px) { .game { overflow: hidden auto; } }

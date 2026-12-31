@@ -19,6 +19,8 @@
 .tell .letter .gap { color: #5b6f76; } .tell .letter .from { font: 700 21px/28px var(--hand); text-align: right; padding-right: 22px; }
 .tell .letter textarea { display: block; width: 100%; line-height: 28px; resize: none; color: var(--ink); } .tell .letter textarea:focus-visible { outline: 0; box-shadow: none; } .tell .letter ::placeholder { color: #5b6f76; opacity: 1; }
 .lines { display: grid; gap: 7px; max-height: max(190px, 100dvh - 405px); padding: 3px 4px 3px 0; margin: -3px -4px -3px 0; overflow-x: hidden; }
+/* Lines that are still hidden below fade out. At the end nothing fades. */
+.lines[data-goes-on] { mask: linear-gradient(#000 calc(100% - 52px), #0000); }
 .pick { display: block; width: 100%; min-height: 44px; background: var(--ink); color: var(--paper); font: 700 clamp(16px, 14px + .2vw, 18px)/1.24 var(--talk); padding: .6em 1.6em .65em 1em; transition: background .16s, color .1s, translate .2s var(--out); outline: 0 !important; box-shadow: none !important; }
 .pick.a { clip-path: polygon(0 3px, calc(100% - 14px) 0, 100% calc(100% - 3px), 5px 100%); } .pick.b { clip-path: polygon(5px 0, 100% 3px, calc(100% - 11px) 100%, 0 calc(100% - 4px)); } .pick.c { clip-path: polygon(2px 2px, calc(100% - 7px) 0, 100% 100%, 9px calc(100% - 2px)); }
 .pick:is(:hover, :focus-visible):not(:disabled) { background: var(--sun); color: var(--ink); translate: -8px 0; } .pick:disabled { opacity: .5; }

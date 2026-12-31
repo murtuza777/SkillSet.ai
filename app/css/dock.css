@@ -28,6 +28,11 @@
 .turn { min-height: 0; flex: 0 1 auto !important; display: flex; flex-direction: column; align-items: flex-start; } .turn > .card { flex: 0 1 auto; min-height: 0; width: 100%; display: flex; } .turn > .card > * { flex: 1; min-width: 0; min-height: 0; } .turn .paper { display: flex; } .turn .sheet { flex: 1; min-width: 0; min-height: 0; overflow: auto; } .turn .over { flex: none; position: relative; margin: -9px 0 0 14px; } .try-more { flex: none; }
 
 .dock .phone.any .glass { max-height: none; }
+/* Long lines of help scroll in the paper. They do not make the paper wider than the screen. */
+.dock :is(.more, .mine-check) { grid-template-columns: minmax(0, 1fr); } .mine-check :is(.paper, .sheet, pre) { min-width: 0; max-width: 100%; }
+/* When the window is too low the glass scrolls, and its buttons stay at the bottom. */
+.dock .phone .glass { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7f969e transparent; padding-bottom: 0; }
+.dock .phone .keys { position: sticky; bottom: 0; z-index: 1; flex: none; padding-bottom: 14px; background: inherit; } .dock .phone .glass[data-goes-on] .keys { box-shadow: 0 -12px 10px -4px #f4f8f8, 0 -15px 9px -6px rgb(7 29 38 / .4); }
 
 /* The papers for Quill. */
 .dock .my-notes, .dock .files { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 4px 4px 6px; min-height: 0; flex: 0 1 auto; overflow: auto; scrollbar-width: thin; } .dock .files { grid-template-columns: repeat(3, 1fr); }
@@ -42,6 +47,8 @@
 .transcript > .word { position: absolute; right: 12px; bottom: -16px; }
 
 @media (min-width: 721px) and (max-height: 780px) { .dock .phone.any h2 { display: none; } .dock { top: 84px; gap: 10px; bottom: 22px; } .dock > .inside { gap: 9px; } .foot > .slab, .foot > .slab > .face { min-height: 50px; } .dock .lever { min-height: 44px; } }
+/* Low laptops: one thing scrolls, not a list inside of a list. */
+@media (min-width: 721px) and (max-height: 680px) { .dock .phone .glass { min-height: 0; } .dock .phone.any .glass > .knobs, .dock .phone.any .glass > .by-step { flex: none; min-height: 0; overflow: visible; } }
 @media (max-width: 720px) {
   .game > .hud { gap: 6px; inset: 8px 8px auto; } .hud .step { flex: 1 1 0; min-width: 0; padding: 5px 8px 7px 12px; margin-left: -8px; } .step small { font-size: 13px; } .step b { font-size: 17px; line-height: 1.1; } .pips { gap: 3px; margin-top: 5px; } .pips i { flex: 0 1 16px; height: 4px; }
   .hud .right { gap: 5px; } .hud .word { font-size: 15px; padding: 0 .8em; } .power { padding: 0 11px 0 9px; font-size: 16px; gap: 5px; } .power span { display: none; }
@@ -50,7 +57,8 @@
   .scene:is(.hunt, .test) > .dock { max-height: 66%; } .landing .sheet { font-size: 16px; }
   .foot > .slab, .foot > .slab > .face { min-height: 52px; } .foot .face { font-size: 18px; padding-block: .3em .4em; } .foot .slab small { font-size: 13.5px; } .dock .plate { font-size: 19px; }
   /* While every step is on the screen, the levers below are the buttons. */ .dock .phone.any.on-steps .keys { display: none; }
-  .town:has(.rings) :is(.places, .honk) { display: none; } .meet:has(.dock) .notebook { display: none; }
+  .dock .phone .keys { padding-bottom: 11px; } .dock .phone.any.on-steps .glass { padding-bottom: 11px; }
+  /* While it rings there is room for one more thing: the job you left half done. */ .town:has(.rings) :is(.honk, .places:not(:has(.half)), .places .now, .places li:not(.half)) { display: none; } .meet:has(.dock) .notebook { display: none; }
   .dock .lever { font-size: 15px; min-height: 48px; } .views button { font-size: 15.5px; min-height: 44px; }
   .dock :is(.my-notes, .files) { grid-auto-rows: max-content; }
   .dock .my-notes { grid-template-columns: 1fr 1fr; gap: 10px; } .dock .files { grid-template-columns: 1fr 1fr; gap: 10px; } .dock .take, .dock .take.note .leaf { width: 100%; min-height: 0; } .dock .take.note .leaf { min-height: 96px; font-size: 15.5px; padding: 10px 11px 16px; } .dock .take.file .leaf { min-height: 84px; } .dock :is(.my-notes, .files) { max-height: 48dvh; }
