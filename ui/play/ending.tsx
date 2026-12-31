@@ -14,6 +14,7 @@ import { api } from '../api';
 import { bugFor } from '../bugs';
 import { GuideWord } from '../guide/word';
 import { byKeys } from '../kit/by-keys';
+import { goesOn } from '../kit/goes-on';
 import { Heading } from '../kit/heading';
 import { Menu } from '../kit/menu';
 import { Letter, Mark, Note, Receipt } from '../kit/paper';
@@ -37,9 +38,9 @@ export interface Line { by: Person | CrewName | 'sana'; text: string; name?: boo
 
 /**
  * A few sentences, one at a time. A click or Space goes faster. The last one stays.
- * `onEnd`: the last words are there. `onSaid`: the last voice is finished too.
+ * `onEnd`: the last words are there. `onSaid`: the last voice is finished too. `kept` comes back with the last one.
  */
-export const Talk = ({ lines, onEnd, onSaid, stay = 200, className = '' }: { lines: Line[]; onEnd?: () => void; onSaid?: () => void; stay?: number; className?: string }) => {
+export const Talk = ({ lines, onEnd, onSaid, kept, stay = 200, className = '' }: { lines: Line[]; kept?: string; onEnd?: () => void; onSaid?: () => void; stay?: number; className?: string }) => {
   const [n, setN] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const said = useRef(false);
@@ -79,7 +80,7 @@ export const Talk = ({ lines, onEnd, onSaid, stay = 200, className = '' }: { lin
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
   }, [go, last]);
-  return <div ref={box} className={className} data-more={last ? undefined : ''} onClickCapture={() => { if (said.current) go(); }}><Say key={at} by={by} text={text} name={name} onDone={done} onSaid={next} /></div>;
+  return <div ref={box} className={className} data-more={last ? undefined : ''} onClickCapture={() => { if (said.current) go(); }}><Say key={at} by={by} text={text} name={name} kept={last ? kept : undefined} onDone={done} onSaid={next} /></div>;
 };
 
 /** Without the 3D world you can not see who talks, so their name is written there. */
@@ -119,7 +120,7 @@ export const Decide = ({ mission, move }: SceneProps) => {
     <div className="scene end">
       <Heading className="sr">{mission.decision.question}</Heading>
       <div className="end-say">
-        {step === 'ask' && <Talk lines={lines} onEnd={() => setAsked(true)} />}
+        {step === 'ask' && <Talk lines={lines} kept={lines.slice(1, -1).map(({ text }) => text).join(' ')} onEnd={() => setAsked(true)} />}
         {step === 'why' && <Talk lines={[{ by: client.look, text: 'Why that one?', name }]} />}
         {step === 'done' && (
           <>
@@ -248,7 +249,7 @@ export const Tell = ({ mission, play, move, live }: SceneProps) => {
               </Letter>
             </motion.div>
             {!writing && (
-              <ul className="lines scroll" aria-label="Lines for your letter">
+              <ul className="lines scroll" ref={goesOn} aria-label="Lines for your letter">
                 {options.filter(({ id }) => !cards.includes(id)).map(({ id, text: line }, n) => (
                   <motion.li key={id} layoutId={`line-${id}`} layout="position" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { delay: n * 0.045, duration: 0.26, ease: OUT } }} transition={{ duration: 0.42, ease: OUT }}>
                     <button type="button" className={`pick ${'abc'[n % 3]}`} disabled={cards.length >= 3} onClick={() => flip(id)}>{line}</button>

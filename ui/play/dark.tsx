@@ -225,7 +225,7 @@ const Light = ({ mission, play, move }: SceneProps) => {
     <div className="scene light">
       <i className="flash" aria-hidden="true" />
       <Heading className="sr">{play.dark?.ok ? 'You did that alone.' : 'Now you have seen it.'} It was {bug.name}. {bug.line}</Heading>
-      <p className={`who-is ${mission.family}`} aria-hidden="true"><b className="shout">{bug.name.split(' ').map((word, w, all) => <Fragment key={w}><span className="whole">{[...word].map((letter, i) => <i key={i} style={{ '--n': all.slice(0, w).join(' ').length + i } as CSSProperties}>{letter}</i>)}</span>{' '}</Fragment>)}</b></p>
+      <p className={`who-is ${mission.family}`} aria-hidden="true"><b className="shout">{bug.name.split(' ').map((word, w, all) => <Fragment key={w}><span className="whole">{[...word].map((letter, i) => <i key={i} style={{ '--n': all.slice(0, w).join(' ').length + i } as CSSProperties}>{letter}</i>)}</span>{' '}</Fragment>)}</b><span>This was the bug.</span></p>
       <div className="compare">
         <Receipt title="Broke here." tilt={-1.6} className="broke-here"><p>{mission.steps[mission.breaksAt]}.</p></Receipt>
         <FileSheet title={build.idle ? 'Nothing changed.' : 'Fixed here.'} tilt={1.2} className="fixed-here"><p>{build.plain || build.say}</p></FileSheet>

@@ -29,6 +29,8 @@
 .say .line i { font-style: normal; opacity: 0; } .say .line i.on { opacity: 1; }
 .say.you .line { background: var(--sun); color: var(--ink); }
 .say .name { font: 400 .62em/1 var(--poster); display: block; width: fit-content; padding: .5em .9em .5em .7em; background: var(--ink); color: var(--who, var(--sun)); clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 100%, 0 100%); }
+/* What they said before stays readable, in small. */
+.say .kept { display: block; width: fit-content; background: var(--ink); color: var(--paper); font-size: clamp(16px, .74em, 21px); line-height: 1.26; padding: .3em 1.1em .4em .65em; margin-bottom: -1px; clip-path: polygon(0 0, 100% 0, calc(100% - .5em) 100%, 0 100%); text-wrap: pretty; animation: st-row .3s var(--out); }
 .say.scout, .who-scout { --who: var(--mint); } .say.quill, .who-quill { --who: var(--blue); } .say.ledger, .who-ledger { --who: var(--coral); }
 
 /* Big words on the picture: only with an ink outline, only big. */
@@ -104,3 +106,4 @@
   .phone { width: 100%; max-width: 330px; margin-inline: auto; rotate: 0deg; border-radius: 26px; padding: 8px; } .phone .glass { min-height: 150px; border-radius: 19px; padding: 11px; } .phone .keys { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
   .lever { font-size: 15px; min-height: 48px; padding: 6px 14px 6px 8px; gap: 8px; } .levers { gap: 7px; }
 }
+.text-page .links { display: flex; flex-wrap: wrap; gap: 12px; }
