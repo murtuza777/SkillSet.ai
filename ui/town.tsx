@@ -14,7 +14,7 @@ import { pin } from '@/world/pins';
 import { setStage, stage, steering, useStage, type Caller, type CallStop, type StopId } from '@/world/stage';
 import { middle, STOPS } from '@/world/town-map';
 
-import { useLive } from './api';
+import { useLive, useSpent } from './api';
 import { callFrom, makeOwn, useCalls, useInventing } from './calls';
 import { Heading } from './kit/heading';
 import { Hud } from './kit/hud';
@@ -75,7 +75,7 @@ const breakTitle = (text: string) => {
 };
 
 const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) => void; no: () => void }) => {
-  const live = useLive();
+  const live = useLive(), spent = useSpent();
   const [wish, setWish] = useState('');
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
@@ -87,7 +87,7 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
     // Every new job is played through by the machine before a person sees it.
     const skin = await makeOwn(wish.trim(), saved.career ?? 'code', () => setBusy('Now we test it, so you can really solve it...'));
     setBusy('');
-    if (typeof skin === 'string') return setNote({ off: 'Nobody calls tonight. Try the jobs in town.', budget: 'No more calls today. Try again tomorrow.', limit: 'You made three jobs today. More tomorrow!', error: 'That job failed our own test. Try it again, or name another place.' }[skin]);
+    if (typeof skin === 'string') return setNote({ off: 'Nobody calls tonight. Try the jobs in town.', budget: 'No more calls today. Try again tomorrow.', month: 'The free AI is used up for this month. The jobs in town still ring.', used: 'You used all your free AI for today. More tomorrow!', limit: 'That was your last free job for today. More tomorrow!', error: 'That job failed our own test. Try another place.' }[skin]);
     sound('ring');
     setNote(`${skin.client.name} called, from ${skin.place}. Take the job?`);
     setWish('');
@@ -101,7 +101,7 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
         <input value={wish} maxLength={80} onChange={(event) => setWish(event.target.value)} placeholder="a swimming pool" aria-label="A kind of place" disabled={Boolean(busy) || live === false} />
         <button type="submit" disabled={wish.trim().length < 3 || Boolean(busy) || live === false}>Ring</button>
       </form>
-      <div role="status">{(busy || note || live === false) && <p className="hook small">{busy || note || 'Nobody calls tonight. The AI is asleep.'}</p>}</div>
+      <div role="status">{(busy || note || live === false) && <p className="hook small">{busy || note || (spent ?? 'Nobody calls tonight. The AI is asleep.')}</p>}</div>
       {saved.made.length > 0 && <ul className="made scroll">{saved.made.map((skin) => <li key={skin.id}><Slab size="small" more={`${skin.place}${saved.best[skin.id] ? `. Best: ${saved.best[skin.id].stars} of 18` : ''}`} onClick={() => onPlay(skin)}>{skin.title}</Slab></li>)}</ul>}
       <Slab tone="back" size="small" onClick={no}>Not now</Slab>
     </>
@@ -212,6 +212,7 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
   const job = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
   const inventing = useInventing();
+  const spent = useSpent();
   // The job is on the screen at once. The van needs a moment to get there, and may roll a little too far.
   const [no, setNo] = useState<StopId | null>(null);
   const doors = doorsOf(saved, own);
@@ -309,7 +310,7 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
 
       <AnimatePresence>{news && !at && !asking && <Ringing key={newest} door={news} onTake={(byKey) => { leave(newest!); chose.current = byKey; drive(news.stop); }} onLeave={() => leave(newest!)} />}</AnimatePresence>
       <nav className="places" ref={list} aria-label="Who needs you now">
-        <p className="now" aria-live="off">{doors.length > 1 ? 'They need you now' : 'The phone is quiet'}{inventing && <small>The AI thinks up a new job...</small>}</p>
+        <p className="now" aria-live="off">{doors.length > 1 ? 'They need you now' : 'The phone is quiet'}{spent ? <small>{spent} The practice crew helps.</small> : inventing && <small>The AI thinks up a new job...</small>}</p>
         <ul>
           {doors.filter((one) => at || one !== news).map((one) => <li key={`${one.stop}/${one.call?.id ?? ''}`}><Slab size="small" className={one === up && one.stop !== WORKSHOP ? 'next-one' : ''} aria-current={at === one.stop ? 'location' : undefined} more={more(one)} onClick={({ detail }) => { chose.current = detail === 0; drive(one.stop); }}>{one.name}</Slab></li>)}
         </ul>

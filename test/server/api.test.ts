@@ -13,7 +13,7 @@ import { build, talk, understandCheck } from '../../server/jobs';
 import { homeOf } from '../../server/money';
 import type { Env } from '../../server/env';
 
-const base = { ...(testEnv as unknown as Env), AI_FETCH: fakeAzure, AI_ENDPOINT: 'https://studio.openai.azure.com/', AI_MODEL: 'small-model', AI_API_KEY: 'key', AI_DOLLARS_PER_DAY: '5' };
+const base = { ...(testEnv as unknown as Env), AI_FETCH: fakeAzure, AI_ENDPOINT: 'https://studio.openai.azure.com/', AI_MODEL: 'small-model', AI_API_KEY: 'key', AI_DOLLARS_PER_DAY: '5', AI_DOLLARS_PER_MONTH: '50', AI_DOLLARS_PER_VISITOR: '1', AI_DOLLARS_TO_INVENT: '1', AI_CALLS_PER_VISITOR: '60', MISSIONS_PER_VISITOR: '3', FRESH_PER_VISITOR: '4' };
 let visitor = 0;
 // Answers are checked field by field below.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -246,10 +246,70 @@ describe('money', () => {
     expect(run.mock.calls.length).toBeLessThan(40);
   });
 
+  const priced = { AI_PRICE_IN: '1', AI_PRICE_OUT: '1', AI_FETCH: async () => azureReply('{"check":"none"}', { prompt_tokens: 900, completion_tokens: 100 }) };
+  it('gives one visitor a share, and nobody else pays for it', async () => {
+    const mine = { ...priced, AI_DOLLARS_PER_VISITOR: '0.003' };
+    const answers = [];
+    for (let i = 0; i < 5; i++) answers.push((await call('/api/check', { ...rosa, text: 'hello' }, mine, '10.7.7.7')).data);
+    // Three questions for a thousandth of a dollar each.
+    expect(answers.map(({ live }) => live)).toEqual([true, true, true, false, false]);
+    expect(answers[4]).toEqual({ live: false, why: 'used' });
+    expect((await call('/api/status', undefined, mine, '10.7.7.7')).data).toEqual({ live: false, why: 'used' });
+    expect((await call('/api/status', undefined, mine, '10.7.7.8')).data).toEqual({ live: true });
+    expect((await call('/api/check', { ...rosa, text: 'hello' }, mine, '10.7.7.8')).data.live).toBe(true);
+  });
+
+  it('lets a whole class behind one address ask at once, up to the number of questions', async () => {
+    const run = vi.fn(priced.AI_FETCH), one = { ...priced, AI_FETCH: run, AI_DOLLARS_PER_VISITOR: '0.02', AI_CALLS_PER_VISITOR: '12' };
+    const answers = await Promise.all(Array.from({ length: 20 }, () => call('/api/check', { ...rosa, text: 'hello' }, one, '10.7.7.9')));
+    // What is only set aside for a moment does not count as used.
+    expect(run).toHaveBeenCalledTimes(12);
+    expect(answers.filter(({ data }) => data.why === 'used')).toHaveLength(8);
+    expect((await call('/api/status', undefined, one, '10.7.7.9')).data).toEqual({ live: false, why: 'used' });
+  });
+
+  it('does not take it from the visitor when a call fails, but from the money of the day', async () => {
+    const mine = { ...priced, AI_DOLLARS_PER_VISITOR: '0.000001' }, before = (await spent()).micros;
+    for (const broken of [async () => { throw new Error('timeout'); }, async () => new Response('busy', { status: 429 })]) expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...mine, AI_FETCH: broken }, '10.7.7.6')).data).toEqual({ live: false, why: 'error' });
+    expect((await spent()).micros).toBeGreaterThan(before + 1000);
+    expect((await call('/api/status', undefined, mine, '10.7.7.6')).data).toEqual({ live: true });
+    // A question that Azure's filter stopped was read, and reading is all it costs.
+    const filtered = (await spent()).micros;
+    await call('/api/check', { ...rosa, text: 'hello' }, { ...mine, AI_FETCH: async () => new Response('{"error":{"code":"content_filter"}}', { status: 400 }) }, '10.7.7.6');
+    expect((await spent()).micros - filtered).toBeLessThan(1500);
+    expect((await call('/api/status', undefined, mine, '10.7.7.6')).data).toEqual({ live: false, why: 'used' });
+  });
+
+  it('keeps the money for new jobs apart from the money for playing', async () => {
+    const poor = { AI_DOLLARS_TO_INVENT: '0' };
+    expect((await call('/api/missions', { wish: 'a swimming pool', field: 'code', size: 'shop' }, poor, '10.7.7.5')).data).toEqual({ live: false, why: 'limit' });
+    expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...priced, ...poor }, '10.7.7.5')).data.live).toBe(true);
+  });
+
+  it('stays off when a price or a limit is not a number', async () => {
+    expect((await call('/api/status', undefined, { AI_PRICE_OUT: '' })).data).toEqual({ live: false, why: 'off' });
+    for (const [name, why] of [['AI_DOLLARS_PER_DAY', 'budget'], ['AI_DOLLARS_PER_MONTH', 'month'], ['AI_DOLLARS_PER_VISITOR', 'used']]) {
+      const run = vi.fn(priced.AI_FETCH), odd = { ...priced, AI_FETCH: run, [name]: 'one' };
+      expect((await call('/api/status', undefined, odd)).data, name).toEqual({ live: false, why });
+      expect((await call('/api/check', { ...rosa, text: 'hello' }, odd)).data.live, name).toBe(false);
+      expect(run, name).not.toHaveBeenCalled();
+    }
+  });
+
+  it('stops for the month too, and says that it is the month', async () => {
+    const day = new Date().toISOString().slice(0, 10), earlier = `${day.slice(0, 8)}${day.endsWith('01') ? '02' : '01'}`, before = `${Number(day.slice(0, 4)) - 1}-01-01`;
+    await base.DB.batch([[earlier, 4_000_000], [before, 90_000_000]].map(([when, micros]) => base.DB.prepare('INSERT INTO spend (day, micros) VALUES (?, ?)').bind(when, micros)));
+    // Last year does not count, this month does.
+    expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...priced, AI_DOLLARS_PER_MONTH: '4' })).data).toEqual({ live: false, why: 'month' });
+    expect((await call('/api/status', undefined, { AI_DOLLARS_PER_MONTH: '4' })).data).toEqual({ live: false, why: 'month' });
+    expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...priced, AI_DOLLARS_PER_MONTH: '5' })).data.live).toBe(true);
+    await base.DB.batch([earlier, before].map((when) => base.DB.prepare('DELETE FROM spend WHERE day = ?').bind(when)));
+  });
+
   it('sets enough aside for letters that cost more than one token', async () => {
     const taken: number[] = [];
     const look = async () => { taken.push((await spent()).micros); return azureReply('{"check":"none"}', { prompt_tokens: 10, completion_tokens: 1 }); };
-    const prices = { AI_FETCH: look, AI_PRICE_IN: '1', AI_PRICE_OUT: '0' };
+    const prices = { AI_FETCH: look, AI_PRICE_IN: '1', AI_PRICE_OUT: '0.0000001' };
     const reserved = async (text: string) => { const before = (await spent()).micros; await call('/api/check', { ...rosa, text }, prices); return taken.at(-1)! - before; };
     const plain = await reserved('a'.repeat(100)), rare = await reserved('\u{1D573}'.repeat(100));
     // Four bytes each, and a quick question may be asked twice.
@@ -269,7 +329,7 @@ describe('money', () => {
   it('limits one visitor, and works without any AI', async () => {
     const answers = [];
     for (let i = 0; i < 4; i++) answers.push((await call('/api/check', { ...rosa, text: 'hello' }, { AI_CALLS_PER_VISITOR: '3' }, '10.8.8.8')).data);
-    expect(answers[3]).toEqual({ live: false, why: 'limit' });
+    expect(answers[3]).toEqual({ live: false, why: 'used' });
     expect((await call('/api/check', { ...rosa, text: 'hello' }, { AI_API_KEY: '' })).data).toEqual({ live: false, why: 'off' });
     expect((await call('/api/status', undefined, { AI_API_KEY: '' })).data).toEqual({ live: false, why: 'off' });
   });
@@ -288,7 +348,9 @@ describe('money', () => {
     const twice = (await spent()).micros - before;
     await call('/api/check', { ...rosa, text: 'hello' }, { AI_FETCH: quick, ...prices });
     expect(quick).toHaveBeenCalledTimes(1);
-    expect(twice).toBe(((await spent()).micros - before - twice) * 2);
+    const once = (await spent()).micros - before - twice;
+    // The first one was broken off, so all that it could have cost stays spent.
+    expect(twice).toBeGreaterThan(once * 2);
   }, 15_000);
 
   it('a broken AI never breaks the game', async () => {
