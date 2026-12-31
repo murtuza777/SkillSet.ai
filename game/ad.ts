@@ -23,12 +23,12 @@ export interface Fact {
 
 export const FACTS: Record<FactId, Fact> = {
   film: { ask: '', words: 'film movie tram ghost title show', paper: '"The Last Tram Home". An old film. A ghost drives a tram.', numbers: [], line: { loud: 'THE LAST TRAM HOME! A ghost drives!', warm: 'The Last Tram Home, an old film about a ghost who drives a tram.', short: 'Film: The Last Tram Home.' } },
-  time: { ask: 'When does it start?', words: 'when time start begin friday seven end long hour late clock o\'clock', paper: 'Friday at 7. Over at 8:30.', numbers: ['7', '8:30', '90'], line: { loud: 'Friday! Seven o\'clock! Be there!', warm: 'Come on Friday at seven. At half past eight you are out again.', short: 'Friday, 7 to 8:30.' } },
-  price: { ask: 'What does a ticket cost?', words: 'price cost ticket money dollar much pay cheap children kids', paper: 'A ticket is $5. Children pay $2.', numbers: ['5', '2'], line: { loud: 'Only $5! Children only $2!', warm: 'A ticket is five dollars, and two for children.', short: '$5. Children $2.' } },
-  seats: { ask: 'How many seats are there?', words: 'seat seats chair chairs room big small people fit many place', paper: '39 seats. (Number 40 bites.)', numbers: ['39', '40'], line: { loud: 'Only 39 seats!', warm: 'It is a small place with 39 seats.', short: '39 seats.' } },
+  time: { ask: 'When does it start?', words: 'when time start begin friday seven end hour late clock o\'clock', paper: 'Friday at 7. Over at 8:30.', numbers: ['7', '8:30', '90'], line: { loud: 'Friday! Seven o\'clock! Be there!', warm: 'Come on Friday at seven. At half past eight you are out again.', short: 'Friday, 7 to 8:30.' } },
+  price: { ask: 'What does a ticket cost?', words: 'price cost ticket money dollar pay cheap children kids', paper: 'A ticket is $5. Children pay $2.', numbers: ['5', '2'], line: { loud: 'Only $5! Children only $2!', warm: 'A ticket is five dollars, and two for children.', short: '$5. Children $2.' } },
+  seats: { ask: 'How many seats are there?', words: 'seat seats chair chairs big small fit', paper: '39 seats. (Number 40 bites.)', numbers: ['39', '40'], line: { loud: 'Only 39 seats!', warm: 'It is a small place with 39 seats.', short: '39 seats.' } },
   piano: { ask: 'What is special here?', words: 'special different piano music play extra unique best', paper: 'Walt plays the piano before the film. Ten minutes.', numbers: ['10'], line: { loud: 'Walt plays the piano! Live!', warm: 'Before the film, Walt plays the piano for you.', short: 'First: live piano.' } },
   tea: { ask: 'What can people eat or drink?', words: 'eat drink food tea popcorn snack sell buy', paper: 'Tea is $1. Walt\'s wife makes it. Popcorn: one bag.', numbers: ['1'], line: { loud: 'Tea for just $1!', warm: 'Walt\'s wife makes tea. A cup is one dollar.', short: 'Tea: $1.' } },
-  cold: { ask: 'Is anything broken?', words: 'broken wrong problem heating cold warm bad worry secret trouble fix', paper: 'The heating is broken. Walt does not want people to know.', numbers: [], line: { loud: 'The heating is broken! Bring a blanket!', warm: 'The heating is broken, so please bring a blanket.', short: 'No heating. Bring a blanket.' } },
+  cold: { ask: 'Is anything broken?', words: 'broken wrong problem heating cold warm bad worry secret trouble fix work working', paper: 'The heating is broken. Walt does not want people to know.', numbers: [], line: { loud: 'The heating is broken! Bring a blanket!', warm: 'The heating is broken, so please bring a blanket.', short: 'No heating. Bring a blanket.' } },
 };
 /** Walt tells you about the film without being asked. The rest you have to ask, and he has no time for all of it. */
 export const QUESTIONS: FactId[] = ['time', 'price', 'seats', 'piano', 'tea', 'cold'];
@@ -36,7 +36,12 @@ export const MOST_QUESTIONS = 4;
 /** A poster has room for four facts. */
 export const MOST_FACTS = 4;
 
-export const matchFact = (text: string, asked: string[]) => bestMatch(text, QUESTIONS.filter((id) => !asked.includes(id)), (id) => `${FACTS[id].ask} ${FACTS[id].words}`, 1);
+/** Words that fit many questions. They only decide when nothing clearer was said: "How much is the tea?" is about tea. */
+const VAGUE: Partial<Record<FactId, string>> = { time: 'long', price: 'much', seats: 'room people many place' };
+export const matchFact = (text: string, asked: string[]) => {
+  const open = QUESTIONS.filter((id) => !asked.includes(id));
+  return bestMatch(text, open, (id) => FACTS[id].words, 1) ?? bestMatch(text, open, (id) => VAGUE[id] ?? '', 1);
+};
 
 export type ReaderId = 'families' | 'fans' | 'alone';
 export type AskId = 'come' | 'keep' | 'friend';

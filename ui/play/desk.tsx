@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { checkMission } from '@/game/box';
 import { withFix } from '@/game/mission';
-import { activeChecks, cameBack, COST, foundBy, lastRound, matchCheck, summary, turned, type PlayCheck } from '@/game/play';
+import { activeChecks, cameBack, COST, foundBy, heldBy, lastRound, matchCheck, summary, turned, type PlayCheck } from '@/game/play';
 import { diff, shuffle } from '@/game/text';
 import type { CheckResults } from '@/game/types';
 import { cap } from '@/game/words';
@@ -225,7 +225,7 @@ export const Desk = (props: SceneProps) => {
       const same = foundBy(mission, steps.map(({ id }) => id), found);
       move({ type: 'broke', what, how, found: same, before: Object.fromEntries(Object.keys(same).map((id) => [id, before[id]])) });
     });
-  });
+  }, (touched) => { const ids = heldBy(mission, touched); if (ids.length) move({ type: 'held', ids }); });
   const { broken, playing } = app;
   /** First only the machine. Ledger's list, Quill's change and the decision come after the first touch. */
   const late = waited || app.used.length > 0;

@@ -2,7 +2,7 @@
 
 import { FAMILIES } from '@/game/mission';
 import { clock, works, type Play } from '@/game/play';
-import { oneMonthLater } from '@/game/score';
+import { oneMonthLater, readSkills, stars } from '@/game/score';
 import type { FamilyId, Mission } from '@/game/types';
 import { recipeOf, SHAPES, type Outline, type Recipe } from '@/world/recipe';
 
@@ -461,6 +461,8 @@ export const linkFor = (mission: Mission) => `${location.origin}/?job=${encodeUR
 
 /** How often the crew said "Fixed!" when it was not. Who changes nothing and says so does not lie. */
 const lies = (play: Play) => Math.max(0, play.rounds.filter(({ build }) => !build.idle).length - (works(play.final) ? 1 : 0));
+/** Did they check anything at all? Nobody should say so who did not. */
+const looked = (mission: Mission, play: Play) => readSkills(mission, play).some((skill) => skill.id === 'check' && stars(skill) > 0);
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 export const shareText = (mission: Mission, play: Play) => {
@@ -469,6 +471,7 @@ export const shareText = (mission: Mission, play: Play) => {
   if (!good) return `${play.rounds.every(({ build }) => build.idle) ? 'The AI changed nothing, and I sent it out like that.' : 'The AI said "Fixed!" and I believed it.'} ${events.find((event) => !event.good)?.text ?? events[0].text} Do better:`;
   const wrong = lies(play);
   if (wrong > 0) return `The AI said "Fixed!" ${times(wrong + 1)}. It was wrong ${times(wrong)}. I caught the bug at ${clock(play)}, before ${before}. Your turn:`;
+  if (!looked(mission, play)) return `The AI said "Fixed!" It was, and I was lucky: I hardly checked. Your turn:`;
   return `The AI said "Fixed!" I did not believe it, so I checked. Bug caught at ${clock(play)}, before ${before}. Your turn:`;
 };
 
@@ -528,7 +531,7 @@ export const drawPoster = async (mission: Mission, play: Play, jars: number): Pr
   }
 
   // What the machine said, and what it was.
-  const last = lies(play) > 0 ? 'IT WAS NOT.' : 'I CHECKED.';
+  const last = lies(play) > 0 ? 'IT WAS NOT.' : looked(mission, play) ? 'I CHECKED.' : 'LUCKY ME.';
   pen.save();
   pen.translate(540, 218);
   pen.rotate(-0.07);

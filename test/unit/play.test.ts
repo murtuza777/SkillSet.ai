@@ -4,7 +4,7 @@ import { CAUSE } from '@/game/case';
 import { CASES } from '@/game/cases';
 import { practiceQuill, sameCode, type Brief } from '@/game/crew';
 import { buildMission, FAMILIES, withFix } from '@/game/mission';
-import { activeChecks, clientReply, matchCheck, matchQuestion, newPlay, next, POWER, works, type Move, type Part, type Play } from '@/game/play';
+import { activeChecks, clientReply, heldBy, matchCheck, matchQuestion, newPlay, next, POWER, works, type Move, type Part, type Play } from '@/game/play';
 import { oneMonthLater, readSkills, stars } from '@/game/score';
 import { SKINS } from '@/game/skins';
 import type { Mission } from '@/game/types';
@@ -64,6 +64,70 @@ describe.each(everyMission.map((m) => [`${m.id} / ${m.cause}`, m] as const))('ro
     expect(later.good).toBe(false);
     expect(later.events.length).toBeGreaterThan(2);
     expect(readSkills(mission, robot.play).filter(({ id }) => id !== 'alone').reduce((sum, skill) => sum + stars(skill), 0)).toBeLessThan(4);
+  });
+
+  it('breaking it yourself counts for Frame, and once', () => {
+    const robot = player(mission);
+    robot.go({ type: 'go', scene: 'plan' });
+    const frame = () => readSkills(mission, robot.play)[0].notes[1].ok;
+    expect(frame()).toBe(false);
+    robot.go({ type: 'broke', what: 'Paid twice', how: 'waiting' });
+    expect(frame()).toBe(true);
+    const { play } = robot;
+    robot.go({ type: 'broke', what: 'Paid twice', how: 'waiting' });
+    expect(robot.play).toBe(play);
+  });
+
+  it('a better second order counts for Delegate, but a guess in the first brief stays', async () => {
+    const robot = player(mission);
+    robot.go({ type: 'go', scene: 'plan' }, { type: 'go', scene: 'brief' });
+    await robot.send({ text: '', clues: [mission.clues[0].id], files: [] });
+    const delegate = () => readSkills(mission, robot.play)[1].notes.map(({ ok }) => ok);
+    expect(delegate()).toEqual([false, false, false]);
+    robot.go({ type: 'go', scene: 'direct' });
+    await robot.send({ text: '', clues: [], files: [], fix: mission.fixes.findIndex(({ kind }) => kind === 'tempting') });
+    // The wrong thing, but in the right part. Nobody should read that Quill never got there.
+    expect(delegate()).toEqual([false, mission.needs.file in mission.fixes.find(({ kind }) => kind === 'tempting')!.files, false]);
+    robot.go({ type: 'go', scene: 'direct' });
+    await robot.send({ text: '', clues: [], files: [], fix: right });
+    expect(delegate()).toEqual([true, true, false]);
+    expect(new Set(readSkills(mission, robot.play).flatMap(({ notes }) => notes.map(({ text }) => text))).size).toBe(18);
+  });
+
+  it('what held in your own hands counts as a check of your own, and what people told you does not', async () => {
+    const robot = player(mission);
+    robot.go({ type: 'go', scene: 'plan' }, { type: 'go', scene: 'brief' });
+    await robot.send({ text: '', clues: [], files: [], fix: right });
+    const hidden = mission.checks.filter(({ id }) => !mission.given.includes(id)).map(({ id }) => id);
+    const notes = () => readSkills(mission, robot.play)[2].notes.map(({ ok }) => ok);
+    expect(notes()[0]).toBe(false);
+    robot.go({ type: 'held', ids: [hidden[0]] }, { type: 'held', ids: [hidden[0]] }, { type: 'held', ids: [hidden[1]] });
+    expect(robot.play.tried).toHaveLength(2);
+    await robot.ship();
+    expect(notes()).toEqual([true, true, true]);
+    const said = readSkills(mission, { ...robot.play, tried: [], rollout: [{ part: 1, told: hidden } as never], rounds: robot.play.rounds.map((round) => ({ ...round, results: { ...round.results, ...Object.fromEntries(hidden.map((id) => [id, { ok: true }])) } })) as never })[2].notes;
+    expect(said.map(({ ok }) => ok)).toEqual([false, false, false]);
+    expect(said[2].text).toContain('what people had told you');
+    expect(heldBy(mission, ['go'])).toEqual([]);
+  });
+
+  it('an order in your own words counts when it works, and a letter that no AI read is not understood by itself', async () => {
+    const robot = player(mission);
+    robot.go({ type: 'go', scene: 'plan' }, { type: 'go', scene: 'brief' });
+    await robot.send({ text: '', clues: [mission.clues[0].id], files: [] });
+    robot.go({ type: 'go', scene: 'direct' });
+    // What an AI builds from good words of your own.
+    const files = mission.fixes[right].files;
+    robot.go({ type: 'built', brief: { text: 'Do it the way we talked about', clues: [], files: [] }, build: { ...robot.play.rounds[0].build, files }, results: await run(mission, files, activeChecks(mission, robot.play)) });
+    expect(readSkills(mission, robot.play)[1].notes[0].ok).toBe(false);
+    await robot.ship();
+    expect(readSkills(mission, robot.play)[1].notes.map(({ ok }) => ok)).toEqual([true, true, false]);
+    robot.go({ type: 'decide', id: mission.decision.choices[0].id, why: '' });
+    const letter = (text: string, clear?: boolean) => readSkills(mission, next(mission, robot.play, { type: 'tell', cards: [], text, reply: '', clear }))[4].notes[0].ok;
+    expect(letter('asdf asdf qwerty banana banana banana')).toBe(false);
+    expect(letter(mission.tell.find(({ id }) => id === 'cause')!.text)).toBe(true);
+    expect(letter('asdf', true)).toBe(true);
+    expect(letter(mission.tell[0].text, false)).toBe(false);
   });
 
   it('the one who sends it back can still get it right', async () => {

@@ -55,6 +55,10 @@ export interface Play {
   checks: PlayCheck[];
   /** What the player saw go wrong with their own hands. */
   broke: { round: number; what: string; how: string; checks?: string[] }[];
+  /** What the player tried with their own hands on Quill's work, and it held. */
+  tried?: { round: number; id: string }[];
+  /** Made it go wrong before Quill touched anything. */
+  saw?: boolean;
   dark: { ok: boolean; tries: number } | null;
   /** Everything, checked at the end on what was really shipped. */
   final: CheckResults | null;
@@ -75,6 +79,7 @@ export type Move =
   | { type: 'results'; results: CheckResults; before?: CheckResults }
   /** `found`: the checks that say the same, see `foundBy`. */
   | { type: 'broke'; what: string; how: string; found?: CheckResults; before?: CheckResults }
+  | { type: 'held'; ids: string[] }
   | { type: 'ideas' }
   | { type: 'dark'; ok: boolean; tries: number }
   | { type: 'shipped'; results: CheckResults }
@@ -169,12 +174,17 @@ export const next = (mission: Mission, play: Play, move: Move): Play => {
       if (!round) return play;
       return { ...play, rounds: [...play.rounds.slice(0, -1), known(round, move.results, move.before)] };
     }
+    case 'held': {
+      const round = play.rounds.length - 1, tried = play.tried ?? [];
+      const fresh = move.ids.filter((id) => !tried.some((old) => old.round === round && old.id === id));
+      return play.scene === 'desk' && fresh.length ? { ...play, tried: [...tried, ...fresh.map((id) => ({ round, id }))] } : play;
+    }
     case 'broke': {
       // What went wrong by hand is on Ledger's list from now on, for free.
       const { found = {} } = move;
       const list = activeChecks(mission, play).map(({ id }) => id);
       const checks = [...play.checks, ...mission.checks.filter(({ id }) => found[id] && !list.includes(id)).map((check) => ({ ...check, byHand: true }))];
-      if (play.scene === 'plan') return checks.length > play.checks.length ? { ...play, checks } : play;
+      if (play.scene === 'plan') return checks.length > play.checks.length || !play.saw ? { ...play, checks, saw: true } : play;
       const round = play.rounds.length - 1;
       // Ledger needs a moment to look it up. Whoever is that fast may already stand in front of Quill.
       if ((play.scene !== 'desk' && play.scene !== 'direct') || play.broke.some((old) => old.round === round && old.how === move.how)) return play;
@@ -248,6 +258,16 @@ export const foundBy = (mission: Mission, touched: string[], results: CheckResul
     return failing(last === undefined ? [GIVEN[1]] : /^s\d+$/.test(last) ? [tryId(Number(last.slice(1)))] : []);
   };
   return Object.fromEntries(pick().map((id) => [id, results[id]]));
+};
+
+/** The same for what held: the situations somebody went through by hand that no given check covers. An idea of their own has no name. */
+export const heldBy = (mission: Mission, touched: string[]): string[] => {
+  if (mission.family === 'case') {
+    const last = touched.findLast((id) => id !== 'go') ?? '';
+    return (last.startsWith('k-') ? ['own'] : /^s\d+$/.test(last) ? [tryId(Number(last.slice(1)))] : []).filter((id) => !mission.given.includes(id));
+  }
+  const known = new Set(mission.checks.map(({ id }) => id));
+  return [...new Set(touched.flatMap((id) => (known.has(id) ? [id] : (ALSO[id] ?? []).slice(0, 1))))].filter((id) => known.has(id) && !mission.given.includes(id));
 };
 
 /** What Quill hears when its work comes back: what the player saw first, then the rest of Ledger's list. The server reads four. */
