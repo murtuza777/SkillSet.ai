@@ -1,5 +1,6 @@
 import type { Family } from './families/family';
 import { wrap } from './kit';
+import { ownWords } from './text';
 import type { CaseBody, Cause, CodeFile, FieldId, Skin, Wording } from './types';
 
 /**
@@ -40,7 +41,7 @@ const cause = (s: Skin): Omit<Cause, 'id'> => {
     fixes: mixed([fix('tempting', c.quick), fix('over', c.over), fix('right', c.right)], s.id),
     clues: [
       { id: 'guess', text: c.guess },
-      ...(c.other ? [{ id: 'other', text: `${c.other.name} says: ${c.other.says}` }] : []),
+      ...(c.other ? [{ id: 'other', text: `${c.other.name} says: ${ownWords(c.other.name, c.other.says)}` }] : []),
       { id: 'story', text: c.story },
       { id: 'log', text: c.clue, key: true },
     ],

@@ -46,3 +46,10 @@ export const diff = (before: string, after: string): DiffLine[] => {
   }
   return out;
 };
+
+/** An AI likes to write `Nora says: "It is the rounding."` where only Nora's own words belong. */
+export const ownWords = (name: string, says: string) => {
+  const rest = says.trim().replace(new RegExp(`^${name} (says|thinks)( that)?\\b[:,]?\\s*`), '');
+  const bare = rest.replace(/^(['"“])(.*)['"”]$/s, '$2').trim();
+  return bare.charAt(0).toUpperCase() + bare.slice(1);
+};

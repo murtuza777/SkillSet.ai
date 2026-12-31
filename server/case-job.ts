@@ -135,7 +135,7 @@ The missing piece for "gapHint": ${gap}
 The situations, and what people see:
 ${outcomes(pick.map((i) => draft.tries[i]), said)}`;
 };
-const cast = ({ client, other, letter, mood }: Order, wish: string) => `${wish ? '' : `Invent the name of the company, it starts with ${letter}. `}The client: ${client.name}.${other ? ` ${other.ai ? `The company's own AI is called ${other.name}. It is sure of a wrong reason, another one than the client.` : `${other.name}, who ${other.job}, is sure of another wrong reason than ${client.name}.`} "otherSays" is what ${other.name} says about it, in the first person.` : ' There is no "otherSays".'}${mood ? ` "guess": ${client.name} thinks that ${mood.guess}, and "ask" follows from that. One of the questions is what ${client.name} has tried: ${mood.tried}. The third "scout" looks at this: ${mood.aside}.` : ''}`;
+const cast = ({ client, other, letter, mood }: Order, wish: string) => `${wish ? '' : `Invent the name of the company, it starts with ${letter}. `}The client: ${client.name}.${other ? ` ${other.ai ? `The company's own AI is called ${other.name}. It is sure of a wrong reason, another one than the client.` : `${other.name}, who ${other.job}, is sure of another wrong reason than ${client.name}.`} "otherSays" is what ${other.name} says about it, in the first person, only the words, without "${other.name} says".` : ' There is no "otherSays".'}${mood ? ` "guess": ${client.name} thinks that ${mood.guess}, and "ask" follows from that. One of the questions is what ${client.name} has tried: ${mood.tried}. The third "scout" looks at this: ${mood.aside}.` : ''}`;
 
 /** The first problem of the game, told without the ideas that an AI copies at once. */
 const first = storyOf(FIRST);

@@ -12,9 +12,19 @@ import type { Skin } from '@/game/types';
 import { badRule, draftOf, heard, readStory, storyOf } from '@/server/case-job';
 
 import { runInNode } from '../node-box';
+import { ownWords } from '@/game/text';
 
 const ORDER: Order = { field: 'code', size: 'shop', trap: 'x', place: 'y', client: { name: 'Omar', look: 'omar' }, people: 60, letter: 'D' };
 const change = (skin: Skin, more: Partial<NonNullable<Skin['case']>>): Skin => ({ ...skin, case: { ...skin.case!, ...more } });
+
+describe('a second opinion', () => {
+  it('is told in the words of whoever has it', () => {
+    expect(ownWords('Nora', "Nora says: 'It is the rounding. She never listens.'")).toBe('It is the rounding. She never listens.');
+    expect(ownWords('Moses', 'Moses says the guest list was old.')).toBe('The guest list was old.');
+    expect(ownWords('Vera', 'I checked it twice. Vera says so too.')).toBe('I checked it twice. Vera says so too.');
+    expect(ownWords('Lin', '"Ask Bo" is what I say.')).toBe('"Ask Bo" is what I say.');
+  });
+});
 
 describe('a whole problem as data', () => {
   it.each(CASES.map((skin) => [skin.id, skin] as const))('holds for %s', async (_, skin) => {

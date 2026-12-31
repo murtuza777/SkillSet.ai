@@ -5,6 +5,7 @@ import { twice } from './families/twice';
 import { wrongDay } from './families/wrong-day';
 import { anyCase, caseSpoken, wordsOf } from './case';
 import { fieldOf } from './fields';
+import { ownWords } from './text';
 import type { CodeFile, FamilyId, Mission, Skin } from './types';
 import { APP } from './wording';
 
@@ -35,7 +36,7 @@ export const buildMission = (skin: Skin, cause: string): Mission => {
     field: skin.case?.field ?? fieldOf(skin.id).id,
     size: skin.case?.size ?? 'shop',
     people: skin.case?.people ?? 60,
-    other: skin.case?.other,
+    other: skin.case?.other && { ...skin.case.other, says: ownWords(skin.case.other.name, skin.case.other.says) },
   };
 };
 
