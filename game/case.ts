@@ -79,7 +79,8 @@ const makeWorld = (kit) => {
   const isBag = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const word = (v) => (typeof v === 'number' ? String(Math.round(v * 100) / 100) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v === null || v === '' ? 'nothing' : String(v));
-  const row = (v) => (isBag(v) || Array.isArray(v) ? Object.values(v).map(say).join(', ') : say(v));
+  // "Hal, points 1, pizzas 2". A name explains itself, a number does not.
+  const row = (v) => (isBag(v) ? Object.entries(v).map(([k, one], i) => (i === 0 && typeof one === 'string' ? '' : k + ' ') + say(one)).join(', ') : Array.isArray(v) ? v.map(say).join(', ') : say(v));
   const say = (v) => (Array.isArray(v) ? (v.length ? v.length + ': ' + v.map((one) => (isBag(one) || Array.isArray(one) ? say(Object.values(one)[0] ?? '') : say(one))).join(', ') : 'nobody') : isBag(v) ? Object.entries(v).map(([k, one]) => k + ' ' + say(one)).join(', ') : word(v));
   // A step often hands on everything it got. Only what it changed is news.
   const news = (before, after) => {

@@ -125,7 +125,8 @@ const one = async (order: Order): Promise<void> => {
     const { broken } = skin.case!;
     const good = await solve(skin, ['story', 'log'], [broken], 3);
     if (good.good < 2) { note('Quill can not solve it'); return log(`Quill solves only ${good.good} of 3: ${good.why.join(' // ').slice(0, 400)} | the clue: ${skin.case!.clue}`); }
-    const blind = await solve(skin, ['guess'], [skin.case!.steps.find(({ name }) => name !== broken)!.name], 1);
+    // And not with what a lazy player sends: the guess of the client, and nothing else.
+    const blind = await solve(skin, ['guess'], [], 1);
     made.push({ skin, order, solved: `${good.good}/3`, blind: `${blind.good}/1`, mends });
     note('good');
     save();
