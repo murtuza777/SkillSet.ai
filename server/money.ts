@@ -19,25 +19,41 @@ export interface Aside { day: string; who: string; kind: Purse; micros: number }
 const below = (spent: number, limit: number) => spent < limit;
 
 /**
+ * What one visitor may take from everybody's money in a day, counted in their own parts of it. This also holds what is only
+ * set aside, and what broken calls cost, so nobody can empty the day with many calls at the same moment.
+ */
+const PARTS = 5;
+
+/**
  * Before a call. A visitor who used up their own part gets nothing more. What everybody may use is stricter:
  * the worst case is set aside first, in one step, so many players at once can't overspend.
  */
 export const reserve = async (env: Env, request: Request, worst: number, kind: Purse): Promise<Aside | 'used' | 'budget' | 'month'> => {
   const day = today(), who = await whoIs(env, request, day);
   if (!below((await usedBy(env, day, who, kind)).micros, purse(env, kind))) return 'used';
+  const own = await env.DB.prepare(
+    'INSERT INTO visits (day, who, kind, times) SELECT ?1, ?2, ?3, ?4 WHERE ?4 <= ?5 ON CONFLICT (day, who, kind) DO UPDATE SET times = times + ?4 WHERE times + ?4 <= ?5',
+  ).bind(day, who, `aside-${kind}`, worst, PARTS * purse(env, kind)).run();
+  if (own.meta.changes !== 1) return 'used';
   const [, all] = await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO spend (day) VALUES (?)').bind(day),
     env.DB.prepare("UPDATE spend SET micros = micros + ?1, calls = calls + 1 WHERE day = ?2 AND micros + ?1 <= ?3 AND (SELECT SUM(micros) FROM spend WHERE day LIKE ?4) + ?1 <= ?5")
       .bind(worst, day, micros(env.AI_DOLLARS_PER_DAY), `${day.slice(0, 8)}%`, micros(env.AI_DOLLARS_PER_MONTH)),
   ]);
   if (all.meta.changes === 1) return { day, who, kind, micros: worst };
+  await giveBack(env, { day, who, kind, micros: worst }, 0).run();
   return (await gone(env)).month + worst / micros(env.AI_DOLLARS_PER_MONTH) > 1 ? 'month' : 'budget';
 };
 
+/** Of what was set aside for a visitor only the real cost stays. */
+const giveBack = (env: Env, { day, who, kind, micros: worst }: Aside, real: number) =>
+  env.DB.prepare('UPDATE visits SET times = MAX(0, times + ?) WHERE day = ? AND who = ? AND kind = ?').bind(real - worst, day, who, `aside-${kind}`);
+
 /** `real` is what everybody's money pays. `own` is what counts for the visitor, who can't help it when a call fails. */
-export const settle = (env: Env, { day, who, kind, micros: worst }: Aside, real: number, own: number) => env.DB.batch([
-  env.DB.prepare('UPDATE spend SET micros = MAX(0, micros + ?) WHERE day = ?').bind(real - worst, day),
-  env.DB.prepare('INSERT INTO visits (day, who, kind, times) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (day, who, kind) DO UPDATE SET times = times + ?4').bind(day, who, `micros-${kind}`, own),
+export const settle = (env: Env, aside: Aside, real: number, own: number) => env.DB.batch([
+  giveBack(env, aside, real),
+  env.DB.prepare('UPDATE spend SET micros = MAX(0, micros + ?) WHERE day = ?').bind(real - aside.micros, aside.day),
+  env.DB.prepare('INSERT INTO visits (day, who, kind, times) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (day, who, kind) DO UPDATE SET times = times + ?4').bind(aside.day, aside.who, `micros-${aside.kind}`, own),
 ]);
 
 /** Has this visitor used up what is free today? A call that still runs has not cost them anything yet. */
@@ -77,12 +93,12 @@ const whoIs = async (env: Env, request: Request, day: string) => {
   return [...bytes.slice(0, 12)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
-/** Counts one use and says if this visitor still has some left today. */
+/** Counts one use and says if this visitor still has some left today. Whoever is over the limit writes nothing any more: the free database counts every written row. */
 export const allow = async (env: Env, request: Request, kind: string, limit: number) => {
   const day = today();
   const row = await env.DB.prepare(
-    'INSERT INTO visits (day, who, kind, times) VALUES (?, ?, ?, 1) ON CONFLICT (day, who, kind) DO UPDATE SET times = times + 1 RETURNING times',
-  ).bind(day, await whoIs(env, request, day), kind).first<{ times: number }>();
+    'INSERT INTO visits (day, who, kind, times) VALUES (?, ?, ?, 1) ON CONFLICT (day, who, kind) DO UPDATE SET times = times + 1 WHERE times < ? RETURNING times',
+  ).bind(day, await whoIs(env, request, day), kind, limit).first<{ times: number }>();
   if (row?.times === 1) await env.DB.prepare('DELETE FROM visits WHERE day < ?').bind(day).run();
-  return (row?.times ?? 0) <= limit;
+  return Boolean(row && row.times <= limit);
 };

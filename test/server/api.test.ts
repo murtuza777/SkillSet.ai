@@ -269,15 +269,26 @@ describe('money', () => {
   });
 
   it('does not take it from the visitor when a call fails, but from the money of the day', async () => {
-    const mine = { ...priced, AI_DOLLARS_PER_VISITOR: '0.000001' }, before = (await spent()).micros;
+    // Enough to ask, but a visitor who paid anything at all would be over the tiny one.
+    const mine = { ...priced, AI_DOLLARS_PER_VISITOR: '0.003' }, tiny = { ...priced, AI_DOLLARS_PER_VISITOR: '0.000001' }, before = (await spent()).micros;
     for (const broken of [async () => { throw new Error('timeout'); }, async () => new Response('busy', { status: 429 })]) expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...mine, AI_FETCH: broken }, '10.7.7.6')).data).toEqual({ live: false, why: 'error' });
     expect((await spent()).micros).toBeGreaterThan(before + 1000);
-    expect((await call('/api/status', undefined, mine, '10.7.7.6')).data).toEqual({ live: true });
+    expect((await call('/api/status', undefined, tiny, '10.7.7.6')).data).toEqual({ live: true });
     // A question that Azure's filter stopped was read, and reading is all it costs.
     const filtered = (await spent()).micros;
     await call('/api/check', { ...rosa, text: 'hello' }, { ...mine, AI_FETCH: async () => new Response('{"error":{"code":"content_filter"}}', { status: 400 }) }, '10.7.7.6');
     expect((await spent()).micros - filtered).toBeLessThan(1500);
-    expect((await call('/api/status', undefined, mine, '10.7.7.6')).data).toEqual({ live: false, why: 'used' });
+    expect((await call('/api/status', undefined, tiny, '10.7.7.6')).data).toEqual({ live: false, why: 'used' });
+  });
+
+  it('gives one visitor five times their part at most, however many calls break or run at once', async () => {
+    const before = (await spent()).micros, run = vi.fn(async () => { throw new Error('timeout'); });
+    const mine = { ...priced, AI_FETCH: run, AI_DOLLARS_PER_VISITOR: '0.002' };
+    const answers = await Promise.all(Array.from({ length: 30 }, () => call('/api/check', { ...rosa, text: 'hello' }, mine, '10.7.7.4')));
+    expect(answers.some(({ data }) => data.why === 'error')).toBe(true);
+    expect(answers.some(({ data }) => data.why === 'used')).toBe(true);
+    expect((await spent()).micros - before).toBeLessThanOrEqual(10_000);
+    expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...mine, AI_FETCH: priced.AI_FETCH }, '10.7.7.3')).data.live).toBe(true);
   });
 
   it('keeps the money for new jobs apart from the money for playing', async () => {
@@ -448,6 +459,19 @@ describe('results', () => {
       // Half an emoji, a letter that is nothing, and quotes are only text.
       for (const note of ['\ud83d', 'a\u0000b', '\'); DROP TABLE votes; --']) expect((await call('/api/votes', { ...vote, id: crypto.randomUUID(), note })).data).toEqual({ saved: true });
     });
+  });
+
+  it('does not work for other websites', async () => {
+    const from = async (site: string) => (await app.fetch(new Request('http://game.test/api/check', { method: 'POST', body: JSON.stringify({ ...rosa, text: 'hello' }), headers: { 'sec-fetch-site': site, 'cf-connecting-ip': '10.6.6.6' } }), base)).status;
+    expect(await from('cross-site')).toBe(403);
+    expect(await from('same-origin')).toBe(200);
+  });
+
+  it('writes nothing any more for somebody who is over a limit', async () => {
+    const counted = async () => (await base.DB.prepare("SELECT SUM(times) AS all_of_them FROM visits WHERE kind = 'ai'").first<{ all_of_them: number }>())!.all_of_them;
+    const before = await counted();
+    for (let i = 0; i < 6; i++) await call('/api/check', { ...rosa, text: 'hello' }, { AI_CALLS_PER_VISITOR: '3' }, '10.6.6.7');
+    expect(await counted() - before).toBe(3);
   });
 
   it('says no to strange requests', async () => {

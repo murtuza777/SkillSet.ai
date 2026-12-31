@@ -76,6 +76,9 @@ const asked = async <T>(c: Ctx, job: Job<T>, inventing = false) => {
   return result;
 };
 
+/** Another website must not play with our AI through the browsers of its visitors. Every newer browser says where a request comes from. */
+app.use('/api/*', async (c, next) => (c.req.method !== 'GET' && c.req.header('sec-fetch-site') === 'cross-site' ? c.json({ error: 'Not from here' }, 403) : next()));
+
 app.get('/api/status', async (c) => {
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
   const { day, month } = await gone(c.env);
@@ -168,7 +171,7 @@ app.post('/api/calls', async (c) => {
   const body = await read(c, kind.extend({ had }));
   if (body instanceof Response) return body;
   if (!(await allow(c.env, c.req.raw, 'call', 400))) return c.json({ skin: null });
-  const row = await c.env.DB.prepare("SELECT skin FROM cases WHERE field = ?1 AND size = ?2 AND made = 'ahead' AND proven = 1 AND id NOT IN (SELECT value FROM json_each(?3)) ORDER BY RANDOM() LIMIT 1")
+  const row = await c.env.DB.prepare("SELECT skin FROM cases WHERE field = ?1 AND size = ?2 AND proven = 1 AND own = 0 AND made = 'ahead' AND id NOT IN (SELECT value FROM json_each(?3)) ORDER BY RANDOM() LIMIT 1")
     .bind(body.field, body.size, JSON.stringify(body.had)).first<{ skin: string }>();
   return c.json({ skin: row ? (JSON.parse(row.skin) as Skin) : null });
 });
