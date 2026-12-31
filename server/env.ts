@@ -18,8 +18,9 @@ export interface Env {
   /** The most it may spend in a day and in a month (UTC), for everybody together. */
   AI_DOLLARS_PER_DAY: string;
   AI_DOLLARS_PER_MONTH: string;
-  /** The most one visitor may use up in a day. */
+  /** The most one visitor may use up in a day: for playing, and for new jobs. */
   AI_DOLLARS_PER_VISITOR: string;
+  AI_DOLLARS_TO_INVENT: string;
   AI_CALLS_PER_VISITOR: string;
   MISSIONS_PER_VISITOR: string;
   /** New problems the AI invents for one visitor in a day. */

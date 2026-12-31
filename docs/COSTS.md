@@ -20,15 +20,18 @@ All of them are in `wrangler.jsonc`. The first one that is reached wins.
 
 | Setting | Now | What it means |
 |---|---|---|
-| `AI_DOLLARS_PER_VISITOR` | $0.02 a day | One invented job, one job of their own, and some games. A visitor is one home or phone connection |
+| `AI_DOLLARS_PER_VISITOR` | $0.01 a day | Playing: about ten games. A visitor is one home or phone connection |
+| `AI_DOLLARS_TO_INVENT` | $0.03 a day | New jobs for one visitor, apart from playing, so nobody loses their questions to them |
 | `AI_CALLS_PER_VISITOR` | 40 a day | A second guard, against somebody who sends many tiny questions |
 | `FRESH_PER_VISITOR` | 1 a day | New jobs that the AI invents while somebody plays |
-| `MISSIONS_PER_VISITOR` | 1 a day | "Make your own job" |
-| `AI_DOLLARS_PER_DAY` | $1 | Everybody together. Inventing stops at half of it, so the rest is for playing |
-| `AI_DOLLARS_PER_MONTH` | $10 | Everybody together. **The most you can lose in a month**, whatever happens |
+| `MISSIONS_PER_VISITOR` | 2 a day | "Make your own job" |
+| `AI_DOLLARS_PER_DAY` | $1 | Everybody together. At half of it the AI stops inventing on its own, so the rest is for playing and for jobs that somebody asks for |
+| `AI_DOLLARS_PER_MONTH` | $10 | Everybody together. **The most the game spends in a month.** At half of it the AI stops inventing on its own here too |
 
-The money is set aside before a call and given back after it, so a thousand players at the same moment can't go over the limits for a day or a month.
+The worst case is set aside before a call, and what is left is given back after it, so a thousand players at the same moment can't go over the limits for a day or a month. A call that breaks off counts in full there, because Azure may charge for it. The visitor does not pay for that.
 
-**After a limit the game goes on.** The practice crew with fixed answers takes over, the ready jobs still ring, and the game says so. It never shows an error and never asks for money.
+Two things are not counted: `npm run try-model` and the action "Make problems", which has a limit of its own. So set a budget with an alert in Azure too (Cost Management, then Budgets).
+
+**After a limit the game goes on.** The practice crew with fixed answers takes over, and the ready jobs still ring. The town, the envelope for Quill and "Make your own job" say so. It never shows an error and never asks for money. The page asks again after a minute, and then less and less often, so nobody has to reload it after midnight.
 
 A visitor is known by a one-way code of their address that changes every day. People behind one address, such as a school class, share one visitor's part. Somebody who changes their address gets a new one. That is why the limits for a day and a month exist.

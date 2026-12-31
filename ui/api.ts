@@ -8,7 +8,7 @@ import type { Failed } from '@/game/crew';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Size, Skin } from '@/game/types';
 
-export type Quiet = 'off' | 'budget' | 'used' | 'limit' | 'error';
+export type Quiet = 'off' | 'budget' | 'month' | 'used' | 'limit' | 'error';
 export type Answer<T> = ({ live: true } & T) | { live: false; why: Quiet };
 
 const post = async <T>(path: string, body: unknown, seconds = 40): Promise<Answer<T>> => {
@@ -17,7 +17,7 @@ const post = async <T>(path: string, body: unknown, seconds = 40): Promise<Answe
     if (!response.ok) return { live: false, why: 'error' };
     const answer = (await response.json()) as Answer<T>;
     // The free share is gone. Every screen may know, so nobody waits for an answer that can't come.
-    if (answer.live === false && (answer.why === 'used' || (answer.why === 'budget' && path !== 'cases'))) learn(answer);
+    if (answer.live === false && (answer.why === 'used' || (path !== 'cases' && (answer.why === 'budget' || answer.why === 'month')))) learn(answer);
     return answer;
   } catch {
     return { live: false, why: 'error' };
@@ -61,12 +61,25 @@ export const api = {
 };
 
 /** What we know about the AI right now. Null while we find out. */
-let known: { live: boolean; why?: Quiet } | null = null, looking = false;
+let known: { live: boolean; why?: Quiet } | null = null, looking = false, wait = 1, again: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
-const learn = (now: { live: boolean; why?: Quiet }) => { known = now; listeners.forEach((tell) => tell()); };
+/**
+ * A no is not for ever: at midnight everybody has a new free part, and in a rush money that was only set aside comes back.
+ * So we ask again after 1 minute, then 2, then 4, up to half an hour. Never while nobody looks at the page.
+ */
+const learn = (now: { live: boolean; why?: Quiet }) => {
+  known = now;
+  clearTimeout(again);
+  if (now.live) wait = 1;
+  else if (now.why !== 'off') { again = setTimeout(() => { if (document.hidden) addEventListener('visibilitychange', ask, { once: true }); else ask(); }, wait * 60_000); wait = Math.min(30, wait * 2); }
+  listeners.forEach((tell) => tell());
+};
 const look = () => {
   if (looking) return;
   looking = true;
+  ask();
+};
+const ask = () => {
   void fetch('/api/status').then((response) => response.json() as Promise<{ live: boolean; why?: Quiet }>).catch(() => ({ live: false })).then(learn);
 };
 const useStatus = () => {
@@ -78,8 +91,8 @@ const useStatus = () => {
 /** Is a real AI playing the crew right now? Null while we find out. */
 export const useLive = () => useStatus()?.live ?? null;
 
-/** Why the free AI is over for today, in words. Null when it is not. The game goes on either way. */
+/** Why the free AI is over for now, in words. Null when it is not. The game goes on either way. */
 export const useSpent = () => {
   const why = useStatus()?.why;
-  return why === 'used' ? 'You used all your free AI for today.' : why === 'budget' ? 'The free AI is used up for today.' : null;
+  return why === 'used' ? 'You used all your free AI for today.' : why === 'budget' ? 'The free AI is used up for today.' : why === 'month' ? 'The free AI is used up for this month.' : null;
 };

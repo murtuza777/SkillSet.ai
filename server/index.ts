@@ -17,7 +17,7 @@ import { badRule, draftJob, heard, mendDraft, mendStory, readStory, readerJob, s
 import type { Env } from './env';
 import { inParts } from './film';
 import { build, changePage, listen, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
-import { allow, spentToday, usedUp } from './money';
+import { allow, gone, usedUp } from './money';
 
 const app = new Hono<{ Bindings: Env }>();
 type Ctx = Context<{ Bindings: Env }>;
@@ -77,7 +77,8 @@ const asked = async <T>(c: Ctx, job: Job<T>, inventing = false) => {
 
 app.get('/api/status', async (c) => {
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
-  if ((await spentToday(c.env)) >= 0.98) return c.json({ live: false, why: 'budget' });
+  const { day, month } = await gone(c.env);
+  if (month >= 0.98 || day >= 0.98) return c.json({ live: false, why: month >= 0.98 ? 'month' : 'budget' });
   return c.json((await usedUp(c.env, c.req.raw)) ? { live: false, why: 'used' } : { live: true });
 });
 
@@ -203,8 +204,9 @@ app.post('/api/cases', async (c) => {
   const body = await read(c, kind.extend({ had }));
   if (body instanceof Response) return body;
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
-  // Nobody asked for this one, so it may only use the first half of the day's money. The other half is for players.
-  if ((await spentToday(c.env)) > 0.5) return c.json({ live: false, why: 'budget' });
+  // Nobody asked for this one, so it may only use the first half of the money for the day and the month. The other half is for players.
+  const { day, month } = await gone(c.env);
+  if (Math.max(day, month) > 0.5) return c.json({ live: false, why: 'budget' });
   if (!(await allow(c.env, c.req.raw, 'fresh', Number(c.env.FRESH_PER_VISITOR)))) return c.json({ live: false, why: 'limit' });
   const seen = await c.env.DB.prepare('SELECT trap FROM cases WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(body.had)).all<{ trap: string }>();
   return invent(c, draw(body.field, body.size, seen.results.map(({ trap }) => trap)));

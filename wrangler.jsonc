@@ -27,9 +27,10 @@
     // One game costs about $0.001, at most $0.004. Inventing a new job costs about $0.01. After a limit the practice crew plays.
     "AI_DOLLARS_PER_DAY": "1",
     "AI_DOLLARS_PER_MONTH": "10",
-    "AI_DOLLARS_PER_VISITOR": "0.02",
+    "AI_DOLLARS_PER_VISITOR": "0.01",
+    "AI_DOLLARS_TO_INVENT": "0.03",
     "AI_CALLS_PER_VISITOR": "40",
-    "MISSIONS_PER_VISITOR": "1",
+    "MISSIONS_PER_VISITOR": "2",
     "FRESH_PER_VISITOR": "1"
   },
   "d1_databases": [
