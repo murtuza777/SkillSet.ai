@@ -16,12 +16,12 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       SITE_URL: ${{ vars.SITE_URL || 'https://skillset-ai-web.mdmurtuzaali777.workers.dev' }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - name: Is the Cloudflare token there?
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           # Only needed when the token can see more than one Cloudflare account.
           ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
@@ -38,10 +38,14 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Only the two steps that need the token can see it. The packages, the tests and the build can not.
       - name: Update the database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npm run db:remote
       - name: Publish
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           AZURE_API_KEY: ${{ secrets.AZURE_API_KEY }}
           OWNER_KEY: ${{ secrets.OWNER_KEY }}
         run: |
