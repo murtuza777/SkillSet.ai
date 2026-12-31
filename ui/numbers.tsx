@@ -5,6 +5,7 @@ import '@/app/css/numbers.css';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { FIELDS } from '@/game/fields';
+import { AGES, WORKS, type Age, type Work } from '@/game/player';
 import { PAY_ORDER, PAYS, WANTS, WISHES, type Moment, type Pay, type Want, type Wish } from '@/game/vote';
 
 import { Slab } from './kit/slab';
@@ -16,9 +17,10 @@ interface Stats {
   votes: { value: string; votes: number }[];
   feedback: { value: string; created_at: string }[];
   spend: { day: string; calls: number; dollars: number }[];
+  players: { list: { name: string; email: string | null; age: Age; work: Work; created_at: string; started: number; finished: number; want: Want | null; pay: Pay | null }[]; ages: { age: Age; players: number; emails: number }[]; works: { work: Work; players: number }[] };
   bigger: {
     want: (Count & { want: Want })[]; pay: (Count & { want: Want; pay: Pay | null })[]; wish: (Count & { wish: Wish | null })[]; moment: (Count & { moment: Moment })[]; who: (Count & { career: string | null; jobs: number })[];
-    notes: { note: string; want: Want; pay: Pay | null; created_at: string }[];
+    notes: { note: string; want: Want; pay: Pay | null; created_at: string; name: string | null }[];
   };
 }
 
@@ -68,13 +70,17 @@ const Notes = ({ title, notes }: { title: string; notes: { text: string; about: 
   </section>
 );
 
-const All = ({ stats: { bigger, missions, scenes, spend, votes, feedback } }: { stats: Stats }) => {
+const All = ({ stats: { bigger, players, missions, scenes, spend, votes, feedback } }: { stats: Stats }) => {
   const all = bigger.want.reduce((sum, one) => sum + one.votes, 0);
   const wantOf = (want: Want) => bigger.want.find((one) => one.want === want)?.votes ?? 0;
   const payOf = (want: Want, pay: Pay | null) => bigger.pay.find((one) => one.want === want && one.pay === pay)?.votes ?? 0;
   const plays = scenes.reduce((sum, one) => sum + one.plays, 0);
+  const people = players.ages.reduce((sum, one) => sum + one.players, 0);
   return (
     <div className="tables">
+      <Table full title="Players" about={`${people} filled in the card at the start, ${players.ages.reduce((sum, one) => sum + one.emails, 0)} of them with an email.${people > players.list.length ? ` These are the newest ${players.list.length}.` : ''} Nobody checked the names and emails.`} heads={['Username', 'Email', 'Age', 'Work', 'Started', 'Finished', 'Bigger version?', 'Joined']} rows={players.list.map((one) => [one.name, one.email, AGES[one.age] ?? one.age, WORKS[one.work] ?? one.work, one.started, one.finished, one.want && `${WANTS[one.want]}${one.pay ? ` (${PAYS[one.pay]})` : ''}`, one.created_at.slice(0, 10)])} />
+      <Table title="How old are they?" heads={['Age', 'Players', 'Share']} rows={players.ages.map(({ age, players: n }) => [AGES[age] ?? age, n, share(n, people)])} />
+      <Table title="What do they do?" heads={['Work', 'Players', 'Share']} rows={players.works.map(({ work, players: n }) => [WORKS[work] ?? work, n, share(n, people)])} />
       <Table title="Do they want a bigger version?" about={`${all} ${all === 1 ? 'person' : 'people'} voted.`} heads={['Answer', 'Votes', 'Share']} rows={all ? (Object.keys(WANTS) as Want[]).map((want) => [WANTS[want], wantOf(want), share(wantOf(want), all)]) : []} />
       <Table title="What would they pay a month?" about="People often name a higher price than they would really pay." heads={['Price', 'Yes', 'Maybe']} rows={wantOf('yes') + wantOf('maybe') ? [...PAY_ORDER.map((pay) => [PAYS[pay], payOf('yes', pay), payOf('maybe', pay)]), ['Did not say', payOf('yes', null), payOf('maybe', null)]] : []} />
       <Table title="What should it have?" heads={['Wish', 'Votes']} rows={bigger.wish.filter(({ wish }) => wish).map(({ wish, votes: n }) => [WISHES[wish!] ?? wish, n])} />
@@ -83,7 +89,7 @@ const All = ({ stats: { bigger, missions, scenes, spend, votes, feedback } }: { 
       <Table full title="Jobs" about="How often each job was started, finished, finished with a repair that held, and shared." heads={['Job', 'Started', 'Finished', 'Held', 'Shared', 'Minutes']} rows={missions.map(({ mission, started, finished, worked, shared, minutes }) => [mission, started, finished, worked ?? 0, shared, minutes])} />
       <Table title="Where people stop" about="The last screen of every job." heads={['Screen', 'Jobs', 'Share']} rows={scenes.map(({ stopped_at, plays: n }) => [SCREEN[stopped_at] ?? stopped_at, n, share(n, plays)])} />
       <Table title="What the AI cost" about="Days are counted in UTC." heads={['Day', 'Questions', 'Dollars']} rows={spend.map(({ day, calls, dollars }) => [day, calls, `$${dollars.toFixed(4)}`])} />
-      <Notes title="What they wrote (the newest 50)" notes={bigger.notes.map(({ note, want, pay, created_at }) => ({ text: note, about: `${WANTS[want]}${pay ? `. ${PAYS[pay]}` : ''}. ${created_at.slice(0, 10)}` }))} />
+      <Notes title="What they wrote (the newest 50)" notes={bigger.notes.map(({ note, want, pay, created_at, name }) => ({ text: note, about: `${name ? `${name}. ` : ''}${WANTS[want]}${pay ? `. ${PAYS[pay]}` : ''}. ${created_at.slice(0, 10)}` }))} />
       {votes.length > 0 && <Table title="The old vote" about="From before the bigger version was asked about." heads={['What should come next?', 'Votes']} rows={votes.map(({ value, votes: n }) => [value, n])} />}
       {feedback.length > 0 && <Notes title="Old notes" notes={feedback.map(({ value, created_at }) => ({ text: value, about: created_at.slice(0, 10) }))} />}
     </div>

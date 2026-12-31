@@ -12,7 +12,7 @@ interface Open { moment: Moment; then?: () => void }
 export const useVote = create<{ open: Open | null }>(() => ({ open: null }));
 
 /** A film, a card, the wipe, the menu, the choice of work, a job that is being invented, or somebody who is writing. Nothing may fall on top of these. */
-const busy = () => Boolean(document.querySelector('[role=dialog], dialog[open], .wipe, .menu-box .menu, .choice, .offer:has(input:disabled)') || document.activeElement?.matches('input, textarea'));
+const busy = () => Boolean(document.querySelector('[role=dialog], dialog[open], .join, .wipe, .menu-box .menu, .choice, .offer:has(input:disabled)') || document.activeElement?.matches('input, textarea'));
 
 /** Shows the card, whatever the rules say. For somebody who asked for it. */
 export const openVote = (moment: Moment, then?: () => void) => {

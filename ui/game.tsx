@@ -17,6 +17,7 @@ import { atDoor, callerFor, warmUp } from './calls';
 import { AdJob } from './ad/ad-job';
 import { adHalf, openAd } from './ad/door';
 import { api, useSpent } from './api';
+import { Join, useJoinLater } from './join';
 import { travel } from './kit/wipe';
 import { ColdOpen, enterStudio, FIRST_JAR, Title } from './open';
 import { FrontPage } from './page/front-page';
@@ -70,7 +71,7 @@ const FIRST_CALLS: Record<FieldId, Skin> = {
   business: skinOf('june'),
 };
 
-type View = 'title' | 'open' | 'town' | 'job' | 'page' | 'ad';
+type View = 'title' | 'join' | 'open' | 'town' | 'job' | 'page' | 'ad';
 interface Invite { skin: Skin; cause?: string }
 
 /** Who asked for less motion gets short fades and nothing that travels, on every screen. */
@@ -113,6 +114,7 @@ const Screens = () => {
   };
   /** Out of a job. In town we may ask what they think of the game. */
   const leave = (run: { scene: string; started: number }) => { askInTown(run); toTown(); };
+  useJoinLater();
   useAskInTown(now === 'town', Boolean(useSpent()));
   useAskOnExit(now === 'town');
 
@@ -168,7 +170,11 @@ const Screens = () => {
     // Somebody new gets a problem the AI has just made up. Without one the people from our own street call.
     return <ColdOpen invited={invite?.skin} callerFor={(field) => callerFor(field) ?? FIRST_CALLS[field]} onCareer={(career) => save({ career })} onLevel={learned} onDrive={drive} onLook={look} />;
   }
-  if (now === 'title' || !saved) return <Title onPlay={() => { warmUp(); enterStudio(() => setView('open')); }} />;
+  const enter = () => enterStudio(() => setView('open'));
+  if (now === 'title' || !saved) return <Title onPlay={() => { warmUp(); if (savedNow().player) enter(); else { sound('paper'); setView('join'); } }} />;
+  if (now === 'join') return <Join onDone={enter} />;
+  // Somebody who played before there was a card fills it in the next time they are in town.
+  if (!saved.player) return <Join onDone={() => setView('town')} />;
   /** Doors with a flow of their own. The rest of the town comes from `SKINS` and `FIELDS`. */
   const own: Own = { post: { go: openPage, half: Boolean(saved.page && saved.page.scene !== 'later') }, walt: { go: toAd, half: adHalf(saved) } };
   return <Town saved={saved} own={own} onPlay={(skin, stop) => play(skin, undefined, stop)} onLevel={(level) => save({ level })} />;

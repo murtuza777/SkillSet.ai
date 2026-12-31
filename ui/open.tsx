@@ -96,7 +96,7 @@ export const Title = ({ onPlay }: { onPlay: () => void }) => {
           <span className="sr">SkillSet. </span>
           {['Practice', 'AI-native skills', 'in a real-world', 'simulation.'].map((line, i) => <span key={line} className={i === 1 ? 'you' : ''} style={{ '--n': i > 1 ? i + 1.6 : i } as never}>{line} </span>)}
         </h1>
-        <p className="what"><span className="hook">Run a studio with AI agents. Solve realistic problems. Make the call.</span><span className="hook small">Free. No sign-up, no code. From 13.</span></p>
+        <p className="what"><span className="hook">Run a studio with AI agents. Solve realistic problems. Make the call.</span><span className="hook small">Free. No password, no code. From 13.</span></p>
         <div className="start">
           <Slab tone="sun" onClick={onPlay}>Play</Slab>
           <GuideWord>Watch how to play</GuideWord>

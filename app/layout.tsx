@@ -19,7 +19,7 @@ import './css/first.css';
 import './css/dock.css';
 import './css/low.css';
 
-const text = 'Run a studio with AI agents and solve realistic client problems. Brief the AI, check its work, make the call, and see what happens next. Free, no sign-up, no code needed.';
+const text = 'Run a studio with AI agents and solve realistic client problems. Brief the AI, check its work, make the call, and see what happens next. Free, in your browser, no code needed.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'https://skillset-ai-web.mdmurtuzaali777.workers.dev'),
