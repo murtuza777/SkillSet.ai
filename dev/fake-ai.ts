@@ -23,7 +23,7 @@ const invented = (user: string) => {
   const fits = CASES.filter(({ case: c }) => c!.field === kind && c!.size === (size === 'small shop' ? 'shop' : size === 'company with' ? 'mid' : 'big'));
   const list = fits.length ? fits : CASES.slice(0, 1);
   const letter = /starts with (\w)/.exec(user)?.[1] ?? 'W';
-  const place = [...(/this kind of place, .*: "(.+)"/.exec(user)?.[1] ?? '')].slice(0, 20).join('') || `${letter}${['apple', 'ellow', 'indy', 'onder'][++calls % 4]} & Co ${calls}`;
+  const place = [...(/as a player described it: "(.+?)"/.exec(user)?.[1] ?? '')].slice(0, 20).join('') || `${letter}${['apple', 'ellow', 'indy', 'onder'][++calls % 4]} & Co ${calls}`;
   // The story has to fit the machine it is asked for.
   const skin = CASES.find(({ case: c }) => user.includes(c!.right.code)) ?? list[calls % list.length];
   return { draft: draftOf(skin), story: { ...storyOf(skin), company: place, ...(user.includes('There is no "otherSays"') ? {} : { otherSays: 'I am sure it is the weather.' }) } };

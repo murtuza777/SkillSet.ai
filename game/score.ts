@@ -1,3 +1,4 @@
+import { sentAlong } from './crew';
 import { lastRound, works, type Play } from './play';
 import { howReleased, releaseNews } from './rollout';
 import type { Mission } from './types';
@@ -50,7 +51,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       id: 'delegate', name: 'Delegate', about: 'Give the AI what it needs',
       notes: [
         note(Boolean(first?.brief.clues.includes(key.id)), 'Your first brief had the clue that matters', 'Your first brief missed the clue that matters'),
-        note(Boolean(first?.brief.files.includes(mission.needs.file)), `You gave Quill the right file, ${mission.needs.file}`, `Quill never got ${mission.needs.file} in the first brief`),
+        note(Boolean(first?.brief.files.includes(mission.needs.file)), mission.needs.file === sentAlong(mission) ? `Quill had the right file, ${mission.needs.file}` : `You gave Quill the right file, ${mission.needs.file}`, `Quill never got ${mission.needs.file} in the first brief`),
         note(Boolean(first) && !first.brief.clues.some((id) => guesses.includes(id)), `You did not pass on ${mission.other ? 'a' : `${name}'s`} guess as a fact`, `You passed on ${mission.other ? 'a' : `${name}'s`} guess as if it were a fact`),
       ],
     },
@@ -58,7 +59,7 @@ export const readSkills = (mission: Mission, play: Play): Skill[] => {
       id: 'check', name: 'Check', about: 'Prove it, do not trust it',
       notes: [
         note(play.broke.length > 0 || proven.some((id) => !told.includes(id)), 'You tried things nobody asked you to try', 'You only looked at the checks you were given'),
-        note(sawFail || (shipped && provenLast > 1 && !told.length), sawFail ? 'You found a hole before the client did' : 'You looked for holes, and there were none', told.length ? 'People found the hole, not you' : 'You did not find the hole'),
+        note(sawFail || (shipped && provenLast > 1 && !told.length), sawFail ? 'You found a hole before the client did' : 'You looked for holes, and there were none', told.length ? 'People found the hole, not you' : shipped ? 'It works, but you could not be sure. A few more checks would have proved it' : 'You did not find the hole'),
         note(provenLast >= 2, 'You proved the last version with extra checks', 'The last version went out with little proof'),
       ],
     },

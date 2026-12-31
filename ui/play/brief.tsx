@@ -3,7 +3,7 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { Brief as Envelope } from '@/game/crew';
+import { sentAlong, type Brief as Envelope } from '@/game/crew';
 import { COST } from '@/game/play';
 import type { CodeFile } from '@/game/types';
 import { pin } from '@/world/pins';
@@ -24,7 +24,7 @@ import { useQuill } from './use-quill';
 import { Working } from './working';
 
 /** One paper on our side of the table. Click, Enter or drag it: it flies into Quill. The same again pulls it out. */
-const Grab = ({ kind, label, given, stuck, onGive, children }: { kind: 'note' | 'file'; label: string; given: boolean; stuck?: boolean; onGive: (paper: HTMLElement) => void; children: ReactNode }) => {
+const Grab = ({ kind, label, name, given, stuck, onGive, children }: { kind: 'note' | 'file'; label: string; name?: string; given: boolean; stuck?: boolean; onGive: (paper: HTMLElement) => void; children: ReactNode }) => {
   const paper = useRef<HTMLButtonElement>(null);
   const dragged = useRef(false);
   return (
@@ -41,18 +41,17 @@ const Grab = ({ kind, label, given, stuck, onGive, children }: { kind: 'note' | 
       onClick={() => { if (!dragged.current && paper.current) onGive(paper.current); }}
     >
       <span className="leaf">{children}</span>
-      <span className="hole" aria-hidden="true">Quill has it</span>
+      <span className="hole" aria-hidden="true">{name ? <span>Quill has<br />{name}</span> : 'Quill has it'}</span>
     </motion.button>
   );
 };
 
 const Table = ({ mission, play, move, live, send }: SceneProps & { send: (brief: Envelope) => void }) => {
   const { client, place } = mission.skin;
-  // The client sent one file along: the one everybody thinks is broken.
-  const first = Object.keys(mission.fixes.find(({ kind }) => kind === 'tempting')!.files)[0];
+  const first = sentAlong(mission);
   const guess = mission.clues[0].id;
   const [clues, setClues] = useState<string[]>([]);
-  const [files, setFiles] = useState<string[]>([first]);
+  const [files, setFiles] = useState<string[]>(first ? [first] : []);
   const [text, setText] = useState('');
   const [writing, setWriting] = useState(false);
   /** First what you know, then which part it is about. */
@@ -125,12 +124,12 @@ const Table = ({ mission, play, move, live, send }: SceneProps & { send: (brief:
           </div>
         </Dock>
       ) : (
-        <Dock key="files" wide label={`The files of ${place}`} foot={<><Slab tone="back" size="small" onClick={() => { setStep('notes'); say({ by: 'quill', text: 'What did you find out?', stay: true }); }}>Back</Slab><Slab tone="sun" size="small" onClick={() => { if (!stage().still) happen('act', { who: 'quill', what: 'salute' }); send({ text: text.trim(), clues, files }); }}>Go<Cost n={COST.quill} /></Slab></>}>
+        <Dock key="files" wide label={`The files of ${place}`} foot={<><Slab tone="back" size="small" onClick={() => { setStep('notes'); say({ by: 'quill', text: 'What did you find out?', stay: true }); }}>Back</Slab><Slab tone={files.length ? 'sun' : 'ink'} size="small" onClick={() => { if (!stage().still) happen('act', { who: 'quill', what: 'salute' }); send({ text: text.trim(), clues, files }); }}>Go<Cost n={COST.quill} /></Slab></>}>
           <h2 className="plate">Which part is it about?</h2>
           <div className="files" role="group" aria-label={`The files of ${place}`}>
             {mission.files.map((file) => (
               <div key={file.name} className="one">
-                <Grab kind="file" label={`${file.name}: ${file.about}`} given={files.includes(file.name)} stuck={file.name === first} onGive={giveFile(file.name)}><b>{file.name}</b><span className="about">{file.about}</span></Grab>
+                <Grab kind="file" name={file.name} label={`${file.name}: ${file.about}`} given={files.includes(file.name)} stuck={file.name === first} onGive={giveFile(file.name)}><b>{file.name}</b><span className="about">{file.about}</span></Grab>
                 {play.level !== 'none' && <button type="button" className="word read" aria-label={`Read ${file.name}`} onClick={() => { sound('paper'); setPeek(file); }}>Read</button>}
               </div>
             ))}

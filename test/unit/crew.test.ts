@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FIRST } from '@/game/cases/first';
-import { honest, practiceQuill, STUCK, type Brief } from '@/game/crew';
+import { honest, practiceQuill, sentAlong, STUCK, type Brief } from '@/game/crew';
 import { buildMission, FAMILIES, withFix } from '@/game/mission';
 import { activeChecks, foundBy, newPlay, next, POWER, stillWrong, summary, turned, works, type Move, type Play } from '@/game/play';
 import { SKINS } from '@/game/skins';
@@ -36,7 +36,8 @@ const player = (mission: Mission) => {
 
 describe.each(everyMission.map((mission) => [`${mission.id} / ${mission.cause}`, mission] as const))('Quill without an AI: %s', (_, mission) => {
   const all = { clues: mission.clues.map(({ id }) => id), files: mission.files.map(({ name }) => name) };
-  const guess = { clues: [mission.clues[0].id], files: [mission.files[0].name] };
+  // The part that everybody thinks is broken: the client sent it along, or the player guessed it.
+  const guess = { clues: [mission.clues[0].id], files: Object.keys(mission.fixes.find(({ kind }) => kind === 'tempting')!.files) };
 
   it('solves it at once when it gets every clue and every file', async () => {
     const robot = player(mission);
@@ -149,5 +150,20 @@ describe('an honest Quill', () => {
     expect(honest('Fixed! It works now.', 'send.js', true)).toBe(STUCK.file);
     expect(honest('Fixed! No need to worry.', undefined, false)).toBe(STUCK.nothing);
     expect(honest('All good now!', undefined, true)).toBe(STUCK.unsure);
+  });
+});
+
+describe('the first envelope', () => {
+  const made = buildMission(FIRST, 'it');
+  it('is empty in a job that the AI made up, because the file would always be the right one', () => {
+    for (const mission of everyMission) expect(sentAlong(mission) === undefined).toBe(mission.family === 'case');
+    expect(Object.keys(made.fixes.find(({ kind }) => kind === 'tempting')!.files)).toEqual([made.needs.file]);
+  });
+
+  it('gets no repair from a guess alone, and Quill says what is missing', () => {
+    expect(practiceQuill(made, { text: '', clues: [made.clues[0].id], files: [] })).toMatchObject({ idle: true, files: {}, needs: made.needs.file, say: STUCK.file });
+    expect(practiceQuill(made, { text: '', clues: [made.clues[0].id], files: [made.needs.file] }).idle).toBeUndefined();
+    // Good words do not help either: nobody can change a file they never got.
+    for (const { label } of made.fixes) expect(practiceQuill(made, { text: label, clues: [], files: [] })).toMatchObject({ idle: true, files: {}, needs: made.needs.file });
   });
 });

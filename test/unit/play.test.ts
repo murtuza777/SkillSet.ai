@@ -54,7 +54,7 @@ describe.each(everyMission.map((m) => [`${m.id} / ${m.cause}`, m] as const))('ro
   it('the trusting one ships the first answer and hears about it a month later', async () => {
     const robot = player(mission);
     robot.go({ type: 'go', scene: 'plan' }, { type: 'go', scene: 'brief' });
-    await robot.send({ text: '', clues: [mission.clues[0].id], files: [mission.files[0].name] });
+    await robot.send({ text: '', clues: [mission.clues[0].id], files: suspect(mission) });
     const { build, results } = robot.play.rounds[0];
     expect(mission.fixes[build.fix!].kind).toBe('tempting');
     expect(works(results)).toBe(true);
@@ -78,9 +78,12 @@ describe.each(everyMission.map((m) => [`${m.id} / ${m.cause}`, m] as const))('ro
   });
 
   it('typing the fix in plain words works without an AI', () => {
-    for (const [i, fix] of mission.fixes.entries()) expect(practiceQuill(mission, { text: fix.label, clues: [], files: [] }).fix).toBe(i);
+    for (const [i, fix] of mission.fixes.entries()) expect(practiceQuill(mission, { text: fix.label, clues: [], files: mission.files.map(({ name }) => name) }).fix).toBe(i);
   });
 });
+
+/** The part that everybody thinks is broken: the client sent it along, or the player guessed it. */
+const suspect = (mission: Mission) => Object.keys(mission.fixes.find(({ kind }) => kind === 'tempting')!.files);
 
 describe('the rules', () => {
   const mission = buildMission(SKINS[0], 'lost-answer');

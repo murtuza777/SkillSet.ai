@@ -36,7 +36,7 @@ New here? Press **Watch how to play** on the first screen. It is a short film of
 
 ## What is special
 
-- **The mistakes are real.** When the AI repairs something, nobody tells it to fail. It only knows what you gave it, so a bad brief gets a bad repair. One job is different: in Walt's cinema ad we ask the AI to make things up, and you have to find them.
+- **The mistakes are real.** When the AI repairs something, nobody tells it to fail. It is told to be quick and sure of itself, and it only knows what you gave it. In the jobs that it made up itself, a brief with nothing but the client's guess gets no repair at all. The very first repair, in the opening, is prepared. One job is different: in Walt's cinema ad we ask the AI to make things up, and you have to find them.
 - **Most problems are new.** An AI invents the companies and what goes wrong there, and plain code proves each of these problems before you play it. A few in town are written by hand. Every company is made up.
 - **The code really runs.** The client's app and the AI's repair run in a locked box in your browser, without network and without access to the page. Plain code reads the result, so no AI decides if your repair works.
 - **Everybody has a voice.** The lines we wrote are recorded ahead of time, so nothing is generated for them while you play.

@@ -197,7 +197,7 @@ const readDraft = (raw: unknown) => readForm(draftRules, raw);
 const invent = async (c: Ctx, order: Order, wish = '') => {
   const result = await asked(c, draftJob(order, wish), true);
   if (!result.live) return c.json(result);
-  const draft = await inForm(c, result.value, draftRules, readDraft, (raw, problems) => mendDraft(raw, order, problems));
+  const draft = await inForm(c, result.value, draftRules, readDraft, (raw, problems) => mendDraft(raw, order, problems, wish));
   if (!draft) return c.json({ live: false, why: 'error' });
   const name = `c-${crypto.randomUUID().slice(0, 13)}`;
   await c.env.DB.prepare("INSERT INTO cases (id, field, size, trap, made, own, skin) VALUES (?, ?, ?, ?, 'live', 1, ?)").bind(name, order.field, order.size, order.trap, JSON.stringify({ order, draft, wish } satisfies Half)).run();
@@ -243,9 +243,9 @@ app.post('/api/cases/:id/mend', async (c) => {
   const now = await halfDone(c);
   if (!now) return missing(c);
   if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
-  const result = await asked(c, mendDraft(now.draft, now.order, short(body.problems)), true);
+  const result = await asked(c, mendDraft(now.draft, now.order, short(body.problems), now.wish), true);
   if (!result.live) return c.json(result);
-  const draft = await inForm(c, mendWith<object>(draftRules, now.draft, result.value) as Record<string, unknown>, draftRules, readDraft, (raw, problems) => mendDraft(raw, now.order, problems));
+  const draft = await inForm(c, mendWith<object>(draftRules, now.draft, result.value) as Record<string, unknown>, draftRules, readDraft, (raw, problems) => mendDraft(raw, now.order, problems, now.wish));
   if (!draft) return c.json({ live: false, why: 'error' });
   await c.env.DB.prepare('UPDATE cases SET skin = ? WHERE id = ? AND proven = 0').bind(JSON.stringify({ order: now.order, draft, wish: now.wish } satisfies Half), now.id).run();
   return c.json({ live: true, draft });
@@ -264,7 +264,7 @@ app.post('/api/cases/:id/story', async (c) => {
   if (!(await mayMend(c))) return c.json({ live: false, why: 'limit' });
   const result = await asked(c, storyJob(order, draft, body, wish), true);
   if (!result.live) return c.json(result);
-  let story = await inForm(c, result.value, storyRules, (raw) => readStory(raw, body, order), (raw, problems) => mendStory(raw, order, draft, body, problems));
+  let story = await inForm(c, result.value, storyRules, (raw) => readStory(raw, body, order, wish), (raw, problems) => mendStory(raw, order, draft, body, problems, wish));
   if (!story) return c.json({ live: false, why: 'error' });
   // Somebody strict reads it, as with the problems made ahead of time. Whoever waits for their own job gets it without that.
   if (!wish) {
