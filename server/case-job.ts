@@ -161,7 +161,7 @@ export const mendStory = (raw: object, order: Order, draft: Draft, found: Facts,
 
 const WORN = /\b(cats?|nephew|hack(ed|er|ers|ing)?|burglars?|umbrellas?|zephyr|flex ?fit|broke into|break-in|off and on|on and off)\b/i;
 /** Saying nothing is no decision, it is the end of one. */
-const COWARD = /\b(say nothing|tell nobody|do nothing|keep (it )?(quiet|secret)|hide (it|the)|hope (that )?(nobody|no one)|pretend|blame|lie to|ignore (it|them|the)|quietly|find out (by|from|for)|explain (it )?later|(was|is) (only |just )?a (draft|test|joke)|only (the )?(ones|those|people|customers)? ?(who|if they) (ask|ring|call|wrote|write|complain)\w*|keep the money)\b/i;
+const COWARD = /\b(say nothing|tell nobody|do nothing|keep (it )?(quiet|secret)|hide (it|the)|hope (that )?(nobody|no one)|pretend|blame|lie to|ignore (it|them|the)|quietly|find out (by|from|for)|explain (it )?later|(was|is) (only |just )?a (draft|test|joke)|only (the )?(\w+ )?(who|that|if they) (ask|ring|call|wrote|write|complain)\w*|(whoever|anyone who|those who) (ask|ring|call|complain)s?|keep the money)\b/i;
 const numbers = (text: string | null) => (text ?? '').replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
 
 /** Names that everybody knows. The AI takes them without a thought. */
