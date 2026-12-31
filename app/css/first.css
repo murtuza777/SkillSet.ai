@@ -1,0 +1,53 @@
+/* The first minute. */
+.title .what { display: grid; justify-items: start; gap: 4px; animation: o-shove .34s .92s var(--out) both; --from: -60%; } .title .what .hook { font-size: clamp(20px, 1.9vw, 28px); } .title .what .small { font-size: clamp(17px, 1.35vw, 20px); margin-left: 16px; }
+.claim .case { animation: o-shove .3s .3s var(--out) both; --from: -60%; } .won .so { margin-top: 14px; rotate: 1.5deg; animation: o-shove .34s .8s var(--out) both; --from: -60%; }
+.level .slab small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 17px; opacity: 1; margin-top: 6px; } .level .like { background: var(--paper); color: var(--ink); padding: 3px 9px 4px; font: 700 16px/1.25 var(--type); } .level .like code { font: inherit; } .level .like u { text-decoration: none; background: var(--sun); }
+.career { gap: 14px !important; } .career .shout { font-size: clamp(28px, 2.9vw, 42px); } .career .slabs { gap: 9px; } .career .slab .face { font-size: clamp(22px, 1.9vw, 28px); padding-block: .5em .55em; } .career .slab small { font-size: 16px; }
+.go-on { display: grid; gap: 12px; justify-items: end; justify-self: end; } .go-on small { font-size: 18px; } .call-in .go-on .small .face { font-size: 20px; }
+.title .what .hook, .won .so { text-wrap: balance; } :is(.is-career, .is-level) .won .shout { font-size: clamp(32px, 4.3vw, 62px); transition: font-size .3s var(--out); }
+
+/* In town: what kind of work waits behind a door. */
+.roof small { display: block; font: 700 14px/1.2 var(--talk); color: var(--sun); margin-top: 2px; } .roof button:hover small { color: var(--ink); }
+@media (min-width: 721px) { .roofs { clip-path: polygon(0 0, 100% 0, 100% 100%, 270px 100%, 270px calc(100% - 145px - var(--doors) * 58px), 0 calc(100% - 145px - var(--doors) * 58px)); } }
+.deal em, .choice em { font-style: normal; } .deal em { color: var(--ink); background: var(--sun); padding: .2em .8em .25em .6em; clip-path: var(--cut-b); -webkit-text-stroke: 0; }
+.choice { width: 100%; display: grid; gap: 14px; justify-items: start; } .choice .shout { font-size: clamp(30px, 4.4vw, 64px); } .choice ul { width: 100%; display: grid; gap: 9px; } .choice li .slab { width: 100%; } .choice li .slab .face { font-size: clamp(22px, 1.9vw, 29px); padding-block: .42em .5em; }
+.choice .slab b { display: flex; justify-content: space-between; align-items: baseline; } .choice small { font-size: 17px; opacity: 1; } .choice small span { display: block; } .choice small em { display: block; font-weight: 800; margin-top: 4px; }
+
+@media (min-width: 721px) and (max-height: 700px) { .ringing b { font-size: 32px; } .choice .shout { font-size: 34px; } .choice { gap: 9px; } .choice ul { gap: 6px; } .choice li .slab .face { font-size: 20px; } .choice small { font-size: 16px; margin-top: 1px; } }
+@media (max-width: 720px) {
+  .title .what .hook { font-size: 18px; } .title .what .small { font-size: 16px; margin-left: 8px; }
+  .claim .case { font-size: 16px; } .won .so { font-size: 17px; margin-top: 10px; }
+  .level .slab small { font-size: 15px; } .level .like { font-size: 14px; } .level .slab .face { font-size: 21px; padding-block: .45em .55em; }
+  .go-on { justify-items: stretch; gap: 9px; } .go-on .slab { width: 100%; } .go-on small { font-size: 16px; }
+  .choice .shout { font-size: 9vw; } .choice { gap: 9px; } .choice ul { gap: 6px; } .choice li .slab .face { font-size: 20px; } .choice small { font-size: 15px; } .roof small { font-size: 13px; }
+    :is(.is-career, .is-level) .won .shout { font-size: 9vw; }
+  /* The horn stands on the list, however long the list is. */
+  .town > .honk { position: static; order: -1; align-self: flex-end; }
+  .call-in .ringing { width: 128px; } .call-in .ringing .glass { min-height: 132px; padding: 8px; }
+}
+
+.question { width: fit-content; margin-inline: auto; white-space: nowrap; }
+/* The question needs the whole of a small phone. */
+@media (max-width: 720px) and (max-height: 700px) { .cold .level { gap: 8px; } .won .so { font-size: 16px; margin-top: 6px; } :is(.is-career, .is-level) .won { display: none; } }
+/* A heading that got the keyboard is only there to be read out. */
+:is(h1, h2):focus { box-shadow: none; }
+
+/* How it works, in pictures. */
+.about .how { font-size: clamp(28px, 3.6vw, 46px); margin-top: 18px; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 18px; width: 100%; } .steps li { background: var(--paper); color: var(--ink); padding: 9px 9px 18px; rotate: -.8deg; line-height: 1.35; filter: drop-shadow(0 12px 10px rgb(2 12 18 / .5)); } .steps li:nth-child(2n) { rotate: .7deg; } .steps li:nth-child(3n) { rotate: -.3deg; }
+.steps img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; } .steps b { display: block; font: 400 clamp(20px, 2vw, 26px)/1.1 var(--poster); margin: 13px 10px 6px; } .steps span { display: block; padding: 0 10px; }
+.text-page .work-list { grid-template-columns: 1fr 1fr; } .work-list em { font-style: normal; color: var(--sun); }
+.tonight .skills .means { font-weight: 700; padding: 2px 0 8px; }
+@media (max-width: 720px) { .steps { grid-template-columns: 1fr 1fr; gap: 14px 10px; } .steps li { padding: 6px 6px 14px; font-size: 16px; } .steps b { margin: 10px 6px 4px; } .steps span { padding: 0 6px; } }
+@media (max-width: 420px) { .text-page .work-list { grid-template-columns: 1fr; } }
+
+/* Before the first job: the whole game in three pictures. */
+.how-it { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: clamp(18px, 3.4vh, 36px); padding: 0 var(--edge); }
+.how-it > .shout { font-size: clamp(38px, 5vw, 76px); } .how-it ol { display: grid; grid-template-columns: repeat(3, minmax(0, 340px)); gap: 30px; }
+.how-it li { background: var(--paper); color: var(--ink); padding: 11px 11px 16px; rotate: -2deg; filter: drop-shadow(0 14px 12px rgb(2 12 18 / .55)); animation: o-slam .3s calc(var(--n) * 260ms + 150ms) var(--out) both; } .how-it li:nth-child(2) { rotate: 1.2deg; } .how-it li:nth-child(3) { rotate: -1deg; }
+.how-it img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; } .how-it p { font: 700 clamp(16px, 13px + .4vw, 19px)/1.3 var(--talk); margin-top: 12px; padding: 0 4px; } .how-it b { display: block; font: 400 clamp(21px, 15px + .75vw, 27px)/1.1 var(--poster); margin-bottom: 5px; }
+.how-it .slab { width: auto; } .how-it .slab .face { font-size: clamp(28px, 3vw, 44px); padding: .4em 1.5em .5em 1.1em; }
+@media (max-width: 720px) {
+  .how-it { padding-top: 52px; gap: 16px; } .how-it > .slab { margin-top: clamp(0px, 100dvh - 585px, 70px); } .how-it > .shout { font-size: 10vw; } .how-it ol { grid-template-columns: 1fr; gap: 12px; width: 100%; max-width: 420px; }
+  .how-it li { display: grid; grid-template-columns: 38% 1fr; align-items: center; gap: 12px; padding: 8px; } .how-it li:nth-child(n) { rotate: calc((var(--n) - 1) * 1deg); } .how-it p { margin: 0; font-size: 16px; } .how-it .slab { width: 100%; max-width: 420px; } .how-it .slab .face { font-size: 30px; }
+}

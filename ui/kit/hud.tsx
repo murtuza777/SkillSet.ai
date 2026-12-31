@@ -1,30 +1,36 @@
 'use client';
 
-import { HelpWord, type HelpAt } from '../guide/help';
-import { Stops } from '../guide/stops';
-import { GuideWord } from '../guide/word';
-import { save, useSaved } from '../store';
-import { sound } from '../sound';
+import type { ReactNode } from 'react';
 
-export const SoundWord = () => {
-  const on = useSaved()?.sound ?? true;
-  return <button type="button" className="word" aria-pressed={on} onClick={() => { save({ sound: !on }); if (!on) sound('tap'); }}><span className="strike">Sound</span></button>;
+import type { Size } from '@/game/types';
+
+import { stopAt, type HelpFlow } from '../guide/help-text';
+import { GuideWord } from '../guide/word';
+import { Menu } from './menu';
+
+export interface At { flow: HelpFlow; scene: string; size?: Size }
+
+/** What to do now, and how far it still is. */
+const Step = ({ flow, scene, size, now }: At & { now?: string }) => {
+  const line = stopAt(flow, scene, size);
+  if (!line) return null;
+  const { route, at, steps } = line;
+  return (
+    <div className="step">
+      <p key={at}><small>Step {at + 1} of {steps}</small> <b>{now ?? route[at].name}</b></p>
+      <div className="pips" aria-hidden="true">{Array.from({ length: steps }, (_, i) => <i key={i} className={i < at ? 'done' : i === at ? 'here' : ''} />)}</div>
+    </div>
+  );
 };
 
-/** The time, what to do now, how far you are, and how much the crew can still do. `guide` says where we are, for the line of stops and for the help. */
-export const Hud = ({ time, goal, power, of = 10, onTown, guide }: { time?: string; goal?: string; power?: number; of?: number; onTown?: () => void; guide?: HelpAt }) => (
+/** Top of the screen: what to do now, what the crew can still do, the guide, and one menu for the rest. */
+export const Hud = ({ now, power, onTown, at, children }: { now?: string; power?: number; onTown?: () => void; at?: At; children?: ReactNode }) => (
   <header className="hud">
-    <div>
-      {time && <p className="time" role="img" aria-label={`It is ${time}`}>{[...time].map((char, i) => <i key={i} className={char === ':' ? 'dots' : ''} aria-hidden="true">{char}</i>)}</p>}
-      {goal && <p className="goal">{goal}</p>}
-    </div>
-    {guide && <Stops {...guide} />}
+    {at && <Step {...at} now={now} />}
     <div className="right">
-      {power !== undefined && <p className="bars" role="img" aria-label={power < 0 ? `Crew power: ${-power} over` : `Crew power: ${power} of ${of}`}>{Array.from({ length: of }, (_, i) => <i key={i} className={power < 0 && i < -power ? 'over' : i >= power ? 'spent' : ''} />)}</p>}
-      {guide && <HelpWord {...guide} />}
-      {guide && <GuideWord />}
-      <SoundWord />
-      {onTown && <button type="button" className="word" onClick={onTown}>Town</button>}
+      {power !== undefined && <p className={`power ${power <= 0 ? 'none' : ''}`} role="img" aria-label={power < 0 ? `Crew power: ${-power} over` : `Crew power: ${power} left`}><i /><b key={power}>{power}</b><span> power</span></p>}
+      <GuideWord at={at} />
+      <Menu>{onTown && <button type="button" className="word" data-close onClick={onTown}>Back to town</button>}{children}</Menu>
     </div>
   </header>
 );

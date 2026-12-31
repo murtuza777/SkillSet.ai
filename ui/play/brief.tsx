@@ -9,6 +9,7 @@ import type { CodeFile } from '@/game/types';
 import { pin } from '@/world/pins';
 import { happen, stage } from '@/world/stage';
 
+import { Dock } from '../kit/dock';
 import { Heading } from '../kit/heading';
 import { FileSheet, Letter } from '../kit/paper';
 import { Slab } from '../kit/slab';
@@ -17,7 +18,7 @@ import { sound } from '../sound';
 import { fly, middle } from './fly';
 import { useStuck } from './hints';
 import { bugIn, type SceneProps } from './kit';
-import { Clip, Cost } from './papers';
+import { Cost, Paper } from './papers';
 import { useTalk } from './talk';
 import { useQuill } from './use-quill';
 import { Working } from './working';
@@ -32,15 +33,15 @@ const Grab = ({ kind, label, given, stuck, onGive, children }: { kind: 'note' | 
       drag={!given} dragSnapToOrigin dragElastic={0.9} dragMomentum={false} whileDrag={{ scale: 1.07, rotate: 4, zIndex: 9 }}
       onDragStart={() => { dragged.current = true; sound('paper', 0.5); }}
       onDragEnd={(_, { point, offset }) => {
-        // To the right, or on a phone up, is where Quill stands.
-        const there = innerWidth > 720 ? point.x > innerWidth * 0.5 : offset.y < -60;
+        // To the left, or on a phone up, is where Quill stands.
+        const there = innerWidth > 720 ? point.x < innerWidth * 0.5 : offset.y < -60;
         if (there && paper.current) onGive(paper.current);
         setTimeout(() => { dragged.current = false; }, 60);
       }}
       onClick={() => { if (!dragged.current && paper.current) onGive(paper.current); }}
     >
       <span className="leaf">{children}</span>
-      <span className="hole" aria-hidden="true">{stuck ? 'Quill has this one' : 'Quill has it'}</span>
+      <span className="hole" aria-hidden="true">Quill has it</span>
     </motion.button>
   );
 };
@@ -54,11 +55,13 @@ const Table = ({ mission, play, move, live, send }: SceneProps & { send: (brief:
   const [files, setFiles] = useState<string[]>([first]);
   const [text, setText] = useState('');
   const [writing, setWriting] = useState(false);
+  /** First what you know, then which part it is about. */
+  const [step, setStep] = useState<'notes' | 'files'>('notes');
   const [peek, setPeek] = useState<CodeFile | null>(null);
   const slot = useRef<HTMLElement>(null);
   const words = useRef<HTMLTextAreaElement>(null);
-  const { say, talk } = useTalk([{ by: 'quill', text: 'Hi! I know nothing. Show me things.', stay: true }]);
-  const stuck = useStuck(24, !clues.length && files.length === 1 && !text);
+  const { say, talk } = useTalk([{ by: 'quill', text: 'Hi! I know nothing. What did you find out?', stay: true }]);
+  const stuck = useStuck(24, step === 'notes' && !clues.length && !text);
   useEffect(() => { if (stuck) say({ by: 'sana', name: true, text: 'What would you want to know, if you were Quill?' }); }, [stuck, say]);
   useEffect(() => { if (writing) words.current?.focus(); }, [writing]);
   useShot({ place: 'studio', shot: 'quill', power: true, scoutAway: false, bug: bugIn(mission, play, 'hidden'), moods: { scout: 'sure', quill: 'sure', ledger: 'sure' } });
@@ -80,7 +83,7 @@ const Table = ({ mission, play, move, live, send }: SceneProps & { send: (brief:
     const out = clues.includes(id);
     const next = flip(clues, id);
     // Only how many papers there are and whose guess it is. Never which one matters.
-    const thanks = out ? 'Hey! I was reading that.' : id === guess ? `${client.name} said it? Then it must be true!` : files.length === 1 && !text ? 'Tasty. And which file is it about?' : 'Mmm. Facts.';
+    const thanks = out ? 'Hey! I was reading that.' : id === guess ? `${client.name} said it? Then it must be true!` : 'Mmm. Facts.';
     give(paper, out, () => setClues(next), thanks);
   };
   const giveFile = (name: string) => (paper: HTMLElement) => {
@@ -89,48 +92,51 @@ const Table = ({ mission, play, move, live, send }: SceneProps & { send: (brief:
     give(paper, out, () => setFiles(flip(files, name)), out ? 'Hey! I was reading that.' : clues.length ? `${name}. Crunchy.` : `${name}. Nice. What is wrong with it?`);
   };
 
-  const handed = clues.length > 0 || files.length > 1 || text.trim().length > 0;
-  const back = <Slab tone="back" size="small" className="leave" onClick={() => move({ type: 'go', scene: 'plan' })}>Back</Slab>;
+  const facts = clues.length > 0 || text.trim().length > 0;
+  const part = () => { sound('swoosh'); setStep('files'); say({ by: 'quill', text: facts ? 'Mmm. And which part is it about?' : 'No facts? Then I will guess. Which part?', stay: true }); };
+  const put = () => { setWriting(false); if (text.trim()) { happen('handover', 1); happen('act', { who: 'quill', what: 'nod' }); sound('paper'); say({ by: 'quill', text: 'Words! My favourite.', stay: true }); } };
+  const mine = mission.clues.filter(({ id }) => play.clues.includes(id));
+
   return (
     <div className="scene handover">
       <Heading className="sr">Quill knows nothing. Give it what it needs.</Heading>
       <i className="mouth" ref={slot} aria-hidden="true"><i ref={pin('quill-head')} /></i>
-      <div className="papers">
-        <div className="my-notes" role="group" aria-label="What you found out">
-          {mission.clues.filter(({ id }) => play.clues.includes(id)).map(({ id, text: clue }) => (
-            <Grab key={id} kind="note" label={clue} given={clues.includes(id)} onGive={giveClue(id)}><i className="kind">{id === guess || id === 'other' ? 'Somebody thinks' : 'You found out'}</i>{clue}</Grab>
-          ))}
-        </div>
-        <div className="files" role="group" aria-label={`The files of ${place}`}>
-          {mission.files.map((file) => (
-            <div key={file.name} className="one">
-              <Grab kind="file" label={`${file.name}: ${file.about}`} given={files.includes(file.name)} stuck={file.name === first} onGive={giveFile(file.name)}><b>{file.name}</b><span className="about">{file.about}</span><code aria-hidden="true">{file.code}</code></Grab>
-              {play.level !== 'none' && <button type="button" className="word read" aria-label={`Read ${file.name}`} onClick={() => { sound('paper'); setPeek(file); }}>Read</button>}
-            </div>
-          ))}
-        </div>
-      </div>
-      {!writing && talk}
+      {!writing && !peek && talk}
 
-      {peek && <div className="wall"><Clip open wide n={0} name={peek.name} onOpen={() => {}} onClose={() => setPeek(null)} close="Put it down"><FileSheet title={peek.name} tilt={-0.8}><p>{peek.about}</p><pre className="scroll" tabIndex={0}>{peek.code}</pre></FileSheet></Clip></div>}
-
-      {writing && (
-        <form className="own" onSubmit={(event) => { event.preventDefault(); setWriting(false); if (text.trim()) { happen('handover', 1); happen('act', { who: 'quill', what: 'nod' }); sound('paper'); say({ by: 'quill', text: 'Words! My favourite.', stay: true }); } }}>
-          <Letter tilt={0.8}>
-            <label htmlFor="ask">Quill, please:</label>
-            <textarea id="ask" ref={words} rows={5} maxLength={700} value={text} onChange={(event) => setText(event.target.value)} placeholder="Find out why this happens. Then fix it with the smallest change." />
-          </Letter>
-          <Slab type="submit" size="small">Put it with the papers</Slab>
+      {peek ? (
+        <Paper wide label={peek.name} close="Put it down" onClose={() => setPeek(null)}><FileSheet title={peek.name} tilt={-0.6}><p>{peek.about}</p><pre className="scroll" tabIndex={0}>{peek.code}</pre></FileSheet></Paper>
+      ) : writing ? (
+        <form className="own-words" onSubmit={(event) => { event.preventDefault(); put(); }}>
+          <Dock wide label="Your own words" foot={<><Slab tone="back" size="small" onClick={() => setWriting(false)}>Back</Slab><Slab tone="sun" size="small" type="submit" disabled={!text.trim()}>Give it to Quill</Slab></>}>
+            <Letter tilt={0.6}>
+              <label htmlFor="ask">Quill, please:</label>
+              <textarea id="ask" ref={words} rows={5} maxLength={700} value={text} onChange={(event) => setText(event.target.value)} placeholder="Find out why this happens. Then fix it with the smallest change." />
+            </Letter>
+          </Dock>
         </form>
-      )}
-
-      {writing ? back : (
-        <div className="go">
-          {back}
-          {!live && <p className="goal aside">No real AI tonight. Same rules.</p>}
-          <Slab className="b" size="small" onClick={() => setWriting(true)}>{text.trim() ? 'Change my words' : 'Write to Quill'}</Slab>
-          <Slab tone={handed ? 'sun' : 'ink'} onClick={() => { if (!stage().still) happen('act', { who: 'quill', what: 'salute' }); send({ text: text.trim(), clues, files }); }}>Go<Cost n={COST.quill} /></Slab>
-        </div>
+      ) : step === 'notes' ? (
+        <Dock key="notes" wide label="What you found out" foot={<><Slab tone="back" size="small" onClick={() => move({ type: 'go', scene: 'plan' })}>Back</Slab><Slab tone={facts ? 'sun' : 'ink'} size="small" onClick={part}>Next</Slab></>}>
+          <h2 className="plate">What may Quill know?</h2>
+          <div className="my-notes" role="group" aria-label="What you found out">
+            {mine.map(({ id, text: clue }) => (
+              <Grab key={id} kind="note" label={clue} given={clues.includes(id)} onGive={giveClue(id)}><i className="kind">{id === guess || id === 'other' ? 'Somebody thinks' : 'You found out'}</i>{clue}</Grab>
+            ))}
+            <button type="button" className={`take note blank ${text.trim() ? 'full' : ''}`} onClick={() => { sound('paper'); setWriting(true); }}><span className="leaf"><i className="kind">{text.trim() ? 'You wrote' : 'Or'}</i>{text.trim() ? <span className="cut">{text.trim()}</span> : 'Write it yourself'}</span></button>
+          </div>
+        </Dock>
+      ) : (
+        <Dock key="files" wide label={`The files of ${place}`} foot={<><Slab tone="back" size="small" onClick={() => { setStep('notes'); say({ by: 'quill', text: 'What did you find out?', stay: true }); }}>Back</Slab><Slab tone="sun" size="small" onClick={() => { if (!stage().still) happen('act', { who: 'quill', what: 'salute' }); send({ text: text.trim(), clues, files }); }}>Go<Cost n={COST.quill} /></Slab></>}>
+          <h2 className="plate">Which part is it about?</h2>
+          <div className="files" role="group" aria-label={`The files of ${place}`}>
+            {mission.files.map((file) => (
+              <div key={file.name} className="one">
+                <Grab kind="file" label={`${file.name}: ${file.about}`} given={files.includes(file.name)} stuck={file.name === first} onGive={giveFile(file.name)}><b>{file.name}</b><span className="about">{file.about}</span></Grab>
+                {play.level !== 'none' && <button type="button" className="word read" aria-label={`Read ${file.name}`} onClick={() => { sound('paper'); setPeek(file); }}>Read</button>}
+              </div>
+            ))}
+          </div>
+          {!live && <p className="aside">No real AI tonight. Same rules.</p>}
+        </Dock>
       )}
     </div>
   );

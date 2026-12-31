@@ -8,12 +8,13 @@ import type { Said } from '@/game/ad-lines';
 import { happen, setMoods } from '@/world/stage';
 
 import { api, useLive } from '../api';
+import { byKeys } from '../kit/by-keys';
 import { Heading } from '../kit/heading';
 import { Receipt } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
-import { byKeys, Talk } from '../play/ending';
+import { Talk } from '../play/ending';
 import { sound } from '../sound';
 import { quiet } from '../sound/speech';
 import { Bill } from './bill';

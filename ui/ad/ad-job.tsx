@@ -10,7 +10,6 @@ import { wordOfMouth } from '@/game/trust';
 import { BOARD, setStage } from '@/world/stage';
 
 import { api } from '../api';
-import { Guide } from '../guide/guide';
 import { Hud } from '../kit/hud';
 import { music } from '../sound';
 import { soon } from '../sound/speech';
@@ -19,7 +18,6 @@ import { Brief, Choose, Meet } from './brief';
 import { Check } from './check';
 import { Decide, Later } from './friday';
 
-const GOAL: Record<AdRun['scene'], string> = { meet: 'Find out what is true.', brief: 'Tell Quill who, what and how.', choose: 'All three sound good. Read them.', check: 'Who said that? Line by line.', decide: 'Now it is your word.', friday: '' };
 
 /** What is probably said next, by scene. */
 const SOON: Record<AdRun['scene'], Said[]> = {
@@ -59,14 +57,13 @@ export const AdJob = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void
   }, [run.scene]);
   return (
     <main className={`ui game press-job ad-job at-${run.scene}`}>
-      {run.scene !== 'friday' && <Hud goal={GOAL[run.scene]} onTown={onTown} guide={{ flow: 'ad', scene: run.scene }} />}
+      {run.scene !== 'friday' && <Hud onTown={onTown} at={{ flow: 'ad', scene: run.scene }} />}
       {run.scene === 'meet' && <Meet run={run} />}
       {run.scene === 'brief' && <Brief run={run} />}
       {run.scene === 'choose' && <Choose run={run} />}
       {run.scene === 'check' && <Check run={run} />}
       {run.scene === 'decide' && <Decide run={run} />}
       {run.scene === 'friday' && <Later run={run} onTown={onTown} onAgain={onAgain} />}
-      <Guide flow="ad" scene={run.scene} />
     </main>
   );
 };

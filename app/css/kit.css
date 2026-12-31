@@ -63,11 +63,7 @@
 
 /* Top of the screen: the time, what to do now, the power that is left. */
 .hud { position: absolute; inset: calc(var(--edge) * .42) var(--edge) auto; z-index: 5; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none !important; }
-.hud > * { pointer-events: auto; } .hud .time { font: 400 clamp(26px, 14px + 2.7vw, 52px)/1 var(--poster); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; display: flex; }
-.hud .time i { font-style: normal; width: .82em; text-align: center; } .hud .time i.dots { width: .36em; }
-.hud .goal { margin-top: 8px; max-width: 24em; } .hud .right { display: flex; align-items: center; gap: 12px; }
-.bars { display: flex; gap: 4px; } .bars i { width: 13px; height: 30px; background: var(--sun); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
-.bars i.spent { background: #35525e; animation: spent .5s var(--in); } .bars i.over { background: var(--tomato); }
+.hud > * { pointer-events: auto; } .hud .right { display: flex; align-items: center; gap: 12px; }
 @keyframes spent { 0% { background: var(--sun); } 60% { background: var(--sun); translate: 6px 40px; rotate: 40deg; opacity: 1; } 61%, 100% { translate: 0; rotate: none; } }
 
 /* The client's phone: the one thing with round corners. */
@@ -104,8 +100,7 @@
 .text-page.lost { align-content: center; padding-left: 46vw; } .text-page.lost::before { background: linear-gradient(#071d2600 40%, #071d2699), url(/world/client-omar.webp) 30% 50% / cover; }
 @media (max-width: 720px) { .text-page.lost { align-content: end; padding-left: 20px; } .text-page .six { grid-template-columns: 1fr 1fr; gap: 9px; } .text-page .six li { padding: 13px 18px 17px 14px; font-size: 16px; } .desk-papers { grid-template-columns: 1fr; } .text-page .sheet { padding: 20px 20px 30px; } }
 
-@media (max-width: 720px) {
-  .bars i { width: 9px; height: 22px; } .hud .goal { display: none; } .hud .right { gap: 8px; } .word { font-size: 14px; padding: .7em .9em; }
+@media (max-width: 720px) { .hud .right { gap: 8px; } .word { font-size: 14px; padding: .7em .9em; }
   .phone { width: 100%; max-width: 330px; margin-inline: auto; rotate: 0deg; border-radius: 26px; padding: 8px; } .phone .glass { min-height: 150px; border-radius: 19px; padding: 11px; } .phone .keys { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
   .lever { font-size: 15px; min-height: 48px; padding: 6px 14px 6px 8px; gap: 8px; } .levers { gap: 7px; }
 }

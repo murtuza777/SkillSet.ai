@@ -11,6 +11,7 @@ import { cap } from '@/game/words';
 import { happen, useStage } from '@/world/stage';
 
 import { api } from '../api';
+import { Dock } from '../kit/dock';
 import { Heading } from '../kit/heading';
 import { FileSheet, Mark, Receipt } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
@@ -20,8 +21,8 @@ import { quiet } from '../sound/speech';
 import { RELEASE } from '../sound/spoken';
 import { useNudge, useStuck } from './hints';
 import { bugIn, small, type SceneProps } from './kit';
-import { Clip, Cost } from './papers';
-import { Levers, Phone, Roll } from './phone';
+import { Cost } from './papers';
+import { Levers, Phone } from './phone';
 import { Slam, useTalk } from './talk';
 import { Tape } from './tape';
 import { keepTrick, useTrick } from './trick';
@@ -41,41 +42,36 @@ const versions = ({ mission, play }: SceneProps) => {
   return { was, is, changed, names: [names(false) && `Changed: ${names(false)}.`, names(true) && `Put back: ${names(true)}.`].filter(Boolean).join(' ') };
 };
 
-/** Quill's change since the last round: plain words on one side of the sheet, the code on the other. */
+/** What Quill did, on one sheet: plain words first, the code on the other side. */
 const Change = (props: SceneProps) => {
-  const { mission, play } = props;
-  const [code, setCode] = useState(play.level !== 'none');
-  const { build } = lastRound(play)!;
+  const { mission, play, live } = props;
+  const round = lastRound(play)!;
+  const { build } = round;
+  const [code, setCode] = useState(false);
   const { changed, names } = versions(props);
+  const needs = mission.files.find(({ name }) => name === build.needs);
   return (
     <div className="turn">
       <div className="card" key={String(code)}>
-        <FileSheet title={code ? 'What Quill changed' : 'In plain words'} tilt={-0.9}>
-          {!changed.length ? <><p className="plain">Quill changed nothing.</p><p>{build.say}</p></> : code ? (
-            <div className="scroll" tabIndex={0} role="region" aria-label="The changed code">{changed.map(({ name, old, code: now, back }) => (
+        <FileSheet title={code ? `The ${mission.wording.made}` : 'What Quill did'} tilt={-0.6}>
+          {code ? (
+            <div className="scroll" tabIndex={0} role="region" aria-label="What changed">{changed.map(({ name, old, code: now, back }) => (
               <figure key={name}><figcaption>{name}{back && ', put back'}</figcaption><pre>{diff(old, now).map(({ kind, text }, i) => <span key={i} className={kind}><i>{{ add: '+', cut: '-', same: ' ' }[kind]}</i>{text || ' '}{'\n'}</span>)}</pre></figure>
             ))}</div>
-          ) : <><p className="plain">{build.plain}</p><p>{names}</p></>}
+          ) : !changed.length ? <p className="plain">{build.idle && needs ? `Nothing yet. It needs ${needs.name}: ${small(needs.about)}.` : build.say}</p> : <><p className="plain">{build.plain}</p><p>{names}</p></>}
+          {live && build.by === 'practice' && round.brief.fix === undefined && <p>The real AI did not answer. The practice crew did this.</p>}
         </FileSheet>
       </div>
-      {changed.length > 0 && <button type="button" className="word over" onClick={() => { sound('paper'); setCode(!code); }}>{code ? 'Say it in plain words' : `Show me the ${mission.wording.made}`}</button>}
+      {changed.length > 0 && <button type="button" className="word over" onClick={() => { sound('paper'); setCode(!code); }}>{code ? 'In plain words' : `Show me the ${mission.wording.made}`}</button>}
     </div>
   );
-};
-
-/** What Quill did, in one breath. It hangs over Ledger's list, so both are read together. */
-const Did = (props: SceneProps) => {
-  const { mission, play } = props;
-  const { build } = lastRound(play)!;
-  const needs = mission.files.find(({ name }) => name === build.needs);
-  return <p className="did"><b>Quill</b> {build.idle && needs ? <>Changed nothing. Needs <em>{needs.name}</em>: {small(needs.about)}.</> : (!build.idle && build.plain) || build.say}</p>;
 };
 
 /** What a check did, in words. "Held" and "broke" are the past, "holds" and "breaks" are now. */
 const WAS = { held: 'Before: held.', broke: 'Before: broke.' }, NOW = { held: 'Now: holds.', broke: 'Now: breaks.' };
 
 /** Ledger's list: how every situation went before Quill's change, and how it goes now. A new line waits, then the pen comes down. */
-const Checks = ({ mission, play, fresh }: SceneProps & { fresh: boolean }) => {
+const Checks = ({ mission, play, fresh, alone }: SceneProps & { fresh: boolean; alone: string[] }) => {
   const round = lastRound(play)!;
   const { results, before = {} } = round;
   const all = activeChecks(mission, play);
@@ -90,6 +86,7 @@ const Checks = ({ mission, play, fresh }: SceneProps & { fresh: boolean }) => {
     <Receipt title={summary(mission, play)} tilt={-1.3} className="checks">
       <p className="heads" aria-hidden="true"><span>Ledger tried</span><b>Before</b><b>Now</b></p>
       <ul className="scroll" aria-live="polite">
+        {alone.map((what) => <li key={what} className="wrong"><span className="what">{what}<small>You found this one.</small></span><i /><Mark is="broke" /></li>)}
         {list.map(({ id, label, byHand }, i) => {
           const is = mark(results, id), was = mark(before, id), turn = turned(id, round);
           return (
@@ -173,23 +170,15 @@ const More = ({ mission, play, move, live, busy, add, close }: SceneProps & { bu
   );
 };
 
-/** "FIXED!" The word is a cardboard sign. It hangs there until somebody proves it wrong. */
-const Fixed = ({ fresh, wrong }: { fresh: boolean; wrong: boolean }) => {
-  const [parked, setParked] = useState(!fresh);
-  useEffect(() => {
-    if (!fresh) return;
-    sound('slam', 2.4);
-    happen('shake', 0.7);
-    const timer = setTimeout(() => setParked(true), 1500);
-    return () => clearTimeout(timer);
-  }, [fresh]);
-  useEffect(() => { if (wrong) sound('strike'); }, [wrong]);
-  return <p className={`fixed-sign ${parked ? 'parked' : 'hit'} ${wrong && parked ? 'down' : ''} ${fresh ? '' : 'calm'}`} aria-hidden={parked}><b>{'FIXED!'.split('').map((letter, i) => <i key={i} style={{ '--n': i } as never}>{letter}</i>)}</b></p>;
+/** "FIXED!" It slams on the picture, and then it gets out of the way. */
+const Fixed = () => {
+  useEffect(() => { sound('slam', 2.4); happen('shake', 0.7); }, []);
+  return <p className="fixed-sign hit"><b>{'FIXED!'.split('').map((letter, i) => <i key={i} style={{ '--n': i } as never}>{letter}</i>)}</b></p>;
 };
 
 /** Quill's change runs on the table. Everything may be tried, nothing has to be. */
 export const Desk = (props: SceneProps) => {
-  const { mission, play, move, live } = props;
+  const { mission, play, move } = props;
   const round = lastRound(play)!;
   const { build, results } = round;
   const number = play.rounds.length - 1;
@@ -210,8 +199,9 @@ export const Desk = (props: SceneProps) => {
 
   // The first time the player tries it alone. After that the question is what Quill's work changed, and Ledger knows.
   const [news] = useState(() => come && (number > 0 || Boolean(build.idle)));
-  const [view, setView] = useState<'app' | 'checks' | 'change'>(news || cameBack(play) ? 'checks' : 'app');
-  const [reading, setReading] = useState(false);
+  const [view, setView] = useState<'app' | 'checks' | 'change'>(build.idle ? 'change' : news || cameBack(play) ? 'checks' : 'app');
+  const [sign, setSign] = useState(come && !build.idle);
+  useEffect(() => { if (!sign) return; const timer = setTimeout(() => setSign(false), 1700); return () => clearTimeout(timer); }, [sign]);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [waited, setWaited] = useState(!come || news);
@@ -236,9 +226,9 @@ export const Desk = (props: SceneProps) => {
     });
   });
   const { broken, playing } = app;
-  /** First only the machine. The papers come in after the first touch. */
+  /** First only the machine. Ledger's list, Quill's change and the decision come after the first touch. */
   const late = waited || app.used.length > 0;
-  const nudge = useNudge(mission, app, play.seed + number, !asking && !reading && !hole && late);
+  const nudge = useNudge(mission, app, play.seed + number, !asking && view === 'app' && !hole && late);
   const stuck = useStuck(26, late && !hole && !play.checks.some(({ byHand }) => !byHand) && !app.used.length);
   useEffect(() => { if (stuck) say({ by: 'sana', name: true, text: mission.sana.desk }); }, [stuck, mission, say]);
   useEffect(() => { const timer = setTimeout(() => setWaited(true), 7000); return () => clearTimeout(timer); }, []);
@@ -285,7 +275,6 @@ export const Desk = (props: SceneProps) => {
   const sameTrick = () => {
     if (!trick) return;
     setView('app');
-    setReading(false);
     app.replay(trick.steps, (held) => {
       setAgain(held ? 'held' : 'broke');
       if (!held) return;
@@ -306,55 +295,50 @@ export const Desk = (props: SceneProps) => {
     setBusy(false);
   };
   useEffect(() => { if (!busy) return; const crank = setInterval(() => sound('whirr', 0.6), 420); return () => clearInterval(crank); }, [busy]);
-  const closeChange = () => { setReading(false); setView('app'); };
 
   const extra = activeChecks(mission, play).filter(({ id }) => !mission.given.includes(id) && results[id]?.ok).length;
   // One yellow thing at a time: what a careful person would do next. It knows only counts, never the answer.
   const next = playing || busy ? '' : hole || idle ? 'back' : trick && again === 'not' ? 'trick' : extra < 2 && play.power > 0 && !asking ? 'more' : 'ship';
   const tease = () => { if (giggled.current || hole || extra >= 2) return; giggled.current = true; sound('giggle', 0.7); };
 
+  const look = (one: typeof view) => { sound('tap'); setView(one); setAsking(false); };
+  const lines = alone.length > 0 && known ? alone.slice(0, 3).map(({ what }) => what) : [];
+
   return (
-    <div className={`scene test view-${view} ${late ? 'late' : ''} ${asking ? 'asking' : ''} ${idle ? 'idle' : ''}`}>
+    <div className={`scene test view-${view}`}>
       <Heading className="sr">{idle ? 'Quill changed nothing. Tell it more.' : 'Quill says it is fixed. Try to break it.'}</Heading>
       <Tape mission={mission} />
-      {!idle && <Fixed fresh={come} wrong={known} />}
+      {sign && <Fixed />}
       {slam && <Slam tone="sun" onGone={() => setSlam('')}>{slam}</Slam>}
+      {now && !sign && !slam && talk}
 
-      <nav className="views" aria-label="Look at">
-        {(['app', 'checks', 'change'] as const).map((one) => <button key={one} type="button" className="word" aria-pressed={view === one} onClick={() => { sound('tap'); setView(one); setReading(one === 'change'); setAsking(false); }}>{{ app: cap(mission.wording.it), checks: 'Checks', change: 'Change' }[one]}{one === 'checks' && (hole > 0 ? known : better) && <i className={hole > 0 ? 'dot' : 'dot good'}><span className="sr">{hole > 0 ? 'Something breaks' : 'Something holds now'}</span></i>}</button>)}
-      </nav>
-
-      <div className="left" data-over>
-        {asking ? <More {...props} busy={busy} add={(check) => void add(check)} close={() => setAsking(false)} /> : (
-          <>
-            <Did {...props} />
-            <Checks {...props} fresh={come} />
-            {(activeChecks(mission, play).length < mission.checks.length || play.level === 'job') && <Slab size="small" tone={next === 'more' ? 'sun' : 'ink'} className="b try-more" disabled={busy} onClick={() => { setView('checks'); setAsking(true); }}>{busy ? 'Ledger is trying it' : 'What else should Ledger try?'}</Slab>}
-            {alone.length > 0 && known && <div className="found paper note"><div className="sheet"><ul>{alone.slice(0, 3).map(({ what }) => <li key={what}>{what}</li>)}</ul></div></div>}
-          </>
+      <Dock label="Is it really fixed?" foot={late && !asking && (
+        <>
+          <Slab size="small" tone={next === 'back' ? 'sun' : 'ink'} disabled={busy} onClick={() => { sound('swoosh'); move({ type: 'go', scene: 'direct' }); }} more="Quill tries again">Send it back</Slab>
+          <Slab size="small" tone={next === 'ship' ? 'sun' : 'ink'} disabled={busy} onPointerEnter={tease} onFocus={tease} onClick={() => { sound('stamp'); move({ type: 'go', scene: 'dark' }); }} more="The client gets it">Ship it</Slab>
+        </>
+      )}>
+        {late && !asking && (
+          <nav className="views" aria-label="Look at">
+            {(['app', 'checks', 'change'] as const).map((one) => <button key={one} type="button" aria-pressed={view === one} data-next={(one === 'checks' && next === 'more' && view !== one) || undefined} onClick={() => look(one)}>{{ app: cap(mission.wording.it), checks: 'Checks', change: 'What changed' }[one]}{one === 'checks' && (hole > 0 ? known : better) && <i className={hole > 0 ? 'dot' : 'dot good'}><span className="sr">{hole > 0 ? 'Something breaks' : 'Something holds now'}</span></i>}</button>)}
+          </nav>
         )}
-      </div>
-
-      <div className="wall"><Clip open={reading || view === 'change'} wide n={0} name="Quill's change" from="left" onOpen={() => { setReading(true); setView('change'); }} onClose={closeChange} close="Put it down"><Change {...props} /></Clip></div>
-
-      <div className="hands" data-over>
-        <Phone mission={mission} app={app} hint={nudge} restart />
-        <Roll app={app} newestFirst={mission.family !== 'twice'} />
-      </div>
-
-      <div className="bench" data-over>
-        {now && talk}
-        <Levers mission={mission} app={app} hint={nudge} restart={false}>
-          {broken && drawn ? <button type="button" className="lever plain slow" onClick={() => { sound('whirr'); happen('again', null); }}>Again, slowly</button>
-            : trick && !broken && <button type="button" className={`lever plain slow ${next === 'trick' ? 'sun' : ''}`} disabled={playing} onClick={sameTrick}>{playing ? 'Doing your trick' : 'Same trick again'}</button>}
-        </Levers>
-      </div>
-
-      {live && build.by === 'practice' && round.brief.fix === undefined && <p className="goal aside">The real AI did not answer. The practice crew did this.</p>}
-      <div className="verdict" data-over>
-        <Slab tone={next === 'back' ? 'sun' : 'back'} className="back" disabled={busy} onClick={() => { sound('swoosh'); move({ type: 'go', scene: 'direct' }); }} more="Quill tries again">Send it back</Slab>
-        <Slab tone={next === 'ship' ? 'sun' : 'ink'} disabled={busy} onPointerEnter={tease} onFocus={tease} onClick={() => { sound('stamp'); move({ type: 'go', scene: 'dark' }); }} more="The client gets it">Ship it</Slab>
-      </div>
+        {view === 'app' ? (
+          <>
+            <Phone mission={mission} app={app} hint={nudge} restart />
+            {broken ? drawn && <div className="levers"><button type="button" className="lever plain slow" onClick={() => { sound('whirr'); happen('again', null); }}>Again, slowly</button></div>
+              : trick && next === 'trick' ? <div className="levers"><button type="button" className="lever plain slow sun" disabled={playing} onClick={sameTrick}>Same trick again</button></div>
+                : <Levers mission={mission} app={app} hint={nudge} />}
+          </>
+        ) : view === 'change' ? <Change {...props} />
+          : asking ? <More {...props} busy={busy} add={(check) => void add(check)} close={() => setAsking(false)} />
+            : (
+              <>
+                <Checks {...props} fresh={come} alone={lines} />
+                {(activeChecks(mission, play).length < mission.checks.length || play.level === 'job') && <Slab size="small" tone={next === 'more' ? 'sun' : 'ink'} className="try-more" disabled={busy} onClick={() => setAsking(true)}>{busy ? 'Ledger is trying it' : 'What else should Ledger try?'}</Slab>}
+              </>
+            )}
+      </Dock>
     </div>
   );
 };

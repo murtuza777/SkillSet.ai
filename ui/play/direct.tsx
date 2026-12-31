@@ -6,6 +6,7 @@ import { activeChecks, COST, lastRound, stillWrong } from '@/game/play';
 import { shuffle } from '@/game/text';
 import { happen } from '@/world/stage';
 
+import { Dock } from '../kit/dock';
 import { Heading } from '../kit/heading';
 import { Letter } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
@@ -41,32 +42,33 @@ const Order = ({ mission, play, move, send }: SceneProps & { send: ReturnType<ty
   /** Quill stands up straight before it runs. */
   const go = (brief: Parameters<typeof send>[0]) => { happen('act', { who: 'quill', what: 'salute' }); sound('stamp'); setTimeout(() => void send(brief), 420); };
 
+  const broke = needs ? `Quill needs ${needs.name}. ${needs.about}.` : failing[0] ? `Still breaks: ${failing[0]}` : seen[0];
   return (
     <div className="scene direct">
       <Heading className="sr">What do you tell Quill to build?</Heading>
-      {(needs || caught) && <p className="evidence paper note"><span className="sheet">{needs ? `Quill needs ${needs.name}. ${needs.about}.` : failing[0] ? `Still breaks: ${failing[0]}` : seen[0]}</span></p>}
-      {talk}
-      <div className="orders">
-        {writing ? (
-          <form onSubmit={(event) => { event.preventDefault(); go({ text: text.trim(), ...papers }); }}>
-            <Letter tilt={0.7}>
+      {!writing && talk}
+      {writing ? (
+        <form className="own-words" onSubmit={(event) => { event.preventDefault(); go({ text: text.trim(), ...papers }); }}>
+          <Dock wide label="Say it yourself" foot={<><Slab tone="back" size="small" onClick={() => setWriting(false)}>Back</Slab><Slab size="small" type="submit" tone="sun" disabled={text.trim().length < 8}>Build it<Cost n={COST.quill} /></Slab></>}>
+            <Letter tilt={0.6}>
               <label htmlFor="order">Quill, build this:</label>
               <textarea id="order" ref={words} rows={5} maxLength={600} value={text} onChange={(event) => setText(event.target.value)} placeholder="Say what should happen, and when." />
               <p className="along">With it go {along}.</p>
             </Letter>
-            <div className="pair"><Slab tone="back" size="small" onClick={() => setWriting(false)}>Show me plans</Slab><Slab type="submit" tone="sun" disabled={text.trim().length < 8}>Build it<Cost n={COST.quill} /></Slab></div>
-          </form>
-        ) : (
-          <>
-            {(caught || needs || papers.clues.length > 0) && <Slab tone={needs ? 'sun' : 'ink'} className="look-again" onClick={() => go({ text: '', ...papers })} more={`Quill gets ${along}`}>{needs ? 'Give it all my papers' : 'Look again'}</Slab>}
-            <Slabs label="Plans for Quill" className="plans">
-              {options.map(({ index, label }) => <Slab key={index} size="long" onClick={() => go({ text: '', clues: [], files: [], fix: index })}>{label}</Slab>)}
-            </Slabs>
-            <div className="pair"><Slab size="small" className="b" onClick={() => setWriting(true)}>Say it yourself</Slab><p className="plate price"><Cost n={COST.quill} /></p></div>
-          </>
-        )}
-      </div>
-      <Slab tone="back" size="small" className="leave" onClick={() => move({ type: 'go', scene: 'desk' })}>Back to the machine</Slab>
+          </Dock>
+        </form>
+      ) : (
+        <Dock wide label="What should Quill build?" foot={<><Slab tone="back" size="small" onClick={() => move({ type: 'go', scene: 'desk' })}>Back</Slab><Slab size="small" onClick={() => setWriting(true)}>Say it yourself</Slab></>}>
+          <h2 className="plate">What should Quill build?<Cost n={COST.quill} /></h2>
+          {(needs || caught) && broke && <p className="hook small broke-line">{broke}</p>}
+          <Slabs label="Plans for Quill" className="plans">
+            {[
+              (caught || needs || papers.clues.length > 0) && <Slab key="again" size="small" tone={needs ? 'sun' : 'ink'} className="look-again" onClick={() => go({ text: '', ...papers })} more={`Quill gets ${along}`}>{needs ? 'Give it all my papers' : 'Let Quill look again'}</Slab>,
+              ...options.map(({ index, label }) => <Slab key={index} size="long" onClick={() => go({ text: '', clues: [], files: [], fix: index })}>{label}</Slab>),
+            ]}
+          </Slabs>
+        </Dock>
+      )}
     </div>
   );
 };

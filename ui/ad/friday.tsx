@@ -11,15 +11,15 @@ import { stars } from '@/game/score';
 import { happen, setStage, useStage } from '@/world/stage';
 
 import { Feedback } from '../feedback';
-import { HelpWord } from '../guide/help';
 import { GuideWord } from '../guide/word';
+import { byKeys } from '../kit/by-keys';
 import { Heading } from '../kit/heading';
-import { SoundWord } from '../kit/hud';
+import { Menu } from '../kit/menu';
 import { Mark, Note, Receipt } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
-import { byKeys, Row, Talk, useNamed } from '../play/ending';
+import { Row, Talk, useNamed } from '../play/ending';
 import { music, sound } from '../sound';
 import { Bill } from './bill';
 import { calm, change, IN, OUT, says, slide } from './kit';
@@ -131,7 +131,7 @@ export const Later = ({ run, onTown, onAgain }: { run: AdRun; onTown: () => void
   return (
     <div className={`scene end press later-on ad-friday ${step}`}>
       <Heading className="sr">Friday evening at The Lantern</Heading>
-      <div className="end-top"><HelpWord flow="ad" scene="friday" /><GuideWord /><SoundWord /><button type="button" className="word" onClick={onTown}>Town</button></div>
+      <div className="end-top"><GuideWord at={{ flow: 'ad', scene: 'friday' }} /><Menu><button type="button" className="word" data-close onClick={onTown}>Back to town</button></Menu></div>
       {step !== 'report' && !seen && <Lights rows={boardRows(run.board) ?? []} />}
       {step !== 'report' && <motion.p className="shout end-shout" initial={{ scale: 1.7, opacity: 0, rotate: -9 }} animate={{ scale: 1, opacity: 1, rotate: -4, transition: { delay: calm() ? 0 : 2.3, duration: 0.16, ease: IN } }}>{end.shout}</motion.p>}
       {step === 'street' && <Street lines={says({ walt: name }, ...end.says)} onEnd={() => setStep('news')} />}

@@ -46,7 +46,6 @@
 .tonight .dots { flex: 1; height: 5px; background: radial-gradient(circle, #5b6f76 1.3px, #0000 1.9px) 0 50% / 9px 5px repeat-x; } .tonight .marks { display: flex; gap: 8px; }
 .tonight .skills ul { padding: 2px 0 14px; display: grid; gap: 7px; } .tonight .skills ul li { display: flex; gap: 12px; line-height: 1.35; }
 .tonight .total { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 0 14px; font-weight: 700; } .tonight .total b { font: 400 clamp(38px, 26px + 1.6vw, 52px)/1 var(--poster); }
-.bars-code { display: block; height: 54px; margin-top: 20px; background: repeating-linear-gradient(90deg, #071d26 0 2px, #0000 2px 5px, #071d26 5px 9px, #0000 9px 11px, #071d26 11px 12px, #0000 12px 17px); }
 .roll .note.engineer { margin: -8px 18px 0 -14px; z-index: 1; } .engineer .sheet { padding: 22px 24px 30px; font-size: 20px; } .roll .worked { margin: 14px -6px 0 30px; } .worked .sheet { padding: 24px 24px 26px; } .worked p + p { margin-top: 12px; }
 .after { margin-top: 34px; }
 .next-up { position: absolute; right: var(--edge); bottom: calc(var(--edge) * .85); width: min(430px, 31vw); z-index: 5; }

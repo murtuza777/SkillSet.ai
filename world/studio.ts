@@ -47,7 +47,7 @@ const SHOTS: Record<string, Frame> = {
 const LOW = shot(up(SHELF, 0, 0.1, 0), 0.16, 0.06, 26, 5.1, 3.5, [0.65, 0.719], [0.5, 0.36]);
 const quillAt = up(PLACES.quill.at, 0, 1.12, 0);
 /** Before Quill has made anything you hand it papers from the left. After that you talk to it, and choose on the right. */
-const QUILL_BRIEF = shot(quillAt, 0.1, 0.12, 36, 3.2, 2.65, [0.74, 0.55], [0.5, 0.265]);
+const QUILL_BRIEF = shot(quillAt, 0.1, 0.12, 36, 3.2, 2.65, [0.27, 0.6], [0.5, 0.265]);
 const QUILL_DIRECT = shot(quillAt, 0.3, 0.1, 36, 3.1, 2.65, [0.27, 0.6], [0.5, 0.265]);
 
 /** Two of the lamps are free to move. Near somebody they become a film maker's lights: warm from the front, cool along the edge. */

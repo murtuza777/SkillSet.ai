@@ -102,7 +102,8 @@ export const Tape = ({ mission }: { mission: Mission }) => {
     ];
     return () => { stop.forEach((end) => end()); timers.forEach(clearTimeout); };
   }, [mission, drawn]);
-  if (drawn) return <div className="sr" role="log" aria-label="What the machine does">{lines.map(({ n, text }) => <p key={n}>{text}</p>)}</div>;
+  // The phone of an invented job shows every step itself, and a quiet machine has nothing to tell.
+  if (drawn || mission.skin.case || !lines.length) return <div className="sr" role="log" aria-label="What the machine does">{lines.map(({ n, text }) => <p key={n}>{text}</p>)}</div>;
   return (
     <div className="telling">
       <div role="log" aria-label="What the machine does">{lines.length ? lines.map(({ n, text }) => <p key={n}>{text}</p>) : <p>The machine is quiet.</p>}</div>

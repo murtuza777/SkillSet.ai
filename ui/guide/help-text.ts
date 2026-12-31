@@ -1,8 +1,7 @@
 import type { Size } from '@/game/types';
 
-import type { Flow } from './lessons';
-
-export type HelpFlow = Flow;
+/** The kinds of evenings: the town, and three sorts of work. */
+export type HelpFlow = 'town' | 'job' | 'page' | 'ad';
 
 /** One stop of the evening. More than one scene can belong to it. */
 export interface Stop {
@@ -70,15 +69,6 @@ const JOB: Record<string, Help> = {
 };
 
 export const HELP: Record<HelpFlow, Record<string, Help>> = {
-  open: {
-    title: { goal: 'Find the mistakes of the AI', can: ['Press "Play". It starts at once.', 'You need no code and no account.'], good: 'Just try things. Nothing here can really break.' },
-    how: { goal: 'This is how it works', can: ['Somebody calls you with a problem.', 'The AI does the work. You check it.'], good: 'Press the yellow button and try it.' },
-    try: { goal: 'Is it really fixed? Try it', can: ['The phone runs the shop of Omar. Press "Buy it".', 'The lever under it puts in the code two times.'], good: 'Do what Quill did not think of.' },
-    alarm: { goal: 'Catch the bug', can: ['Press the yellow button, or touch the bug.'], good: 'You found it. The AI did not.' },
-    career: { goal: 'Pick what you want to get good at', can: ['Tap one. Your calls come from there.', 'You can change it any time, in town.'], good: 'Take what sounds like fun. You learn the same thinking everywhere.' },
-    level: { goal: 'Choose how much code you see', can: ['Plain words work for every job.', 'You can change it any time, in town.'], good: 'New to code? Take plain words. You miss nothing.' },
-    ring: { goal: 'Your first client is calling', can: ['Drive there and help.', 'Or look which other jobs there are.'], good: 'Just go. Somebody shows you every step.' },
-  },
   town: {
     town: { goal: 'Choose who you help', can: ['Tap a name, or drive there yourself.', 'Who waits too long asks somebody else.', 'The jars hold the bugs you caught.'], good: 'First time? Take the one that is calling you.' },
     offer: { goal: 'Take this job, or drive on', can: ['The yellow button takes it.', '"Not now" leaves it for later.'], good: 'Take what makes you curious. Work that holds brings you bigger companies.' },

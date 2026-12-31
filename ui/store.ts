@@ -53,12 +53,6 @@ export interface Saved {
   helped: string[];
   voted: boolean;
   sound: boolean;
-  /** What the guide has shown already. Something new gets help sooner. */
-  taught: string[];
-  /** The guide may speak. */
-  tips: boolean;
-  /** Which guide this player has met, and the jobs finished with it. */
-  guide: { version: number; done: string[] };
 }
 
 export interface PageRun {
@@ -76,14 +70,8 @@ export interface PageRun {
   why: string;
 }
 
-/** The guide as it is now. A higher number brings it back once to everybody, also to people who know the game. */
-export const GUIDE = 2;
-
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], known: [], helped: [], voted: false, sound: true, taught: [], tips: true, guide: { version: GUIDE, done: [] } };
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], known: [], helped: [], voted: false, sound: true };
 const KEY = 'skillset-1';
-
-/** Everybody sees a new guide once from the start, whatever they switched off or learned before. */
-export const guideFor = ({ guide }: Partial<Saved>): Partial<Saved> => (guide?.version === GUIDE ? {} : { taught: [], tips: true, guide: EMPTY.guide });
 
 const isDoor = (stop?: string) => Boolean(stop && Object.hasOwn(STOPS, stop));
 /** Repairs from before the checks looked at both versions do not fit the files of today. Then Quill has to do it again. */
@@ -106,7 +94,7 @@ const load = (): Saved => {
   if (state) return state;
   try {
     const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>;
-    state = { ...EMPTY, ...healed(old), ...guideFor(old) };
+    state = { ...EMPTY, ...healed(old) };
   } catch {
     state = EMPTY;
   }

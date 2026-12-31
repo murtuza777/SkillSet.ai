@@ -9,11 +9,9 @@ import { buildMission, withFix } from '@/game/mission';
 import type { FieldId, Level, Skin } from '@/game/types';
 import { happen, hear, setMoods, setStage, stage, useStage, type Shot } from '@/world/stage';
 
-import { Guide } from './guide/guide';
-import { HelpWord } from './guide/help';
 import { GuideWord } from './guide/word';
 import { Heading } from './kit/heading';
-import { SoundWord } from './kit/hud';
+import { Menu } from './kit/menu';
 import { Say } from './kit/say';
 import { Slab, Slabs } from './kit/slab';
 import { useShot } from './kit/use-shot';
@@ -22,7 +20,6 @@ import { Levers, Phone } from './play/phone';
 import { useApp } from './play/use-app';
 import { music, sound } from './sound';
 import { soon, talking } from './sound/speech';
-import { useSaved } from './store';
 
 export const FIRST_JAR = `${FIRST.family}/${FIRST.id}`;
 /** The code that is used two times. Quill did not think of it. */
@@ -93,7 +90,7 @@ export const Title = ({ onPlay }: { onPlay: () => void }) => {
   }, []);
   return (
     <main className="ui game title">
-      <div className="top"><GuideWord /><SoundWord /></div>
+      <div className="top"><Menu /></div>
       <div className="pitch">
         <h1 className="shout slam">
           <span className="sr">SkillSet. </span>
@@ -102,10 +99,9 @@ export const Title = ({ onPlay }: { onPlay: () => void }) => {
         <p className="what"><span className="hook">A free game: find the mistakes of the AI.</span><span className="hook small">For everyone from 13. You need no code.</span></p>
         <div className="start">
           <Slab tone="sun" onClick={onPlay}>Play</Slab>
-          <a className="quiet" href="/about">How it works</a>
+          <GuideWord>Watch how to play</GuideWord>
         </div>
       </div>
-      <Guide flow="open" scene="title" />
     </main>
   );
 };
@@ -137,7 +133,7 @@ const HowItWorks = ({ onGo }: { onGo: () => void }) => {
 
 type Beat = 'how' | 'boast' | 'try' | 'alarm' | 'caught' | 'career' | 'level' | 'ring';
 const BOAST = 'Fixed! Nobody gets money back now.';
-/** What to do, for everybody who has switched the guide off. */
+/** What to do now. */
 const TODO = { buy: ['Is it? Try it.', 'Buy one.'], rain: ['Now pull the lever.'], again: ['Buy again.'] };
 
 /**
@@ -154,7 +150,6 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
   const [picked, setCaller] = useState<Skin | null>(null);
   // A friend's link is looked up first, so it can arrive in the middle of the opening.
   const caller = invited ?? picked;
-  const guided = useSaved()?.tips ?? true;
   const works = useStage((state) => state.works);
   const [mission, files] = useMemo(() => {
     const first = buildMission(FIRST, 'it');
@@ -244,25 +239,25 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
   const work = caller && (FIELDS.find(({ id }) => id === caller.case?.field) ?? fieldOf(caller.id));
   return (
     <main className={`ui game cold is-${beat}`}>
-      <div className="top"><HelpWord flow="open" scene={beat === 'boast' ? 'try' : beat} /><GuideWord /><SoundWord />{(beat === 'how' || beat === 'boast' || beat === 'try') && <button type="button" className="word" onClick={skip}>Skip</button>}</div>
+      <div className="top">{(beat === 'how' || beat === 'boast' || beat === 'try') && <button type="button" className="word" onClick={skip}>Skip</button>}<GuideWord /><Menu /></div>
       {beat !== 'how' && <Heading className="sr">The studio at night</Heading>}
       {beat === 'how' && <HowItWorks onGo={go} />}
 
       {playing && (
         <div className="claim" data-over>
-          {beat !== 'alarm' && <p className="hook case">The code RAIN takes $4 off an umbrella. People used it again and again, until umbrellas were nearly free. Quill, your AI, says:</p>}
-          <p className="shout fixed"><b>FIXED!</b>{beat === 'alarm' && <em>NOT</em>}</p>
-          {beat !== 'alarm' && <Say key="boast" by="quill" name text={BOAST} />}
-          {beat === 'try' && !guided && <Shout key={step} className="todo" lines={TODO[step]} />}
+          {beat === 'try' && <p className="hook case">The code RAIN takes $4 off an umbrella, once. People used it again and again. Your AI says it is fixed.</p>}
+          {beat !== 'try' && <p className="shout fixed"><b>FIXED!</b>{beat === 'alarm' && <em>NOT</em>}</p>}
+          {beat === 'boast' && <Say key="boast" by="quill" name text={BOAST} />}
+          {beat === 'try' && <Shout key={step} className="todo" lines={TODO[step]} />}
           {beat === 'alarm' && <Say key="oh" by="quill" name text="Oh." />}
           {beat === 'alarm' && <p className="hook case">Two codes, two times $4 off. It should be only once.</p>}
-          <p className="sr" aria-live="polite">{beat === 'try' && !guided ? TODO[step].join(' ') : beat === 'alarm' ? 'It is not fixed. A bug climbs out. Catch it!' : ''}</p>
+          <p className="sr" aria-live="polite">{beat === 'try' ? TODO[step].join(' ') : beat === 'alarm' ? 'It is not fixed. A bug climbs out. Catch it!' : ''}</p>
         </div>
       )}
       {playing && (
         <div className="rig" data-over>
           <Phone mission={mission} app={{ ...app, screen }} />
-          <Levers mission={mission} app={app} only={[TWICE]} restart={false} />
+          {step !== 'buy' && <Levers mission={mission} app={app} only={[TWICE]} />}
         </div>
       )}
       <AnimatePresence>
@@ -287,7 +282,6 @@ export const ColdOpen = ({ invited, callerFor, onCareer, onLevel, onDrive, onLoo
           </div>
         </div>
       )}
-      <Guide flow="open" scene={beat === 'boast' || beat === 'try' ? step : beat} />
     </main>
   );
 };

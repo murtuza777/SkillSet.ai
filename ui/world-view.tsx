@@ -82,7 +82,7 @@ export const WorldView = () => {
   }, [live]);
   return (
     <div className={`world ${live ? 'ready' : ''} ${works ? '' : 'flat'}`} aria-hidden="true">
-      {!live && <i className={`photo ${shaken ? 'shaken' : ''}`} key={photo} style={{ backgroundImage: `url(/world/${photo}.webp)`, backgroundPosition: `${photo.startsWith('client') ? 16 : photo.startsWith('door') ? 27 : { quill: 84, ledger: 64, marquee: 14 }[photo] ?? 50}% 50%` }} />}
+      {!live && <i className={`photo ${shaken ? 'shaken' : ''}`} key={photo} style={{ backgroundImage: `url(/world/${photo}.webp)`, backgroundPosition: `${photo.startsWith('client') ? 16 : photo.startsWith('door') ? 27 : { quill: 19, ledger: 64, marquee: 14 }[photo] ?? 50}% 50%` }} />}
       <canvas ref={canvas} />
     </div>
   );

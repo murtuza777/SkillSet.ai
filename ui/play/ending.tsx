@@ -13,10 +13,10 @@ import { happen, stage, useStage, type CrewName, type Person } from '@/world/sta
 import { api } from '../api';
 import { bugFor } from '../bugs';
 import { Feedback } from '../feedback';
-import { HelpWord } from '../guide/help';
 import { GuideWord } from '../guide/word';
+import { byKeys } from '../kit/by-keys';
 import { Heading } from '../kit/heading';
-import { SoundWord } from '../kit/hud';
+import { Menu } from '../kit/menu';
 import { Letter, Mark, Note, Receipt } from '../kit/paper';
 import { Say } from '../kit/say';
 import { Slab, Slabs } from '../kit/slab';
@@ -31,13 +31,6 @@ import { bugOf, type SceneProps } from './kit';
 
 const OUT = [0.16, 1, 0.3, 1] as const, IN = [0.7, 0, 0.84, 0] as const;
 const calm = () => stage().still || matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** People who play with the keyboard find the next thing already in their hands. */
-let keys = false;
-if (typeof window !== 'undefined') {
-  window.addEventListener('keydown', () => { keys = true; }, true);
-  window.addEventListener('pointerdown', () => { keys = false; }, true);
-}
-export const byKeys = () => keys;
 const later = (then: () => void, ms: number) => { const timer = setTimeout(then, ms); return () => clearTimeout(timer); };
 
 export interface Line { by: Person | CrewName | 'sana'; text: string; name?: boolean | string }
@@ -269,7 +262,7 @@ export const Tell = ({ mission, play, move, live }: SceneProps) => {
             </div>
           </motion.div>
         )}
-        {step === 'reply' && heard && <motion.div key="wait" className="end-side low" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: 0.26, ease: OUT } }}><Slab tone="sun" size="big" autoFocus={keys} onClick={go}>Wait one month</Slab></motion.div>}
+        {step === 'reply' && heard && <motion.div key="wait" className="end-side low" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: 0.26, ease: OUT } }}><Slab tone="sun" size="big" autoFocus={byKeys()} onClick={go}>Wait one month</Slab></motion.div>}
       </AnimatePresence>
       {flight && <PaperPlane {...flight} onLand={land} />}
     </div>
@@ -332,7 +325,7 @@ const Poster = ({ picture, text, url, onShare, onBack }: { picture: Blob | null;
         <Note tilt={1.6}><p>{text}</p></Note>
         <p className="tape" role="status">{done === 'saved' ? 'Saved. The words are copied too.' : done === 'sent' ? 'Sent. Now they have to beat you.' : 'Your friend gets the same bug.'}</p>
         <Slabs label="Share">{[
-          <Slab key="go" tone="sun" autoFocus={keys} disabled={!picture} onClick={() => void go()}>{picture && canSend(picture) ? 'Send it' : 'Save the picture'}</Slab>,
+          <Slab key="go" tone="sun" autoFocus={byKeys()} disabled={!picture} onClick={() => void go()}>{picture && canSend(picture) ? 'Send it' : 'Save the picture'}</Slab>,
           <Slab key="back" tone="back" size="small" onClick={onBack}>Back</Slab>,
         ]}</Slabs>
       </div>
@@ -438,7 +431,7 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
       <Heading className="shout">{once ? 'Got it.' : `${ours} of ${ALL_BUGS}`}</Heading>
       <p className="tape">{once ? `${bug} is in. ${others === 1 ? 'Your first one from a call.' : `You got ${others} from calls.`}` : ours >= ALL_BUGS ? 'All of them. The town can sleep.' : `${bug} is in. ${ALL_BUGS - ours} still run around.`}</p>
       <div className="end-side low"><Slabs label="And now">{[
-        <Slab key="town" tone="sun" autoFocus={keys} onClick={onTown}>Back to town</Slab>,
+        <Slab key="town" tone="sun" autoFocus={byKeys()} onClick={onTown}>Back to town</Slab>,
         <Slab key="back" tone="back" size="small" onClick={() => travel(mission.skin.place, () => setStep('report'))}>Back to the receipt</Slab>,
       ]}</Slabs></div>
     </div>
@@ -447,13 +440,13 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
   return (
     <div className={`scene end later-on ${step}`}>
       <Heading className="sr">{good ? 'One month later. It held.' : 'One month later. It came back.'}</Heading>
-      <div className="end-top"><HelpWord flow="job" scene="later" /><GuideWord /><SoundWord />{step !== 'report' && <button type="button" className="word" onClick={() => { sound('swoosh'); report(); }}>Skip</button>}</div>
+      <div className="end-top">{step !== 'report' && <button type="button" className="word" onClick={() => { sound('swoosh'); report(); }}>Skip</button>}<GuideWord at={{ flow: 'job', scene: 'later' }} /><Menu /></div>
       {!seen && <JarPicture family={family} cause={bugOf(mission)} state={state} />}
 
       {step === 'street' && (
         <>
           <Talk className="end-say" lines={[{ by: client.look, text: good ? 'Thirty days! Come on, open it!' : 'You. Thirty days. Open your jar.', name }]} />
-          {asks && <motion.div className="end-side low" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: 0.26, ease: OUT } }}><Slab tone="sun" size="big" autoFocus={keys} onClick={open}>Open the jar</Slab></motion.div>}
+          {asks && <motion.div className="end-side low" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: 0.26, ease: OUT } }}><Slab tone="sun" size="big" autoFocus={byKeys()} onClick={open}>Open the jar</Slab></motion.div>}
         </>
       )}
       {step === 'open' && loud && (
@@ -471,7 +464,7 @@ export const Later = ({ mission, play, onAgain, onTown, onShare }: LaterProps) =
           ))}
         </div>
       )}
-      {step === 'news' && told >= events.length && <motion.div className="end-side low" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { delay: 1.1, duration: 0.26, ease: OUT } }}><Slab tone="sun" size="big" autoFocus={keys} onClick={report}>And how did I do?</Slab></motion.div>}
+      {step === 'news' && told >= events.length && <motion.div className="end-side low" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { delay: 1.1, duration: 0.26, ease: OUT } }}><Slab tone="sun" size="big" autoFocus={byKeys()} onClick={report}>And how did I do?</Slab></motion.div>}
       {step === 'report' && (
         <>
           <div className="roll scroll" tabIndex={-1}>

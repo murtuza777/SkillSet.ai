@@ -1,28 +1,23 @@
+import { statSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { FIELDS, fieldOf, OWN_DOORS } from '@/game/fields';
 import { SKINS } from '@/game/skins';
-import { freePlace } from '@/ui/guide/free-place';
-import { HELP, helpFor, ROUTES, stopAt } from '@/ui/guide/help-text';
-import { leads, LESSONS, lessonsAt, type Flow } from '@/ui/guide/lessons';
-import { LINES, type Words } from '@/ui/guide/lines';
-import { GUIDE, guideFor, healed, type Job } from '@/ui/store';
+import film from '@/ui/guide/chapters.json';
+import { HELP, helpFor, ROUTES, stopAt, type HelpFlow } from '@/ui/guide/help-text';
+import { healed, type Job } from '@/ui/store';
 
-const all = (Object.values(LINES) as Words[]).flatMap(({ say, hint }) => [say, hint]).filter((line) => line !== undefined);
-/** Every screen of the game where the guide can stand. */
-const SCENES: Record<Flow, string[]> = {
-  open: ['title', 'how', 'buy', 'rain', 'again', 'alarm', 'career', 'level', 'ring'],
-  town: ['offer', 'touch', 'keys'],
+/** Every screen of the game with a "Guide" button. */
+const SCENES: Record<HelpFlow, string[]> = {
+  town: ['town', 'offer'],
   job: ['meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'code', 'light', 'rollout', 'decide', 'tell', 'later'],
   page: ['meet', 'goal', 'choose', 'notes', 'why', 'later'],
   ad: ['meet', 'brief', 'choose', 'check', 'decide', 'friday'],
 };
-const texts = [...all.map(({ text }) => text), ...Object.values(HELP).flatMap((scenes) => Object.values(scenes).flatMap(({ goal, can, good }) => [goal, ...can, good]))];
+const texts = Object.values(HELP).flatMap((scenes) => Object.values(scenes).flatMap(({ goal, can, good }) => [goal, ...can, good]));
 
 describe('what the guide says', () => {
-  it('is short enough to hear in one breath', () => {
-    for (const { text } of all) expect(text.split(/\s+/).length, text).toBeLessThanOrEqual(9);
-  });
   it('is plain: no long dashes, no words from the trade', () => {
     for (const text of texts) expect(text).not.toMatch(/[–—]|\b(debug|deploy|commit|endpoint|idempoten\w*|retry|timeout|click)\b/i);
   });
@@ -31,51 +26,40 @@ describe('what the guide says', () => {
     for (const text of texts) expect(text).not.toMatch(/\b(wifi (is|was)|card company|closing time|time zone|two lists|phone bookings)\b/i);
   });
   it('fits to any kind of work, not only to apps', () => {
-    for (const { text } of all) expect(text).not.toMatch(/\b(apps?|reports?|files?)\b/i);
     for (const { goal, can, good } of Object.values(HELP.job)) expect([goal, ...can, good].join(' ')).not.toMatch(/\b(apps?|reports?)\b/i);
   });
-  it('has something to say on every screen, in every size of company', () => {
-    for (const [flow, scenes] of Object.entries(SCENES)) for (const scene of scenes) for (const size of ['shop', 'mid', 'big'] as const) {
-      const own = lessonsAt(flow as Flow, scene, size).filter((one) => one.scene === scene);
-      // Whatever waits for something else can not be the first word.
-      expect(own.some(({ needs, when }) => !needs && !when), `${flow}/${scene}/${size}`).toBe(true);
-    }
-  });
-  it('only speaks about scenes that also have a help text', () => {
-    for (const flow of ['job', 'page', 'ad'] as const) for (const { scene } of LESSONS[flow]) expect(helpFor(flow, scene), `${flow}/${scene}`).toBeDefined();
-    for (const scene of ['town', 'offer']) expect(helpFor('town', scene), scene).toBeDefined();
-  });
-  it('uses every line, and only waits for steps of the same screen', () => {
-    const used = new Set(Object.entries(SCENES).flatMap(([flow, scenes]) => scenes.flatMap((scene) => (['shop', 'mid', 'big'] as const).flatMap((size) => lessonsAt(flow as Flow, scene, size).map(({ id }) => id)))));
-    expect([...used].toSorted()).toEqual(Object.keys(LINES).toSorted());
-    for (const lessons of Object.values(LESSONS)) for (const { id, scene, needs = [] } of lessons) for (const one of needs) expect(lessons.some((other) => other.id === one && other.scene === scene), `${id} needs ${one}`).toBe(true);
+  it('has something to say on every screen', () => {
+    for (const [flow, scenes] of Object.entries(SCENES)) for (const scene of scenes) expect(helpFor(flow as HelpFlow, scene), `${flow}/${scene}`).toBeDefined();
   });
 });
 
-describe('how long the guide leads', () => {
-  it('leads through three jobs to their last screen, and then only helps', () => {
-    expect(leads([])).toBe(true);
-    expect(leads(['a', 'b'])).toBe(true);
-    // The third job is just over: its last screen still belongs to it.
-    expect(leads(['a', 'b', 'c'], 'c')).toBe(true);
-    expect(leads(['a', 'b', 'c'], 'd')).toBe(false);
-    expect(leads(['a', 'b', 'c'])).toBe(false);
+describe('the film', () => {
+  const { long, chapters } = film;
+  it('has its parts in order, and all of them are inside the film', () => {
+    const times = chapters.map(({ at }) => at);
+    expect(times[0]).toBe(0);
+    expect(times).toEqual(times.toSorted((a, b) => a - b));
+    expect(times.at(-1)!).toBeLessThan(long);
   });
-  it('comes back once for everybody who played before', () => {
-    const back = { taught: [], tips: true, guide: { version: GUIDE, done: [] } };
-    expect(guideFor({})).toEqual(back);
-    expect(guideFor({ best: { rosa: { stars: 9, good: true } }, taught: ['ask'], tips: false })).toEqual(back);
-    expect(guideFor({ tips: false, guide: { version: GUIDE - 1, done: ['a'] } })).toEqual(back);
+  it('knows a part for every step of a job', () => {
+    for (const { name, scenes } of ROUTES.job!) for (const scene of scenes) expect(chapters.filter((one) => (one.scenes as string[]).includes(`job/${scene}`)), `${name}: ${scene}`).toHaveLength(1);
   });
-  it('stays switched off for whoever switched this one off', () => {
-    expect(guideFor({ tips: false, guide: { version: GUIDE, done: ['a'] } })).toEqual({});
+  it('only names screens that exist', () => {
+    for (const { scenes } of chapters) for (const one of scenes as string[]) { const [flow, scene] = one.split('/'); expect(SCENES[flow as HelpFlow], one).toContain(scene); }
+  });
+  it('lies next to the game, wide and upright, small enough to be served', () => {
+    for (const file of ['guide.mp4', 'guide-tall.mp4', 'guide.webp', 'guide-tall.webp', 'guide.vtt']) {
+      const { size } = statSync(`public/guide/${file}`);
+      expect(size, file).toBeGreaterThan(200);
+      expect(size, file).toBeLessThan(24 * 1024 * 1024);
+    }
   });
 });
 
 describe('where am I', () => {
-  it('has a stop and a help text for every scene', () => {
+  it('has a stop for every scene', () => {
     for (const flow of ['job', 'page', 'ad'] as const) {
-      for (const scene of SCENES[flow]) { expect(helpFor(flow, scene), `${flow}/${scene}`).toBeDefined(); expect(ROUTES[flow]!.some((stop) => stop.scenes.includes(scene)), `${flow}/${scene}`).toBe(true); }
+      for (const scene of SCENES[flow]) expect(ROUTES[flow]!.some((stop) => stop.scenes.includes(scene)), `${flow}/${scene}`).toBe(true);
     }
   });
   it('never goes back on the way through a job', () => {
@@ -96,22 +80,6 @@ describe('the doors in town', () => {
   it('knows a field for every door', () => {
     for (const { id } of SKINS) expect(FIELDS.some(({ jobs }) => jobs.includes(id)), id).toBe(true);
     for (const id of Object.keys(OWN_DOORS)) expect(fieldOf(id).jobs).toContain(id);
-  });
-});
-
-describe('a place for the sentence', () => {
-  const screen = { w: 390, h: 664 }, size = { w: 260, h: 60 };
-  it('stays on the screen and off the things you press', () => {
-    const list = { x: 16, y: 300, w: 358, h: 260 };
-    const { x, y } = freePlace(size, list, [{ ...list, weight: 5 }], screen);
-    expect(x).toBeGreaterThanOrEqual(0);
-    expect(x + size.w).toBeLessThanOrEqual(screen.w);
-    expect(y + size.h <= list.y || y >= list.y + list.h).toBe(true);
-  });
-  it('does not jump about for a small gain', () => {
-    const list = { x: 16, y: 300, w: 358, h: 260 };
-    const first = freePlace(size, list, [{ ...list, weight: 5 }], screen);
-    expect(freePlace(size, { ...list, y: 306 }, [{ ...list, y: 306, weight: 5 }], screen, first)).toEqual(first);
   });
 });
 

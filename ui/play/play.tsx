@@ -4,14 +4,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 import { checkMission } from '@/game/box';
 import { buildMission } from '@/game/mission';
-import { cameBack, clock, lastRound, next, POWER, works, type Move, type Scene } from '@/game/play';
+import { cameBack, next, works, type Move, type Scene } from '@/game/play';
 import { readSkills, stars } from '@/game/score';
 import { metNow, wordOfMouth } from '@/game/trust';
 import type { CheckResults } from '@/game/types';
 import { setStage, type StopId } from '@/world/stage';
 
 import { api, useLive } from '../api';
-import { Guide } from '../guide/guide';
 import { Hud } from '../kit/hud';
 import { travel } from '../kit/wipe';
 import { music } from '../sound';
@@ -28,11 +27,8 @@ import { Meet } from './meet';
 import { Plan } from './plan';
 import { Rollout } from './rollout';
 
-/** What to do now, in as few words as possible. */
-const GOAL: Record<Scene, string> = {
-  meet: 'Find out what really happened.', plan: 'Make it go wrong yourself.', brief: 'Quill knows nothing. Hand it proof.', desk: 'Quill says "Fixed!". Prove it.',
-  direct: 'Tell Quill what to build.', dark: 'No crew now. What broke?', rollout: 'Let it out. Watch what people say.', decide: 'Your call.', tell: 'Say it so they understand.', later: '',
-};
+/** Only where the crew works does its power matter. */
+const CREW: Scene[] = ['plan', 'brief', 'desk', 'direct'];
 /** Scenes that play in front of the client's door. The others play in the studio. */
 const STREET: Scene[] = ['meet', 'decide', 'tell', 'later'];
 /**
@@ -117,12 +113,12 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
   const props = { mission, play, move, live, before };
   // In a power cut nobody has any power. It comes back with the light.
   const out = play.scene === 'dark' && !play.dark;
-  // The guide knows three kinds of dark: the story, the code, and the light after it.
-  const guide = { flow: 'job' as const, scene: play.scene !== 'dark' ? play.scene : play.dark ? 'light' : play.level === 'none' ? 'dark' : 'code', size: mission.size };
+  // There are three kinds of dark: the story, the code, and the light after it.
+  const at = { flow: 'job' as const, scene: play.scene !== 'dark' ? play.scene : play.dark ? 'light' : play.level === 'none' ? 'dark' : 'code', size: mission.size };
   return (
     <main className={`ui game at-${play.scene}`}>
       <Base street={STREET.includes(play.scene)} scene={play.scene} />
-      {play.scene !== 'later' && <Hud time={clock(play)} goal={out ? GOAL.dark : play.scene === 'dark' ? 'Your fix. Your call.' : play.scene === 'desk' && cameBack(play) ? 'People found a hole. Repair it.' : play.scene === 'desk' && lastRound(play)?.build.idle ? 'Quill is stuck. Tell it more.' : GOAL[play.scene]} power={out ? 0 : play.power} of={POWER} onTown={onTown} guide={guide} />}
+      {play.scene !== 'later' && <Hud now={out ? undefined : play.scene === 'dark' ? 'Same place?' : play.scene === 'desk' && cameBack(play) ? 'People found a hole' : undefined} power={CREW.includes(play.scene) ? play.power : undefined} onTown={onTown} at={at} />}
       {play.scene === 'meet' && <Meet {...props} />}
       {play.scene === 'plan' && <Plan {...props} />}
       {play.scene === 'brief' && <Brief {...props} />}
@@ -133,7 +129,6 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
       {play.scene === 'decide' && <Decide {...props} />}
       {play.scene === 'tell' && <Tell {...props} />}
       {play.scene === 'later' && <Later {...props} onAgain={onAgain} onTown={onTown} onShare={() => { shared.current = true; report(); }} />}
-      <Guide {...guide} />
     </main>
   );
 };

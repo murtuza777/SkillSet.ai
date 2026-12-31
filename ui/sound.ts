@@ -27,7 +27,10 @@ const last = new Map<Sound, number>();
  */
 const AHEAD = 0.03;
 
-const wanted = () => savedNow().sound && !document.hidden;
+/** Somebody watches the film: the game keeps quiet. */
+let held = false;
+const wanted = () => savedNow().sound && !document.hidden && !held;
+export const hush = (yes: boolean) => { held = yes; if (set && wanted() !== on) turn(wanted()); };
 
 const bring = async (file: string) => {
   const answer = await fetch(`/sound/${file}`);

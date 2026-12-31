@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import type { Mission, Screen } from '@/game/types';
 
@@ -70,30 +70,11 @@ export const Phone = ({ mission, app: { screen, crash, press, on, down, broken, 
 };
 
 /** Rough conditions: bad wifi, a slow card company, a late hour. */
-export const Levers = ({ mission, app: { on, lever, again, down }, only, restart = true, hint, children }: { mission: Mission; app: App; only?: string[]; restart?: boolean; hint?: string | null; children?: ReactNode }) => (
+export const Levers = ({ mission, app: { on, lever, down }, only, hint, children }: { mission: Mission; app: App; only?: string[]; hint?: string | null; children?: ReactNode }) => (
   <div className="levers" role="group" aria-label="Levers on the machine">
     {mission.levers.filter(({ id }) => !only || only.includes(id)).map(({ id, label, kind }) => (
       <button type="button" key={id} className={`lever ${kind === 'button' ? 'push' : ''} ${down === id ? 'down' : ''} ${hint === id ? 'try' : ''}`} {...(kind === 'switch' ? { role: 'switch', 'aria-checked': Boolean(on[id]) } : {})} onClick={() => lever(id, kind === 'switch' ? !on[id] : true)}><i aria-hidden="true" />{label}</button>
     ))}
     {children}
-    {restart && <button type="button" className="lever plain" onClick={() => { sound('back'); again(); }}>Start over</button>}
   </div>
 );
-
-/** What the app wrote down, printed line by line. Every line really happened. */
-export const Roll = ({ app: { screen, broken }, newestFirst }: { app: App; newestFirst: boolean }) => {
-  const all = screen?.records.rows ?? [];
-  // Steps come one after the other: read them from the top.
-  const rows = (newestFirst && !screen?.knobs ? [...all].reverse() : all).slice(-5);
-  const count = useRef(0);
-  useEffect(() => { if (all.length > count.current) sound('tick'); count.current = all.length; }, [all.length]);
-  if (!rows.length) return null;
-  return (
-    <div className={`till-roll ${broken ? 'wrong' : ''}`}>
-      <table>
-        <thead className="sr"><tr>{screen!.records.head.map((cell) => <th key={cell}>{cell}</th>)}</tr></thead>
-        <tbody>{rows.map((row, i) => <tr key={all.length - rows.length + i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
-      </table>
-    </div>
-  );
-};

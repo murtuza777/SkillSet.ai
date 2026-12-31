@@ -9,16 +9,16 @@ import { happen, setMoods, setStage, stage } from '@/world/stage';
 
 import { api, useLive } from '../api';
 import { Feedback } from '../feedback';
-import { Guide } from '../guide/guide';
-import { HelpWord } from '../guide/help';
 import { GuideWord } from '../guide/word';
+import { byKeys } from '../kit/by-keys';
 import { Heading } from '../kit/heading';
 import { Hud } from '../kit/hud';
+import { Menu } from '../kit/menu';
 import { Mark, Note, Receipt } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
-import { byKeys, Talk, useNamed, type Line } from '../play/ending';
+import { Talk, useNamed, type Line } from '../play/ending';
 import { music, sound } from '../sound';
 import { quiet, soon } from '../sound/speech';
 import { save, savedNow, type PageRun } from '../store';
@@ -257,7 +257,7 @@ const Later = ({ run, onTown, onAgain }: { run: PageRun; onTown: () => void; onA
   return (
     <div className={`scene end press later-on ${step}`}>
       <Heading className="sr">One month later</Heading>
-      <div className="end-top"><HelpWord flow="page" scene="later" /><GuideWord /><button type="button" className="word" onClick={onTown}>Town</button></div>
+      <div className="end-top"><GuideWord at={{ flow: 'page', scene: 'later' }} /><Menu><button type="button" className="word" data-close onClick={onTown}>Back to town</button></Menu></div>
       {step !== 'report' && <motion.p className="shout end-shout" initial={{ scale: 1.7, opacity: 0, rotate: -9 }} animate={{ scale: 1, opacity: 1, rotate: -4, transition: { delay: 0.75, duration: 0.16, ease: IN } }}>{shout}</motion.p>}
       {step === 'street' && <Talk className="end-say" onSaid={() => setTimeout(() => setStep('news'), 700)} lines={[{ by: 'ines', name, text: 'Now I know who they are.' }, { by: 'ines', name, text: reader.truth }]} />}
       {step === 'news' && (
@@ -287,7 +287,6 @@ const Later = ({ run, onTown, onAgain }: { run: PageRun; onTown: () => void; onA
   );
 };
 
-const GOAL: Record<PageRun['scene'], string> = { meet: 'Find out who reads it.', goal: 'One goal. Only one.', choose: 'Not the prettiest. The one you can defend.', notes: 'Say what to change, and for whom.', why: 'Your reasons, before theirs.', later: '' };
 
 /** What is probably said next, by scene. */
 const quill = (...texts: string[]) => texts.map((text) => ({ by: 'quill', text }));
@@ -315,14 +314,13 @@ export const FrontPage = ({ run, onTown, onAgain }: { run: PageRun; onTown: () =
   }, [run.scene]);
   return (
     <main className={`ui game press-job at-${run.scene}`}>
-      {run.scene !== 'later' && <Hud goal={GOAL[run.scene]} onTown={onTown} guide={{ flow: 'page', scene: run.scene }} />}
+      {run.scene !== 'later' && <Hud onTown={onTown} at={{ flow: 'page', scene: run.scene }} />}
       {run.scene === 'meet' && <Meet run={run} />}
       {run.scene === 'goal' && <Goal run={run} />}
       {run.scene === 'choose' && <Choose run={run} />}
       {run.scene === 'notes' && <Notes run={run} />}
       {run.scene === 'why' && <Why run={run} />}
       {run.scene === 'later' && <Later run={run} onTown={onTown} onAgain={onAgain} />}
-      <Guide flow="page" scene={run.scene} />
     </main>
   );
 };

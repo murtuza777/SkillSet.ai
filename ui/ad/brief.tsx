@@ -7,12 +7,13 @@ import { AD_READERS, ASKS, FACTS, IDEAS, matchFact, MOST_FACTS, MOST_QUESTIONS, 
 import { happen, setMoods } from '@/world/stage';
 
 import { api, useLive } from '../api';
+import { byKeys } from '../kit/by-keys';
 import { Heading } from '../kit/heading';
 import { Letter, Receipt } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
 import { useShot } from '../kit/use-shot';
 import { travel } from '../kit/wipe';
-import { byKeys, Talk, useNamed } from '../play/ending';
+import { Talk, useNamed } from '../play/ending';
 import { sound } from '../sound';
 import { quiet } from '../sound/speech';
 import { Bill } from './bill';
@@ -25,8 +26,10 @@ export const Meet = ({ run }: { run: AdRun }) => {
   const [heard, setHeard] = useState(run.asked.length > 0);
   const [text, setText] = useState('');
   const left = MOST_QUESTIONS - run.asked.length;
+  const open = QUESTIONS.filter((id) => !run.asked.includes(id));
+  const [more, setMore] = useState(false);
   useShot({ place: 'town', shot: 'client', street: 'calm', power: true });
-  const ask = (id: FactId) => { setAnswer(id); setHeard(false); setText(''); };
+  const ask = (id: FactId) => { setAnswer(id); setHeard(false); setText(''); setMore(false); };
   const said = () => {
     if (answer && answer !== 'huh') { sound('paper'); change((now) => ({ asked: [...now.asked, answer], known: [...now.known, answer] })); }
     if (answer !== 'huh') setAnswer(null);
@@ -38,19 +41,22 @@ export const Meet = ({ run }: { run: AdRun }) => {
     <div className="scene end press meet ad-meet">
       <Heading className="sr">Walt from The Lantern, a tiny old cinema, needs a new ad</Heading>
       <Talk key={`${answer}${run.asked.length}`} className="end-say" lines={lines} onSaid={said} />
-      <div className="end-side">
+      <div className={`end-side ${heard && left > 0 ? 'asks' : ''}`}>
         <div className="facts" aria-live="polite"><Receipt tilt={-1.4} title="Walt told you"><Papers known={run.known} /></Receipt></div>
         {heard && left > 0 && (
           <>
-            <Slabs key={run.asked.length} label="Ask Walt">{QUESTIONS.filter((id) => !run.asked.includes(id)).map((id) => <Slab key={id} size="long" onClick={() => ask(id)}>{FACTS[id].ask}</Slab>)}</Slabs>
-            <motion.form {...slide} className="speak" onSubmit={(event) => { event.preventDefault(); const id = matchFact(text, run.asked); if (id) ask(id); else { sound('back'); setAnswer('huh'); } }}><input value={text} maxLength={160} onChange={(event) => setText(event.target.value)} placeholder="Or ask in your own words" aria-label="Your question" autoComplete="off" /><button type="submit" disabled={text.trim().length < 3}>Ask</button></motion.form>
+            <Slabs key={`${run.asked.length}${more}`} label="Ask Walt">{open.slice(...(more ? [FEW] : [0, FEW])).map((id) => <Slab key={id} size="long" onClick={() => ask(id)}>{FACTS[id].ask}</Slab>)}</Slabs>
+            {more && <motion.form {...slide} className="speak" onSubmit={(event) => { event.preventDefault(); const id = matchFact(text, run.asked); if (id) ask(id); else { sound('back'); setAnswer('huh'); } }}><input value={text} maxLength={160} onChange={(event) => setText(event.target.value)} placeholder="Or ask in your own words" aria-label="Your question" autoComplete="off" /><button type="submit" disabled={text.trim().length < 3}>Ask</button></motion.form>}
           </>
         )}
-        {heard && run.asked.length > 0 && <motion.div key={`go${left}`} {...slide}>{left ? <button type="button" className="word" onClick={() => { sound('back'); go(); }}>I know enough</button> : <Slab tone="sun" autoFocus={byKeys()} onClick={go}>Tell Quill</Slab>}</motion.div>}
+        {heard && <motion.div key={`go${left}`} className="pair" {...slide}>{left > 0 && <button type="button" className="word" aria-expanded={more} onClick={() => { sound('tap'); setMore(!more); }}>{more ? 'Back' : 'Something else'}</button>}{!run.asked.length ? null : left ? <button type="button" className="word" onClick={() => { sound('back'); go(); }}>I know enough</button> : <Slab tone="sun" autoFocus={byKeys()} onClick={go}>Tell Quill</Slab>}</motion.div>}
       </div>
     </div>
   );
 };
+
+/** So many questions at once. The others wait behind "Something else". */
+const FEW = 3;
 
 /** What Walt really said, on paper. */
 export const Papers = ({ known }: { known: FactId[] }) => <ul className="told">{papersOf(known).map(({ id, text }) => <motion.li key={id} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: 0.3, ease: OUT } }}>{text}</motion.li>)}</ul>;

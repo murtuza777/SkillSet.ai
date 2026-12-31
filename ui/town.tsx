@@ -1,11 +1,11 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { LINES } from '@/game/ad-lines';
 import { fame, nextStep, type Call } from '@/game/calls';
-import { FIELDS, fieldOf, OWN_DOORS, type Field } from '@/game/fields';
+import { FIELDS, fieldOf, OWN_DOORS } from '@/game/fields';
 import { buildMission, FAMILIES } from '@/game/mission';
 import { SKINS } from '@/game/skins';
 import type { FieldId, Level, Size, Skin } from '@/game/types';
@@ -16,7 +16,6 @@ import { middle, STOPS } from '@/world/town-map';
 
 import { useLive } from './api';
 import { callFrom, makeOwn, useCalls, useInventing } from './calls';
-import { Guide } from './guide/guide';
 import { Heading } from './kit/heading';
 import { Hud } from './kit/hud';
 import { sentence } from './kit/sentence';
@@ -109,26 +108,15 @@ const Workshop = ({ saved, onPlay, no }: { saved: Saved; onPlay: (skin: Skin) =>
   );
 };
 
-/** What kind of work waits here: what the AI does, what you do. It stands on every door, so nobody has to guess. */
-const Work = ({ field: { name, ai, you, minutes }, size, children }: { field: Field; size?: Size; children?: ReactNode }) => (
-  <>
-    <p className="work"><span>{ai}</span> <b>{you}</b></p>
-    <p className="deal"><b>{name}</b>{size && <span>{KIND[size]}</span>}<span>{size === 'big' ? minutes + 3 : minutes} minutes</span>{children}</p>
-  </>
-);
-
-const EXTRA: Record<Size, string | null> = { shop: null, mid: 'Two people here do not agree. You find out who is right.', big: 'Many people get what you ship. You decide who gets it first.' };
-
 const Offer = ({ door: { stop, field, size, skin, half, call }, saved, go, no }: { door: Door; saved: Saved; go: () => void; no: () => void }) => {
   const own = OWN_DOORS[stop];
+  const kind = FIELDS.find(({ id }) => id === field) ?? FIELDS[0];
   const best = saved.best[skin?.id ?? stop];
   return (
     <>
       <Shout as="h2" className="title" lines={skin ? breakTitle(skin.title) : own.title} />
       <p className="hook">{skin ? sentence(skin.hook) : own.hook}</p>
-      {call?.sent && <p className="hook small sent">{call.sent} told them about you.</p>}
-      <Work field={FIELDS.find(({ id }) => id === field) ?? FIELDS[0]} size={size}>{call?.fresh && <em>Made up a minute ago</em>}{best && best.stars > 0 && <span>Best: {best.stars} of 18</span>}</Work>
-      {size && EXTRA[size] && <p className="hook small">{EXTRA[size]}</p>}
+      <p className="deal"><b>{kind.name}</b>{size && <span>{KIND[size]}</span>}<span>{size === 'big' ? kind.minutes + 3 : kind.minutes} minutes</span>{call?.fresh ? <em>Made up a minute ago</em> : call?.sent ? <em>{call.sent} sent them</em> : best && best.stars > 0 && <span>Best: {best.stars} of 18</span>}</p>
       <div className="doors"><Slab tone="sun" onClick={go}>{half ? 'Go on' : 'Take the job'}</Slab><Slab tone="back" size="small" onClick={no}>Not now</Slab></div>
     </>
   );
@@ -148,7 +136,7 @@ const Career = ({ saved, onPick, onClose }: { saved: Saved; onPick: (field: Fiel
           const trust = saved.trust[id], next = nextStep(trust);
           return (
             <li key={id}>
-              <Slab tone={saved.career === id ? 'sun' : 'ink'} aria-pressed={saved.career === id} onClick={() => onPick(id)} more={<><span>{ai} {you}</span><em>{HEARD[fame(trust)]}{next && ` ${next.jobs === 1 ? 'One more good job' : `${next.jobs} more good jobs`}, and ${next.size === 'mid' ? 'bigger companies' : 'the biggest companies'} call.`}</em></>}>{name}<span className="trust" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((n) => <i key={n} data-on={n < trust || undefined} data-step={n === 2 || n === 6 || undefined} />)}</span></Slab>
+              <Slab tone={saved.career === id ? 'sun' : 'ink'} aria-pressed={saved.career === id} onClick={() => onPick(id)} more={<><span>{ai} {you}</span>{saved.career === id && <em>{HEARD[fame(trust)]}{next && ` ${next.jobs === 1 ? 'One more good job' : `${next.jobs} more good jobs`}, and ${next.size === 'mid' ? 'bigger companies' : 'the biggest companies'} call.`}</em>}</>}>{name}<span className="trust" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((n) => <i key={n} data-on={n < trust || undefined} data-step={n === 2 || n === 6 || undefined} />)}</span></Slab>
             </li>
           );
         })}
@@ -213,9 +201,6 @@ const Pointer = ({ to, name }: { to: StopId; name: string }) => {
 
 let trips = 0;
 
-/** A finger or the arrows? The guide says how to drive in the words that fit. */
-const fingers = () => matchMedia('(any-pointer: coarse)').matches;
-
 /** The bar that shows how long somebody still waits. */
 const left = ({ at, until }: Call) => ({ animationDuration: `${until - at}ms`, animationDelay: `${at - Date.now()}ms` });
 
@@ -226,7 +211,6 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
   const [shelf, setShelf] = useState(false);
   const job = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
-  const touch = useSyncExternalStore(() => () => undefined, fingers, () => false);
   const inventing = useInventing();
   // The job is on the screen at once. The van needs a moment to get there, and may roll a little too far.
   const [no, setNo] = useState<StopId | null>(null);
@@ -310,11 +294,12 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
   return (
     <main className={`ui game town ${at || asking ? 'at' : ''}`} style={{ '--doors': doors.length } as CSSProperties}>
       <Heading className="sr">The town at night. Choose who you want to help.</Heading>
-      <Hud guide={{ flow: 'town', scene: at ? 'offer' : 'town' }} />
+      <Hud at={{ flow: 'town', scene: at ? 'offer' : 'town' }}>
+        {jars > 0 && <button type="button" className="word" data-close onClick={() => travel('The shelf', () => setShelf(true))}>{jars === 1 ? 'Your bug in a jar' : `Your ${jars} bugs in jars`}</button>}
+        {(!field || field.id === 'code') && <button type="button" className="word" data-close onClick={() => ask('level')}>{`Code: ${LEVEL[saved.level ?? 'none'].toLowerCase()}`}</button>}
+      </Hud>
       <div className="yours">
         <button type="button" className="word" aria-expanded={asking === 'career'} aria-label={field ? `Your work: ${field.name}. Change it` : 'Choose your work'} onClick={() => ask('career')}>{field?.name ?? 'Choose your work'}</button>
-        {jars > 0 && <button type="button" className="word" aria-label={`${jars === 1 ? '1 bug in a jar' : `${jars} bugs in jars`}. Look at the shelf`} onClick={() => travel('The shelf', () => setShelf(true))}>{jars === 1 ? '1 bug' : `${jars} bugs`}<span className="long">{jars === 1 ? ' in a jar' : ' in jars'}</span></button>}
-        {(!field || field.id === 'code') && <button type="button" className="word" aria-expanded={asking === 'level'} aria-label={`How much code you see: ${LEVEL[saved.level ?? 'none']}. Change it`} onClick={() => ask('level')}>{LEVEL[saved.level ?? 'none']}</button>}
       </div>
 
       <div className="roofs" aria-hidden="true">
@@ -326,7 +311,7 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
       <nav className="places" ref={list} aria-label="Who needs you now">
         <p className="now" aria-live="off">{doors.length > 1 ? 'They need you now' : 'The phone is quiet'}{inventing && <small>The AI thinks up a new job...</small>}</p>
         <ul>
-          {doors.map((one) => <li key={`${one.stop}/${one.call?.id ?? ''}`}><Slab size="small" className={one === up && one.stop !== WORKSHOP ? 'next-one' : ''} aria-current={at === one.stop ? 'location' : undefined} more={more(one)} onClick={({ detail }) => { chose.current = detail === 0; drive(one.stop); }}>{one.name}</Slab></li>)}
+          {doors.filter((one) => at || one !== news).map((one) => <li key={`${one.stop}/${one.call?.id ?? ''}`}><Slab size="small" className={one === up && one.stop !== WORKSHOP ? 'next-one' : ''} aria-current={at === one.stop ? 'location' : undefined} more={more(one)} onClick={({ detail }) => { chose.current = detail === 0; drive(one.stop); }}>{one.name}</Slab></li>)}
         </ul>
       </nav>
 
@@ -343,7 +328,6 @@ export const Town = ({ saved, own, onPlay, onLevel }: { saved: Saved; own: Own; 
       </AnimatePresence>
       <p className="sr" role="status">{door ? `You are at ${door.name}` : ''}</p>
       <Steer />
-      {!asking && <Guide flow="town" scene={at ? 'offer' : doors.length < 2 ? 'quiet' : touch ? 'touch' : 'keys'} />}
     </main>
   );
 };

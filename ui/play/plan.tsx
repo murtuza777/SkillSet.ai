@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { activeChecks, COST, foundBy, MAX_QUESTIONS } from '@/game/play';
 import { happen, useStage } from '@/world/stage';
 
+import { Dock } from '../kit/dock';
 import { Heading } from '../kit/heading';
 import { Receipt } from '../kit/paper';
 import { Slab, Slabs } from '../kit/slab';
@@ -13,8 +14,8 @@ import { music, sound } from '../sound';
 import { NOTED } from './desk';
 import { useNudge, useStuck } from './hints';
 import { bugIn, type SceneProps } from './kit';
-import { Clip, Cost, Print } from './papers';
-import { Levers, Phone, Roll } from './phone';
+import { Cost, Paper, Print } from './papers';
+import { Levers, Phone } from './phone';
 import { useTalk } from './talk';
 import { Tape } from './tape';
 import { keepTrick, useTrick } from './trick';
@@ -31,7 +32,7 @@ export const Plan = ({ mission, play, move, before }: SceneProps) => {
   const [away, setAway] = useState<string | null>(null);
   const [reading, setReading] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
-  /** On a phone there is only room for one of the two. */
+  /** One thing at a time: the app, or where Scout may look. */
   const [hand, setHand] = useState<'app' | 'scout'>('app');
   const { say, now, talk } = useTalk(play.jobs.length || trick ? [] : [{ by: 'quill', name: true, text: mission.wording.sure }, { by: 'scout', name: true, text: 'Go on. Make it go wrong.' }]);
 
@@ -80,52 +81,44 @@ export const Plan = ({ mission, play, move, before }: SceneProps) => {
   const open = mission.scout.filter(({ id }) => !play.jobs.includes(id));
   const found = play.jobs.length > 0 || trick !== null;
   const questions = MAX_QUESTIONS - play.asked.length;
+  /** The first press is only a press. After it there is something to change, and more ways to go on. */
+  const warm = found || app.used.length > 0;
+  const paper = reading ? mission.scout.find(({ id }) => id === reading) : undefined;
+  const brief = <Slab key="brief" size="small" tone={found ? 'sun' : 'ink'} disabled={away !== null} onClick={() => move({ type: 'go', scene: 'brief' })}>Brief Quill</Slab>;
 
   return (
-    <div className={`scene hunt show-${hand}`}>
+    <div className="scene hunt">
       <Heading className="sr">Make it go wrong yourself</Heading>
       <Tape mission={mission} />
+      {now && !paper && talk}
 
-      <div className="wall">
-        {play.jobs.map((id, i) => {
-          const job = mission.scout.find((one) => one.id === id)!;
-          return (
-            <Clip key={id} n={i} name={job.label} open={reading === id} onOpen={() => setReading(id)} onClose={close}>
-              <Receipt title={job.label} tilt={-1.4}>
-                <p>{job.report}</p>
-                {job.rows && <Print fresh={fresh === id} rows={job.rows.map((row) => <span key={row.join()} className="cells">{row.map((cell, j) => <b key={j} className={cell === 'wrong' ? 'bad' : ''}>{cell}</b>)}</span>)} />}
-              </Receipt>
-            </Clip>
-          );
-        })}
-      </div>
-
-      <section className="scouting" data-over aria-label="Scout">
-        <h2 className="plate who-scout">{away ? 'Scout is out there' : open.length ? 'Send Scout' : 'Scout found it all'}</h2>
-        {open.length > 0 && (
-          <Slabs from="left" label="Send Scout out to look for something">
-            {open.map(({ id, label }) => <Slab key={id} size="small" disabled={away !== null} aria-pressed={away === id} onClick={() => send(id)} more={FINDS[id]}>{label}<Cost n={COST.scout} /></Slab>)}
+      {paper ? (
+        <Paper onClose={close} label="What Scout found">
+          <Receipt title={paper.label} tilt={-1}>
+            <p>{paper.report}</p>
+            {paper.rows && <Print fresh={fresh === paper.id} rows={paper.rows.map((row) => <span key={row.join()} className="cells">{row.map((cell, j) => <b key={j} className={cell === 'wrong' ? 'bad' : ''}>{cell}</b>)}</span>)} />}
+          </Receipt>
+        </Paper>
+      ) : hand === 'scout' || away ? (
+        <Dock label="Scout" foot={<><Slab tone="back" size="small" disabled={away !== null} onClick={() => setHand('app')}>Back</Slab>{found && brief}</>}>
+          <h2 className="plate who-scout">{away ? 'Scout is out there' : open.length ? 'Where should Scout look?' : 'Scout found it all'}</h2>
+          <Slabs label="Places where Scout can look">
+            {[
+              ...mission.scout.map(({ id, label }) => (open.some((one) => one.id === id)
+                ? <Slab key={id} size="small" disabled={away !== null} aria-pressed={away === id} onClick={() => send(id)} more={FINDS[id]}>{label}<Cost n={COST.scout} /></Slab>
+                : <Slab key={id} size="small" className="read-one" disabled={away !== null} onClick={() => setReading(id)} more="Read it again">{label}</Slab>)),
+              questions > 0 && <Slab key="ask" size="small" disabled={away !== null} onClick={() => move({ type: 'go', scene: 'meet' })} more={questions === 1 ? 'One question left' : `${questions} questions left`}>{`Ask ${client.name} again`}</Slab>,
+            ]}
           </Slabs>
-        )}
-        {questions > 0 && <Slab tone="back" size="small" className="ask-again" disabled={away !== null} onClick={() => move({ type: 'go', scene: 'meet' })}>Ask {client.name} again</Slab>}
-      </section>
-
-      <div className="hands" data-over>
-        <Phone mission={mission} app={app} hint={nudge} restart />
-        <Roll app={app} newestFirst={mission.family !== 'twice'} />
-      </div>
-
-      <div className="bench" data-over>
-        {now && talk}
-        <Levers mission={mission} app={app} hint={nudge} restart={false}>
-          {broken && drawn && <button type="button" className="lever plain slow" onClick={() => { sound('whirr'); happen('again', null); }}>Again, slowly</button>}
-        </Levers>
-      </div>
-
-      <div className="go" data-over>
-        <Slab className="swap" size="small" aria-pressed={hand === 'scout'} onClick={() => setHand(hand === 'app' ? 'scout' : 'app')}>{hand === 'app' ? 'Send Scout' : `The ${mission.wording.it}`}</Slab>
-        <Slab tone={found ? 'sun' : 'ink'} disabled={away !== null} onClick={() => move({ type: 'go', scene: 'brief' })} more="Say what you know">Brief Quill</Slab>
-      </div>
+        </Dock>
+      ) : (
+        <Dock label={`The ${mission.wording.it}, and what you can change`} foot={warm && <><Slab size="small" onClick={() => setHand('scout')}>Send Scout</Slab>{brief}</>}>
+          <Phone mission={mission} app={app} hint={nudge} restart />
+          {warm && (broken
+            ? drawn && <div className="levers"><button type="button" className="lever plain slow" onClick={() => { sound('whirr'); happen('again', null); }}>Again, slowly</button></div>
+            : <Levers mission={mission} app={app} hint={nudge} />)}
+        </Dock>
+      )}
     </div>
   );
 };

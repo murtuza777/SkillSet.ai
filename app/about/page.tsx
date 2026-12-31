@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FIELDS } from '@/game/fields';
 import { Letter, Note, Receipt } from '@/ui/kit/paper';
 
-import '../css/guide.css';
+import '../css/first.css';
 
 export const metadata: Metadata = { title: 'How it works and what we keep' };
 
