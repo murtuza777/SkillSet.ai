@@ -4,6 +4,7 @@ Newest first. There are no numbered releases: everything on `main` goes live by 
 
 ## 31 December 2026
 
+- Texts and pictures for a launch on Product Hunt, in [docs/launch](docs/launch/README.md).
 - **A bad brief is a bad brief again.** In jobs that the AI made up, Quill was handed the broken part for free, so a wrong guess still got a perfect repair in 6 of 7 jobs. Now you have to say which part it is about. Measured with the live AI: 0 of 18 lazy briefs got a repair.
 - **Your own job is about your place.** "A hotel for cats" became a shop for sofas. The AI is now told the place in every step, and a story about another place goes back once.
 - **The guide is a film of the real game now**, for phones and for wide screens. It opens at the step you are in.
