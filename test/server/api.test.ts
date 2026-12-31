@@ -337,6 +337,56 @@ describe('results', () => {
     expect((await app.fetch(new Request('http://game.test/api/stats', { headers: { authorization: 'Bearer ' } }), { ...base, OWNER_KEY: '' })).status).toBe(404);
   });
 
+  describe('a vote for a bigger version', () => {
+    const vote = { id: crypto.randomUUID(), want: 'yes', moment: 'end', career: 'code', jobs: 1 };
+    const rowOf = (id: string) => base.DB.prepare('SELECT want, pay, wish, note, moment, career, jobs FROM votes WHERE id = ?').bind(id).first();
+    const stats = async () => ((await (await app.fetch(new Request('http://game.test/api/stats', { headers: { authorization: 'Bearer secret' } }), { ...base, OWNER_KEY: 'secret' })).json()) as { bigger: Record<string, Record<string, unknown>[]>; votes: unknown[]; feedback: unknown[] });
+    beforeEach(async () => { await base.DB.prepare('DELETE FROM votes').run(); });
+
+    it('counts one browser once, and every step adds to it', async () => {
+      expect((await call('/api/votes', vote)).data).toEqual({ saved: true });
+      expect(await rowOf(vote.id)).toEqual({ want: 'yes', pay: null, wish: null, note: null, moment: 'end', career: 'code', jobs: 1 });
+      await call('/api/votes', { ...vote, pay: '10' });
+      await call('/api/votes', { ...vote, wish: 'law', note: '  Real contracts, please.  ' });
+      // The first step can arrive last. It takes nothing away.
+      await call('/api/votes', { ...vote, career: null, jobs: 0, note: ' ' });
+      expect(await rowOf(vote.id)).toEqual({ want: 'yes', pay: '10', wish: 'law', note: 'Real contracts, please.', moment: 'end', career: 'code', jobs: 1 });
+      await call('/api/votes', { ...vote, id: vote.id.toUpperCase(), want: 'maybe' });
+      expect(await base.DB.prepare('SELECT COUNT(*) AS n, MIN(want) AS want FROM votes').first()).toEqual({ n: 1, want: 'maybe' });
+    });
+
+    it('only the owner sees what came out', async () => {
+      await call('/api/votes', { ...vote, pay: '5', wish: 'farm', note: '<b>Hi</b>' });
+      await call('/api/votes', { ...vote, id: crypto.randomUUID(), pay: '5', moment: 'leave' });
+      await call('/api/votes', { ...vote, id: crypto.randomUUID(), want: 'no', moment: 'exit' });
+      const now = await stats();
+      expect(now.bigger.want).toEqual([{ want: 'yes', votes: 2 }, { want: 'no', votes: 1 }]);
+      expect(now.bigger.pay).toEqual([{ want: 'yes', pay: '5', votes: 2 }, { want: 'no', pay: null, votes: 1 }]);
+      expect(now.bigger.wish).toContainEqual({ wish: 'farm', votes: 1 });
+      expect(now.bigger.moment).toHaveLength(3);
+      expect(now.bigger.notes).toEqual([{ note: '<b>Hi</b>', want: 'yes', pay: '5', created_at: expect.any(String) }]);
+      expect([now.votes, now.feedback]).toEqual([[], []]);
+      expect((await call('/api/stats')).data).toEqual({ error: 'Not found' });
+      expect((await call('/api/votes')).status).toBe(404);
+    });
+
+    it('stops one address that votes all day', async () => {
+      const answers = [];
+      for (let n = 0; n < 201; n++) answers.push((await call('/api/votes', { ...vote, id: crypto.randomUUID() }, {}, '10.9.9.9')).data.saved);
+      expect(answers.filter(Boolean)).toHaveLength(200);
+      expect((await call('/api/votes', { ...vote, id: crypto.randomUUID() }, {}, '10.9.9.8')).data).toEqual({ saved: true });
+    });
+
+    it('says no to odd answers, and never breaks', async () => {
+      const odd = [{ id: 'x' }, { id: null }, { want: 'YES' }, { want: undefined }, { pay: '7' }, { pay: 5 }, { wish: 'constructor' }, { note: 'x'.repeat(301) }, { note: {} }, { moment: 'now' }, { career: 'thief' }, { jobs: -1 }, { jobs: 1.5 }, { jobs: '1' }];
+      for (const change of odd) expect((await call('/api/votes', { ...vote, ...change })).status, JSON.stringify(change)).toBe(400);
+      for (const body of [[], 'yes', 7]) expect((await call('/api/votes', body)).status).toBe(400);
+      expect((await rowOf(vote.id))).toBeNull();
+      // Half an emoji, a letter that is nothing, and quotes are only text.
+      for (const note of ['\ud83d', 'a\u0000b', '\'); DROP TABLE votes; --']) expect((await call('/api/votes', { ...vote, id: crypto.randomUUID(), note })).data).toEqual({ saved: true });
+    });
+  });
+
   it('says no to strange requests', async () => {
     expect((await call('/api/talk', { ...rosa, text: 'x'.repeat(900), before: [] })).status).toBe(400);
     expect((await call('/api/talk', { mission: 'nope', cause: 'x', text: 'hi', before: [] })).status).toBe(404);
