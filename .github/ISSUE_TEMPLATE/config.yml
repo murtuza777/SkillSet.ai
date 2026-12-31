@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security hole
+    url: https://github.com/murtuza777/SkillSet.ai/security/advisories/new
+    about: Please report it privately and not in an issue.
+  - name: How do I play?
+    url: https://skillset-ai-web.mdmurtuzaali777.workers.dev/about
+    about: The rules, the careers, and what we keep about you.

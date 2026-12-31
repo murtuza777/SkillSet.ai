@@ -25,17 +25,18 @@ const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.le
 const REPAIRS = 3;
 
 /** The AI has built a small broken machine. This browser tries it, the AI repairs it, and when it holds it gets a story. */
-const finish = async ({ id, order, draft: first }: Invented): Promise<Skin | null> => {
+const finish = async ({ id, order, draft: first }: Invented): Promise<Skin | Quiet> => {
   let draft = first;
   for (let n = 0; ; n++) {
     const { facts, problems } = await arrange(order, draft, runChecks);
     if (facts) {
       const told = await api.story(id, facts);
-      return told.live && !(await proveCase(told.skin, runChecks)).length ? told.skin : null;
+      if (!told.live) return told.why;
+      return (await proveCase(told.skin, runChecks)).length ? 'error' : told.skin;
     }
-    if (n >= REPAIRS) return null;
+    if (n >= REPAIRS) return 'error';
     const better = await api.mend(id, problems.map((one) => one.slice(0, 3600)));
-    if (!better.live) return null;
+    if (!better.live) return better.why;
     draft = better.draft;
   }
 };
@@ -45,7 +46,7 @@ export const makeOwn = async (wish: string, field: FieldId, onTest: () => void):
   const answer = await api.make(wish, field, 'shop');
   if (!answer.live) return answer.why;
   onTest();
-  return (await finish(answer)) ?? 'error';
+  return finish(answer);
 };
 
 /** A proven problem this player has not had: from the pool, or one that came with the game. */
@@ -83,7 +84,7 @@ const add = (call: Call) => save(({ calls, known }) => ({ calls: [...calls.filte
 
 /** Finished inventions wait here until the phone rings the next time. */
 const invented: Skin[] = [];
-let ringAt = 0, busy = false, inventing = false, asleep = false, keep: string | null = null, inventAt = 0;
+let ringAt = 0, busy = false, inventing = false, keep: string | null = null, inventAt = 0;
 const listeners = new Set<() => void>();
 const setInventing = (on: boolean) => { inventing = on; listeners.forEach((tell) => tell()); };
 /** Is the AI making up a problem right now? */
@@ -116,8 +117,10 @@ const invent = async (field: FieldId) => {
   setInventing(true);
   const { trust, met } = savedNow();
   const answer = await api.invent(field, drawSize(trust[field], ['mid', 'big']), met);
-  if (answer.live) { const skin = await finish(answer); if (skin) { invented.push(skin); ringAt = 0; } }
-  else if (answer.why !== 'error') asleep = true;
+  const skin = answer.live ? await finish(answer) : answer.why;
+  if (typeof skin !== 'string') { invented.push(skin); ringAt = 0; }
+  // No more for now. Tomorrow, or when the rush is over, there may be some again.
+  else if (skin !== 'error') inventAt = Date.now() + 1_800_000;
   setInventing(false);
 };
 
@@ -127,7 +130,8 @@ const tick = () => {
   if (!field || document.hidden) return;
   const calls = stillThere(saved.calls, now, keep);
   if (calls.length !== saved.calls.length) save({ calls });
-  if (!inventing && !asleep && !invented.some((skin) => skin.case!.field === field) && now > inventAt) { inventAt = now + 90_000; void invent(field); }
+  // Inventing costs ten times as much as playing. It starts when somebody has finished a job and wants more.
+  if (!inventing && Object.keys(saved.best).length > 0 && !invented.some((skin) => skin.case!.field === field) && now > inventAt) { inventAt = now + 90_000; void invent(field); }
   if (busy || calls.length >= MOST) return;
   if (!ringAt) ringAt = now + (calls.length < 2 ? 900 : 1500);
   if (now < ringAt) return;

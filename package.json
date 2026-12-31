@@ -2,7 +2,31 @@
   "name": "skillset-ai",
   "private": true,
   "version": "1.0.0",
+  "description": "A free browser game: an AI crew does the work, you brief it, catch its mistakes and make the calls",
+  "keywords": [
+    "game",
+    "browser-game",
+    "serious-game",
+    "learning",
+    "ai",
+    "ai-agents",
+    "three.js",
+    "nextjs",
+    "cloudflare-workers"
+  ],
+  "homepage": "https://skillset-ai-web.mdmurtuzaali777.workers.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/murtuza777/SkillSet.ai.git"
+  },
+  "bugs": {
+    "url": "https://github.com/murtuza777/SkillSet.ai/issues"
+  },
+  "license": "Apache-2.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "scripts": {
     "dev": "concurrently -k -n site,server \"next dev\" \"npm run dev:server\"",
     "dev:server": "npm run db:local && wrangler dev --local --port 8787 --assets ./public",

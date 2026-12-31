@@ -6,24 +6,57 @@ const today = () => new Date().toISOString().slice(0, 10);
 export const priceOf = (env: Env, tokensIn: number, tokensOut: number) =>
   Math.ceil(tokensIn * Number(env.AI_PRICE_IN) + tokensOut * Number(env.AI_PRICE_OUT));
 
-/** Sets the worst case aside before a call, in one step, so many players at once can't overspend. */
-export const reserve = async (env: Env, micros: number) => {
-  const limit = Math.round(Number(env.AI_DOLLARS_PER_DAY) * 1e6);
-  const day = today();
-  const [, taken] = await env.DB.batch([
+const micros = (dollars: string) => Math.round(Number(dollars) * 1e6);
+
+/** What one visitor may use up in a day: for playing, and apart from that for new jobs. */
+export type Purse = 'play' | 'make';
+const purse = (env: Env, kind: Purse) => micros(kind === 'play' ? env.AI_DOLLARS_PER_VISITOR : env.AI_DOLLARS_TO_INVENT);
+
+/** Money that is set aside for one call. It is given back, except for what the call really cost. */
+export interface Aside { day: string; who: string; kind: Purse; micros: number }
+
+/** A setting that is not a number must stop the AI, so everything here asks "is it below?" and never "is it above?". */
+const below = (spent: number, limit: number) => spent < limit;
+
+/**
+ * Before a call. A visitor who used up their own part gets nothing more. What everybody may use is stricter:
+ * the worst case is set aside first, in one step, so many players at once can't overspend.
+ */
+export const reserve = async (env: Env, request: Request, worst: number, kind: Purse): Promise<Aside | 'used' | 'budget' | 'month'> => {
+  const day = today(), who = await whoIs(env, request, day);
+  if (!below((await usedBy(env, day, who, kind)).micros, purse(env, kind))) return 'used';
+  const [, all] = await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO spend (day) VALUES (?)').bind(day),
-    env.DB.prepare('UPDATE spend SET micros = micros + ?1, calls = calls + 1 WHERE day = ?2 AND micros + ?1 <= ?3').bind(micros, day, limit),
+    env.DB.prepare("UPDATE spend SET micros = micros + ?1, calls = calls + 1 WHERE day = ?2 AND micros + ?1 <= ?3 AND (SELECT SUM(micros) FROM spend WHERE day LIKE ?4) + ?1 <= ?5")
+      .bind(worst, day, micros(env.AI_DOLLARS_PER_DAY), `${day.slice(0, 8)}%`, micros(env.AI_DOLLARS_PER_MONTH)),
   ]);
-  return taken.meta.changes === 1 ? day : null;
+  if (all.meta.changes === 1) return { day, who, kind, micros: worst };
+  return (await gone(env)).month + worst / micros(env.AI_DOLLARS_PER_MONTH) > 1 ? 'month' : 'budget';
 };
 
-export const settle = (env: Env, day: string, reserved: number, real: number) =>
-  env.DB.prepare('UPDATE spend SET micros = MAX(0, micros + ?) WHERE day = ?').bind(real - reserved, day).run();
+/** `real` is what everybody's money pays. `own` is what counts for the visitor, who can't help it when a call fails. */
+export const settle = (env: Env, { day, who, kind, micros: worst }: Aside, real: number, own: number) => env.DB.batch([
+  env.DB.prepare('UPDATE spend SET micros = MAX(0, micros + ?) WHERE day = ?').bind(real - worst, day),
+  env.DB.prepare('INSERT INTO visits (day, who, kind, times) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (day, who, kind) DO UPDATE SET times = times + ?4').bind(day, who, `micros-${kind}`, own),
+]);
 
-/** How much of today's money is gone or set aside, from 0 to 1. */
-export const spentToday = async (env: Env) => {
-  const row = await env.DB.prepare('SELECT micros FROM spend WHERE day = ?').bind(today()).first<{ micros: number }>();
-  return (row?.micros ?? 0) / (Number(env.AI_DOLLARS_PER_DAY) * 1e6);
+/** Has this visitor used up what is free today? A call that still runs has not cost them anything yet. */
+export const usedUp = async (env: Env, request: Request) => {
+  const { micros: spent, calls } = await usedBy(env, today(), await whoIs(env, request, today()), 'play');
+  return !below(spent, purse(env, 'play')) || calls >= Number(env.AI_CALLS_PER_VISITOR);
+};
+const usedBy = async (env: Env, day: string, who: string, kind: Purse) => {
+  const rows = await env.DB.prepare('SELECT kind, times FROM visits WHERE day = ? AND who = ?').bind(day, who).all<{ kind: string; times: number }>();
+  const had = (what: string) => rows.results.find((row) => row.kind === what)?.times ?? 0;
+  return { micros: had(`micros-${kind}`), calls: had('ai') };
+};
+
+/** How much of the money for today and for this month is gone or set aside, from 0 to 1. */
+export const gone = async (env: Env) => {
+  const day = today();
+  const row = await env.DB.prepare('SELECT SUM(micros) AS month, SUM(CASE WHEN day = ?1 THEN micros ELSE 0 END) AS day FROM spend WHERE day LIKE ?2').bind(day, `${day.slice(0, 8)}%`).first<{ month: number | null; day: number | null }>();
+  const part = (spent: number | null | undefined, dollars: string) => (below(0, micros(dollars)) ? (spent ?? 0) / micros(dollars) : 1);
+  return { day: part(row?.day, env.AI_DOLLARS_PER_DAY), month: part(row?.month, env.AI_DOLLARS_PER_MONTH) };
 };
 
 /** One home has more new-style (IPv6) addresses than anybody can count. The first four groups of them belong together. */

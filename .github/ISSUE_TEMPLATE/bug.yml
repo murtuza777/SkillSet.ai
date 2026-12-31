@@ -1,0 +1,45 @@
+name: Something is broken
+description: A button that does nothing, a black screen, words on top of each other, no sound
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for telling us. Is a client's story or number wrong? Then choose "A problem in the game is wrong" instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect? A picture helps a lot, you can drop it here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen too?
+      placeholder: |
+        1. I took the job at ...
+        2. I pressed ...
+        3. Then ...
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Your device and browser
+      placeholder: iPhone 13, Safari. Or Windows laptop, Firefox
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you play?
+      options:
+        - On the live site
+        - On my own computer
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: For example what the browser's console says. Please leave out names and keys.
