@@ -44,6 +44,8 @@ export const Join = ({ onDone }: { onDone: () => void }) => {
   const asksEmail = mayGiveEmail(age);
   const done = (event: FormEvent) => {
     event.preventDefault();
+    // A second click while the wipe comes down would write a second card.
+    if (savedNow().player) return;
     if (!age || !work) return;
     const now = { ...(!isName(tidyName(name)) && { name: 'Two to 24 letters or numbers, please.' }), ...(asksEmail && email.trim() && !isEmail(email.trim()) && { email: 'There is a typo in this address.' }) };
     setWrong(now);
@@ -73,7 +75,7 @@ export const Join = ({ onDone }: { onDone: () => void }) => {
               <input id="join-email" type="text" inputMode="email" maxLength={254} value={email} onChange={(event) => { setEmail(event.target.value); setWrong({}); }} autoComplete="email" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(wrong.email)} aria-describedby={wrong.email ? 'join-email-wrong' : 'join-email-why'} />
               {wrong.email ? <small id="join-email-wrong" className="wrong" role="alert">{wrong.email}</small> : <small id="join-email-why">Only for news about a bigger version.</small>}
             </div>}
-            <p className="kept">{age === 'child' ? 'We save nothing about you. Ask a grown-up to play with you: the game is made for people from 13.' : <>We save this to see who the game helps. You can delete it any time. <Link href="/about#keep">What we keep</Link></>}</p>
+            <p className="kept">{age === 'child' ? 'We save no card and no results about you. Ask a grown-up to play with you: the game is made for people from 13.' : <>We save this to see who the game helps. You can delete it any time. <Link href="/about#keep">What we keep</Link></>}</p>
             <Slab type="submit" tone="sun">Start</Slab>
           </form>
         </Letter>

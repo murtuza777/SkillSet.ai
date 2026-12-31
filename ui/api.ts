@@ -63,7 +63,8 @@ export const api = {
   /** Both of these are true when the server has done it. */
   join: async (card: Card) => Boolean(((await post('players', card, 15)) as { saved?: boolean }).saved),
   forget: async (id: string) => { try { return (await fetch(`/api/players/${id}`, { method: 'DELETE', signal: AbortSignal.timeout(15_000) })).ok; } catch { return false; } },
-  played: (body: object) => void post('plays', { ...body, player: savedNow().player?.id || undefined }),
+  /** Nothing about a child is sent. */
+  played: (body: object) => { const { player } = savedNow(); if (!player?.child) void post('plays', { ...body, player: player?.id || undefined }); },
   /** True when the server has it. */
   vote: async (vote: Vote) => Boolean(((await post('votes', { ...vote, player: savedNow().player?.id || undefined }, 15)) as { saved?: boolean }).saved),
 };

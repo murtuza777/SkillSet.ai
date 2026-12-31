@@ -335,11 +335,13 @@ app.post('/api/plays', async (c) => {
   const body = await read(c, play);
   if (body instanceof Response) return body;
   if (!(await allow(c.env, c.req.raw, 'play', 120))) return c.json({ saved: false });
-  await c.env.DB.prepare(
+  const saved = c.env.DB.prepare(
     `INSERT INTO plays (id, mission, cause, level, scene, finished, worked, shared, seconds, skills, player) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET scene = excluded.scene, finished = MAX(finished, excluded.finished), worked = COALESCE(excluded.worked, worked),
        shared = MAX(shared, excluded.shared), seconds = MAX(seconds, excluded.seconds), skills = COALESCE(excluded.skills, skills), player = COALESCE(excluded.player, player), updated_at = CURRENT_TIMESTAMP`,
-  ).bind(body.id, body.mission, body.cause, body.level, body.scene, Number(body.finished), body.worked === null ? null : Number(body.worked), Number(body.shared), body.seconds, body.skills && JSON.stringify(body.skills), body.player ?? null).run();
+  ).bind(body.id, body.mission, body.cause, body.level, body.scene, Number(body.finished), body.worked === null ? null : Number(body.worked), Number(body.shared), body.seconds, body.skills && JSON.stringify(body.skills), body.player ?? null);
+  // A card stays for a year after the last day somebody played. Once a day is enough to know that.
+  await c.env.DB.batch(body.player ? [saved, c.env.DB.prepare("UPDATE players SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND updated_at < datetime('now', '-1 day')").bind(body.player)] : [saved]);
   return c.json({ saved: true });
 });
 

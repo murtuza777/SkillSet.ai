@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isEmail, isName, signCard, tidyName } from '@/game/player';
+import { isEmail, isName, newerPlayer, signCard, tidyName } from '@/game/player';
 
 const said = { name: ' Ana  B ', email: 'ana@example.org', age: '25-34', work: 'tech' } as const;
 
@@ -12,8 +12,15 @@ describe('the card at the start', () => {
 
   it('sends nothing about a child, and no email of anybody under 16', () => {
     // The email can still be in the form when somebody changes the age afterwards.
-    expect(signCard({ ...said, age: 'child' }, () => 'n1')).toEqual({ id: '', name: 'Ana B' });
+    expect(signCard({ ...said, age: 'child' }, () => 'n1')).toEqual({ id: '', name: 'Ana B', child: true });
     expect(signCard({ ...said, age: '13-15' }, () => 'n1').card).not.toHaveProperty('email');
+  });
+
+  it('lets no old tab bring back or ask again what another tab knows', () => {
+    const mine = signCard(said, () => 'n1'), deleted = { id: '', name: '' };
+    expect(newerPlayer(null, mine)).toBe(mine);
+    expect(newerPlayer(mine, deleted)).toBe(deleted);
+    expect(newerPlayer(mine, null)).toBe(mine);
   });
 
   it('takes names of every language and finds typos in addresses', () => {

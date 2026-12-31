@@ -563,6 +563,13 @@ describe('results', () => {
       expect(await base.DB.prepare('SELECT COUNT(*) AS n FROM players').first()).toEqual({ n: 0 });
     });
 
+    it('knows when somebody played last, so only cards of a year ago go', async () => {
+      await call('/api/players', card);
+      await base.DB.prepare("UPDATE players SET updated_at = '2025-01-01 00:00:00'").run();
+      await call('/api/plays', { ...play, id: crypto.randomUUID(), player: card.id });
+      expect(await base.DB.prepare("SELECT updated_at > '2026-01-01' AS fresh FROM players WHERE id = ?").bind(card.id).first()).toEqual({ fresh: 1 });
+    });
+
     it('deletes a card, and what is left of the games has no name', async () => {
       const id = crypto.randomUUID();
       await call('/api/players', card);

@@ -6,7 +6,7 @@ import type { AdRun } from '@/game/ad';
 import type { Call } from '@/game/calls';
 import { OWN_DOORS } from '@/game/fields';
 import type { Play } from '@/game/play';
-import type { Player } from '@/game/player';
+import { newerPlayer, type Player } from '@/game/player';
 import type { PageSpec } from '@/game/page';
 import type { FieldId, Level, Skin } from '@/game/types';
 import { furthest, NEVER_ASKED, type Asked } from '@/game/vote';
@@ -125,8 +125,8 @@ export const save = (change: Partial<Saved> | ((now: Saved) => Partial<Saved>)) 
 if (typeof window !== 'undefined') window.addEventListener('storage', ({ key, newValue }) => {
   if (key !== KEY || !newValue || !state) return;
   try {
-    const { asked } = JSON.parse(newValue) as Partial<Saved>;
-    state = { ...state, asked: furthest(state.asked, asked) };
+    const { asked, player } = JSON.parse(newValue) as Partial<Saved>;
+    state = { ...state, asked: furthest(state.asked, asked), player: newerPlayer(state.player, player) };
     listeners.forEach((tell) => tell());
   } catch { /* Not ours, so nothing changes. */ }
 });

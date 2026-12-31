@@ -58,7 +58,7 @@ export default function About() {
         <h2 id="keep">What we keep</h2>
         <ul>
           <li>Your progress stays on your own device. Clear your browser data and it is gone.</li>
-          <li>At the start we ask for a username, your age group, what you do and, if you like, an email. We use it to see who the game helps, and the email only for news about a bigger version. Only the maker of the game can see it. Nobody checks it, so any username will do. If you are under 13 we save none of it, and under 16 we do not ask for an email. When you have not played for a year it is deleted.</li>
+          <li>At the start we ask for a username, your age group, what you do and, if you like, an email. We use it to see who the game helps, and the email only for news about a bigger version. Only the maker of the game can see it. Nobody checks it, so any username will do. If you are under 13 we save no card, no results and no vote, and under 16 we do not ask for an email. When you have not played for a year it is deleted.</li>
           <li>We save how far each game got, which skills it showed and how long it took, together with that card. After half a year it is deleted.</li>
           <li>What you type to the crew goes to an AI model on Microsoft Azure to get an answer. We do not store it. Please leave out names and private things.</li>
           <li>The jobs you make can be opened by anyone who has the link. The words you typed to make one are saved with it. If you never finish making it, they are deleted after some days.</li>

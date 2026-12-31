@@ -14,5 +14,5 @@
 @media (max-width: 480px) { .join-card { padding: 64px 12px 20px; } .join .sheet { padding: 22px 18px 20px; } .join .two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-height: 480px) { .join-card { width: min(720px, 100vw); padding-block: 52px 14px; } .join .sheet { padding: 16px 26px 14px; gap: 6px; } .join form { gap: 9px; margin-top: 0; } .join h1 { font-size: 25px; } .join :is(input, select) { min-height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .join-card { animation: none; } }
-/* On paper a slab can not turn into paper. */
-.join .slab.sun:is(:hover, :focus-visible) .face { background: var(--ink); color: var(--paper); }
+/* On paper a slab can not turn into paper, so it stays yellow and only its word moves. */
+.join .slab .face::before { display: none; }

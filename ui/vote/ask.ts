@@ -23,7 +23,7 @@ export const openVote = (moment: Moment, then?: () => void) => {
 /** Asks for a vote if this is a good time for it. `then` is where the player wanted to go: it runs when the card is gone, or at once without one. */
 export const askVote = (moment: Moment, then?: () => void, left?: Left) => {
   const saved = savedNow();
-  if (!busy() && mayAsk(moment, { asked: saved.asked, today: dayOf(new Date()), played: jobsOf(saved).played, seconds: performance.now() / 1000, left })) openVote(moment, then);
+  if (!saved.player?.child && !busy() && mayAsk(moment, { asked: saved.asked, today: dayOf(new Date()), played: jobsOf(saved).played, seconds: performance.now() / 1000, left })) openVote(moment, then);
   else then?.();
 };
 

@@ -50,8 +50,8 @@ const fieldOf = (career: string | null) => FIELDS.find(({ id }) => id === career
 const share = (part: number, all: number) => (all ? `${Math.round((part / all) * 100)}%` : '');
 
 /** Everything in here is put on the page as text, so nothing a player wrote can do anything. */
-const Table = ({ title, about, heads, rows, full }: { title: string; full?: boolean; about?: string; heads: string[]; rows: (string | number | null)[][] }) => (
-  <section className={full ? 'full' : ''}>
+const Table = ({ title, about, heads, rows, full, words }: { title: string; full?: boolean; /** Mostly words and few numbers. */ words?: boolean; about?: string; heads: string[]; rows: (string | number | null)[][] }) => (
+  <section className={`${full ? 'full' : ''} ${words ? 'words' : ''}`}>
     <h2>{title}</h2>
     {about && <p>{about}</p>}
     {rows.length ? (
@@ -78,7 +78,7 @@ const All = ({ stats: { bigger, players, missions, scenes, spend, votes, feedbac
   const people = players.ages.reduce((sum, one) => sum + one.players, 0);
   return (
     <div className="tables">
-      <Table full title="Players" about={`${people} filled in the card at the start, ${players.ages.reduce((sum, one) => sum + one.emails, 0)} of them with an email.${people > players.list.length ? ` These are the newest ${players.list.length}.` : ''} Nobody checked the names and emails.`} heads={['Username', 'Email', 'Age', 'Work', 'Started', 'Finished', 'Bigger version?', 'Joined']} rows={players.list.map((one) => [one.name, one.email, AGES[one.age] ?? one.age, WORKS[one.work] ?? one.work, one.started, one.finished, one.want && `${WANTS[one.want]}${one.pay ? ` (${PAYS[one.pay]})` : ''}`, one.created_at.slice(0, 10)])} />
+      <Table full words title="Players" about={`${people} filled in the card at the start, ${players.ages.reduce((sum, one) => sum + one.emails, 0)} of them with an email.${people > players.list.length ? ` These are the newest ${players.list.length}.` : ''} Nobody checked the names and emails.`} heads={['Username', 'Email', 'Age', 'Work', 'Started', 'Finished', 'Bigger version?', 'Joined']} rows={players.list.map((one) => [one.name, one.email, AGES[one.age] ?? one.age, WORKS[one.work] ?? one.work, one.started, one.finished, one.want && `${WANTS[one.want]}${one.pay ? ` (${PAYS[one.pay]})` : ''}`, one.created_at.slice(0, 10)])} />
       <Table title="How old are they?" heads={['Age', 'Players', 'Share']} rows={players.ages.map(({ age, players: n }) => [AGES[age] ?? age, n, share(n, people)])} />
       <Table title="What do they do?" heads={['Work', 'Players', 'Share']} rows={players.works.map(({ work, players: n }) => [WORKS[work] ?? work, n, share(n, people)])} />
       <Table title="Do they want a bigger version?" about={`${all} ${all === 1 ? 'person' : 'people'} voted.`} heads={['Answer', 'Votes', 'Share']} rows={all ? (Object.keys(WANTS) as Want[]).map((want) => [WANTS[want], wantOf(want), share(wantOf(want), all)]) : []} />
