@@ -11,7 +11,7 @@
     // Static files never wake the Worker, so they cost nothing. What does not exist goes to the Worker:
     // the rules in public/_headers would tell browsers to remember "not found" for a year.
     // The film has to come in parts, or an iPhone does not play it (server/film.ts).
-    "run_worker_first": ["/api/*", "/guide/*"],
+    "run_worker_first": ["/api/*", "/guide/*.mp4"],
     "not_found_handling": "none"
   },
   "vars": {
@@ -24,7 +24,7 @@
     // Dollars per million tokens. Every limit in dollars is counted with these, so keep them right.
     "AI_PRICE_IN": "0.30",
     "AI_PRICE_OUT": "1.20",
-    // One game costs about $0.001, at most $0.004. Inventing a new job costs about $0.01. After a limit the practice crew plays.
+    // One game costs about $0.001, at most $0.004. Inventing a new job costs less than $0.01. After a limit the practice crew plays.
     "AI_DOLLARS_PER_DAY": "1",
     "AI_DOLLARS_PER_MONTH": "10",
     "AI_DOLLARS_PER_VISITOR": "0.01",

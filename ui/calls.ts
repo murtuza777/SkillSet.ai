@@ -113,14 +113,18 @@ const ring = async (field: FieldId) => {
   if (other) add(callFrom(other, field));
 };
 
+/** How often it went wrong in a row. */
+let failed = 0;
 const invent = async (field: FieldId) => {
   setInventing(true);
   const { trust, met } = savedNow();
   const answer = await api.invent(field, drawSize(trust[field], ['mid', 'big']), met);
   const skin = answer.live ? await finish(answer) : answer.why;
-  if (typeof skin !== 'string') { invented.push(skin); ringAt = 0; }
+  if (typeof skin !== 'string') { invented.push(skin); ringAt = 0; failed = 0; }
   // No more for now. Tomorrow, or when the rush is over, there may be some again.
   else if (skin !== 'error') inventAt = Date.now() + 1_800_000;
+  // One bad idea is no reason to wait. A server that has trouble gets more and more time.
+  else inventAt = Date.now() + Math.min(1_800_000, 90_000 * 2 ** failed++);
   setInventing(false);
 };
 
