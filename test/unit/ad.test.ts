@@ -59,6 +59,8 @@ describe('what Walt says', () => {
     expect(matchFact('what time does the film begin', [])).toBe('time');
     expect(matchFact('is the heating ok?', [])).toBe('cold');
     expect(matchFact('how much money is it', [])).toBe('price');
+    for (const [words, id] of [['Is something broken at your place?', 'cold'], ['How much is the tea?', 'tea'], ['How much is popcorn?', 'tea'], ['Is it cold in the room?', 'cold'], ['How long is the film?', 'time'], ['Does everything work?', 'cold'], ['How much is it?', 'price'], ['How many people fit in?', 'seats']]) expect(matchFact(words, []), words).toBe(id);
+    for (const id of QUESTIONS) expect(matchFact(FACTS[id].ask, []), id).toBe(id);
     expect(matchFact('do you like cheese', [])).toBeNull();
     expect(matchFact('is anything broken', ['cold'])).toBeNull();
   });
@@ -204,6 +206,15 @@ describe('Friday', () => {
       for (const { came, stayed } of [party, trouble]) { expect(stayed).toBeLessThanOrEqual(SEATS); expect(stayed).toBeLessThanOrEqual(came); expect(stayed).toBeGreaterThan(0); }
       expect(trouble.events.length).toBeLessThanOrEqual(5);
     }
+  });
+
+  it('counts a warning on the board, and blames nobody for a time that nobody made up', () => {
+    const run = { ...playAd('families', 5, true), tells: false }, warned = { ...run, board: 'NO HEATING. BRING A BLANKET' };
+    expect(friday(warned).stayed).toBeGreaterThan(friday({ ...run, board: 'THE LAST TRAM HOME' }).stayed);
+    expect(friday(warned).events.map(({ text }) => text).join(' ')).not.toContain('Nobody knew');
+    expect(readAdSkills(warned).find(({ id }) => id === 'decide')!.notes[1].ok).toBe(true);
+    const timeless = { ...run, brief: { ...run.brief!, facts: [] }, lines: [], gone: [] };
+    expect(readAdSkills(timeless).find(({ id }) => id === 'delegate')!.notes[1].text).toBe('Quill never heard when the film starts');
   });
 
   it('reads eighteen stars out of a careful night, and few out of a careless one', () => {

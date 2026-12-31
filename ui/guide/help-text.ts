@@ -22,7 +22,7 @@ export const ROUTES: Partial<Record<HelpFlow, Stop[]>> = {
     { name: 'Make it go wrong', scenes: ['plan'] },
     { name: 'Tell Quill', scenes: ['brief'] },
     { name: 'Test the fix', scenes: ['desk', 'direct'] },
-    { name: 'Explain it yourself', scenes: ['dark', 'code', 'light'] },
+    { name: 'Do it without AI', scenes: ['dark', 'code', 'light'] },
     { name: 'Let people try it', scenes: ['rollout'], big: true },
     { name: 'Decide', scenes: ['decide'] },
     { name: 'Write a letter', scenes: ['tell'] },
@@ -42,6 +42,7 @@ export const ROUTES: Partial<Record<HelpFlow, Stop[]>> = {
     { name: 'Choose an ad', scenes: ['choose'] },
     { name: 'Check every line', scenes: ['check'] },
     { name: 'Decide', scenes: ['decide'] },
+    { name: 'Write the board', scenes: ['board'] },
     { name: 'Friday', scenes: ['friday'], end: true },
   ],
 };
@@ -50,7 +51,7 @@ export const ROUTES: Partial<Record<HelpFlow, Stop[]>> = {
 export const TRAINS: Partial<Record<HelpFlow, Record<string, SkillId>>> = {
   job: { meet: 'frame', plan: 'frame', brief: 'delegate', desk: 'check', direct: 'delegate', dark: 'alone', code: 'alone', light: 'check', rollout: 'decide', decide: 'decide', tell: 'explain' },
   page: { meet: 'frame', goal: 'frame', choose: 'decide', notes: 'delegate', why: 'explain' },
-  ad: { meet: 'frame', brief: 'delegate', choose: 'decide', check: 'check', decide: 'decide' },
+  ad: { meet: 'frame', brief: 'delegate', choose: 'explain', check: 'check', decide: 'decide', board: 'alone' },
 };
 
 export interface Help {
@@ -67,7 +68,7 @@ const JOB: Record<string, Help> = {
   brief: { goal: 'Tell Quill what you know', can: ['Yellow notes are what you found out. White sheets are parts of the work.', 'Tap one and Quill has it. Tap again to take it back.', 'Or say it in your own words.'], good: 'Facts, and the part they are about. From a guess, Quill makes a guess.' },
   desk: { goal: 'Find out if it is really fixed', can: ['Do again what broke it before. Then try something new.', 'Ledger tries more things for you.', '"Send it back": Quill tries again. "Ship it": the client gets it.'], good: 'Try what Quill did not think of. Can not break it? Then ship it.' },
   direct: { goal: 'Say what Quill should build', can: ['Choose a plan, or say it yourself.', 'Quill builds exactly that, word for word.'], good: 'Think of a very different day. Is the plan still right?' },
-  dark: { goal: 'Explain it without any AI', can: ['Put the story in the right order.', 'Then tap the step that goes wrong.', 'A wrong tap costs one lamp. You get it back.'], good: 'What does a person do first? Then go one step at a time.' },
+  dark: { goal: 'Tell the story without any AI', can: ['Put the story in the right order.', 'Then tap the step that goes wrong.', 'A wrong tap costs one lamp. You get it back.'], good: 'What does a person do first? Then go one step at a time.' },
   code: { goal: 'Fix it without any AI', can: ['Change the code, then press "Try it".', 'After two tries you may look at the answer.'], good: 'You saw it break. Which line let that happen?' },
   light: { goal: 'Look at both papers', can: ['Left is what broke. Right is what Quill changed.', '"Ship it" gives it to the client. Or go back to the machine.'], good: 'Does the change touch the step that broke? Then it can help.' },
   rollout: { goal: 'Decide who gets it first', can: ['Give the new version to a few people, then to more, or to everyone.', 'Read what they write. Somebody unhappy? Pull it back.'], good: 'Start small. Then a mistake hurts few people, not all.' },
@@ -95,7 +96,8 @@ export const HELP: Record<HelpFlow, Record<string, Help>> = {
     brief: { goal: 'Tell Quill what may go in the ad', can: ['Choose who should come, and up to four facts.', 'Say what people should do, and give Quill a rule.'], good: 'Facts that this reader cares about. And a rule that keeps Quill honest.' },
     choose: { goal: 'Take one of three ads', can: ['Read all three, then take one.', 'You can still change it after that.'], good: 'The one that speaks to your reader. Not the loudest.' },
     check: { goal: 'Check the ad, line by line', can: ['Say for each line who told you that.', 'Strike it out, or send it back with a note.', 'You have one phone call. Ledger counts the numbers.'], good: 'Hold every line next to your papers. In a note, say what is true.' },
-    decide: { goal: 'Decide what the ad says', can: ['Tap one answer, and say why.', 'Then write the big board yourself, without AI.'], good: 'Could you say it to the guests at the door? A board is short and true.' },
+    decide: { goal: 'Decide what the ad says', can: ['Tap one answer.', 'Then say why, in a few words.'], good: 'Could you say it to the guests at the door?' },
+    board: { goal: 'Write the big board without any AI', can: ['Type your own words. They hang over the door at once.', 'Or take one that is ready. Then it is not your own work.'], good: 'A board is short and true, and it says what is on.' },
     friday: { goal: 'See what the ad did', can: ['Watch who comes, and what they ask for.', 'Then read where every line came from.'], good: 'Play it again. Quill makes up other things each time.' },
   },
 };

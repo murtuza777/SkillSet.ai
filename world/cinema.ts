@@ -6,7 +6,7 @@ import { bitsPaint } from './bits-paint';
 import type { Figure } from './people';
 import type { Kit } from './place';
 import { box, build, drawn, moved, type Bit } from './shapes';
-import { BOARD, type Person, type StageState } from './stage';
+import { stage, type Person, type StageState } from './stage';
 import { dice, middle, STOPS } from './town-map';
 import { houseOn, ROOF } from './town-scenery';
 
@@ -120,7 +120,8 @@ export class Cinema {
     const sheet = new MeshStandardMaterial({ map: poster, emissive: '#ffffff', emissiveMap: poster, emissiveIntensity: 0.32, roughness: 0.8 });
     for (const side of [-0.42, 0.42]) add(new Mesh(new PlaneGeometry(0.3, 0.45), sheet), [side, 0.46, WALL]);
 
-    this.write(BOARD);
+    // After a reload the words are there before the house is.
+    this.write(stage().board);
   }
 
   /** Puts the words on the rails, row by row. */

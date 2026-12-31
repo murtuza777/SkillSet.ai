@@ -31,8 +31,8 @@ const Order = ({ mission, play, move, send }: SceneProps & { send: ReturnType<ty
   const options = shuffle(mission.fixes.map((fix, index) => ({ ...fix, index })), play.seed).filter(({ index }) => index !== round.build.fix);
   const { build } = round;
   const needs = mission.files.find(({ name }) => name === build.needs);
-  // Everything found out goes along, and what still breaks. Only the client's guess stays here.
-  const papers = { clues: play.clues.filter((id) => id !== mission.clues[0].id), files: mission.files.map(({ name }) => name) };
+  // Everything found out goes along, and what still breaks. Only guesses stay here.
+  const papers = { clues: play.clues.filter((id) => id !== mission.clues[0].id && !(mission.other && id === 'other')), files: mission.files.map(({ name }) => name) };
   const along = [papers.clues.length > 0 && (papers.clues.length > 1 ? `your ${papers.clues.length} notes` : 'your note'), `all ${papers.files.length} files`, stillWrong(mission, play).length > 0 && 'what still breaks'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
   const { talk } = useTalk(build.idle ? [{ by: 'quill', text: 'Tell me what to build.', stay: true }] : caught ? [{ by: 'quill', text: 'Oh. You never said. I never asked.' }, { by: 'quill', text: 'Tell me what to build.', stay: true }] : [{ by: 'quill', text: 'Is something wrong? All my checks pass.', stay: true }]);
   useShot({ place: 'studio', shot: 'quill', power: true, scoutAway: false, bug: bugIn(mission, play, caught ? 'quill' : 'hidden'), moods: { scout: 'sure', quill: caught ? 'sad' : 'doubt', ledger: caught ? 'doubt' : 'sure' } });

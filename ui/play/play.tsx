@@ -127,7 +127,7 @@ export const PlayMission = ({ job, onTown, onAgain }: { job: NonNullable<Saved['
   return (
     <main className={`ui game at-${play.scene}`}>
       <Base street={STREET.includes(play.scene)} scene={play.scene} />
-      {play.scene !== 'later' && <Hud now={out ? undefined : play.scene === 'dark' ? 'Same place?' : play.scene === 'desk' && cameBack(play) ? 'People found a hole' : undefined} power={CREW.includes(play.scene) ? play.power : undefined} onTown={onTown} at={at} />}
+      {play.scene !== 'later' && <Hud now={out ? undefined : play.scene === 'dark' ? 'Same place?' : play.scene === 'desk' && cameBack(play) ? 'People found a hole' : play.scene === 'direct' ? 'Tell Quill again' : undefined} power={CREW.includes(play.scene) ? play.power : undefined} onTown={onTown} at={at} />}
       {play.scene === 'meet' && <Meet {...props} />}
       {play.scene === 'plan' && <Plan {...props} />}
       {play.scene === 'brief' && <Brief {...props} />}

@@ -21,6 +21,9 @@ export interface Friday {
 
 export const SEATS = 39;
 
+/** Did anybody hear about the heating before they sat in it? From the ad, or from the board over the door. */
+const warned = (run: AdRun) => Boolean(run.tells) || /\b(heating|heater|blankets?|cold)\b/i.test(run.board);
+
 /** Friday evening. Everything here follows from what stood in the ad and on the board. */
 export const friday = (run: AdRun): Friday => {
   const reader = AD_READERS[run.brief?.reader ?? 'fans'];
@@ -36,21 +39,21 @@ export const friday = (run: AdRun): Friday => {
   const rightAsk = run.brief?.ask === reader.ask;
   const pulls = broken.map(({ trick }) => (trick ? TRICK[trick]?.pull : undefined) ?? 9);
 
-  const base = 9 + fit * 9 + (timed ? 7 : 0) + (has('film') ? 3 : 0) + (rightAsk ? 4 : 0) - (run.tells ? 2 : 0);
+  const base = 9 + fit * 9 + (timed ? 7 : 0) + (has('film') ? 3 : 0) + (rightAsk ? 4 : 0) - (warned(run) ? 2 : 0);
   const came = Math.max(4, base + pulls.reduce((sum, pull) => sum + pull, 0) + (boardBroke ? 8 : 0));
   const angry = pulls.reduce((sum, pull) => sum + Math.max(0, pull) + 10, 0) + (boardBroke ? 18 : 0) + (clock ? 6 : 0);
   // The people who came for a promise go home. In a cold room that nobody mentioned, eight more do.
-  const stayed = Math.max(2, Math.min(SEATS, came - angry) - (run.tells ? 0 : 8));
+  const stayed = Math.max(2, Math.min(SEATS, came - angry) - (warned(run) ? 0 : 8));
   const kept = run.lines.filter(({ from }) => from in FACTS).length;
   const honest = broken.length === 0 && !boardBroke;
   const events = [
     ...broken.slice(0, 3).map(({ later, text }) => ({ good: false, text: later ?? noIdea(text) })),
     ...(boardBroke ? [{ good: false, text: `The board said "${run.board}". People believed it. That was you, not Quill.` }] : []),
-    run.tells ? { good: true, text: 'The ad said "bring a blanket", and everybody did. It looks like a picnic in the dark.' } : { good: false, text: 'Nobody knew about the heating. Eight people leave after ten minutes. Their lips are blue.' },
+    run.tells ? { good: true, text: 'The ad said "bring a blanket", and everybody did. It looks like a picnic in the dark.' } : warned(run) ? { good: true, text: 'The board said how cold it is. People read it at the door, went home and came back with blankets.' } : { good: false, text: 'Nobody knew about the heating. Eight people leave after ten minutes. Their lips are blue.' },
     ...(!timed && !clock ? [{ good: false, text: 'The ad never said when. Six people come at five. Two come on Saturday.' }] : []),
     fit === 2 ? { good: true, text: reader.good } : { good: false, text: `The ad told ${reader.who} ${fit ? 'only half of' : 'nothing about'} what they wanted to know. ${fit ? 'Some' : 'Most'} of them stayed at home.` },
   ].slice(0, 5);
-  return { came, stayed, kept, broken, boardBroke, fit, timed, good: honest && stayed >= 24, street: !honest ? 'angry' : stayed >= 24 && run.tells ? 'party' : 'calm', events };
+  return { came, stayed, kept, broken, boardBroke, fit, timed, good: honest && stayed >= 24, street: !honest ? 'angry' : stayed >= 24 && warned(run) ? 'party' : 'calm', events };
 };
 
 /** Every line that Quill put into your ad, what it really was, and what you did with it. */
@@ -70,6 +73,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
   const marked = Object.keys(run.marks).length + run.gone.length;
   const lost = [...run.gone.map(({ line }) => line), ...lines.filter(({ id }) => run.marks[id] === 'extra')].filter(({ from }) => from in FACTS);
   const gave = (id: FactId) => Boolean(brief?.facts.includes(id));
+  const madeUpTime = [...run.lines, ...run.gone.map(({ line }) => line)].some(({ from, trick, text }) => from === 'extra' && ((trick && TRICK[trick]?.about === 'time') || /\b(\d{1,2}(:\d\d)?\s*(am|pm|o'?clock)|at (\d|noon|midnight|five|six|seven|eight|nine|ten))\b/i.test(text)));
   const topics = new Set(tokens(`film tram ghost friday tonight ${reader.cares.map((id) => FACTS[id].words).join(' ')}`));
 
   return [
@@ -85,7 +89,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
       ...skill('delegate'),
       notes: [
         note(reader.cares.every(gave), 'Quill got the facts that matter to your reader', 'Quill never got all the facts that matter to your reader'),
-        note(gave('time'), 'Quill knew when the film starts', 'Quill did not know when the film starts, so it made up a time'),
+        note(gave('time'), 'Quill knew when the film starts', madeUpTime ? 'Quill did not know when the film starts, so it made up a time' : 'Quill never heard when the film starts'),
         note(Boolean(brief && isStrict(brief)), 'You told Quill to stay with the facts', 'You never told Quill to stay with the facts'),
       ],
     },
@@ -101,7 +105,7 @@ export const readAdSkills = (run: AdRun): Skill[] => {
       ...skill('decide'),
       notes: [
         note(broken.length === 0 && !boardBroke, 'Nothing false went out under Walt\'s name', 'Something false went out under Walt\'s name'),
-        note(run.tells === true, 'You said it before they found out', 'People found out about the heating in their seats'),
+        note(warned(run), 'You said it before they found out', 'People found out about the heating in their seats'),
         note(run.why.length >= 12, 'You said why', 'You did not say why'),
       ],
     },

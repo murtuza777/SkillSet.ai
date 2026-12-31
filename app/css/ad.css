@@ -71,5 +71,5 @@
   .lights { left: 10px; right: 10px; top: 64px; width: auto; height: 19dvh; background: #fff1c9; border: 8px solid #5a2036; outline: 3px solid #e9a83a; font-size: min(7.4vw, 5dvh); }
 }
 /* A low screen has no room for the paper over the pens, so it hangs on the other side. */
-@media (min-width: 721px) and (max-height: 760px) and (min-aspect-ratio: 1/1) { .notes-of-walt { right: auto; left: var(--edge); top: 76px; width: min(330px, 28vw); } }
+@media (min-width: 721px) and (max-height: 760px) and (min-aspect-ratio: 1/1) { .notes-of-walt { right: auto; left: var(--edge); top: 114px; width: min(330px, 28vw); } }
 @media (min-width: 721px) and (max-height: 760px) { .ad-decide .held-up { width: 27dvh; margin-bottom: -26px; } .ad-meet .facts .sheet, .notes-of-walt .sheet { font-size: 15px; padding: 11px 16px 17px; } .order .sheet { padding: 11px 16px 14px; font-size: 16px; } .ad-meet .slab.long .face, .pick.tick { font-size: 16px; } .ad-meet .end-side, .ad-brief .end-side, .ad-check .end-side { gap: 8px; } .judge .slab .face { font-size: 16px; } }

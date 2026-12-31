@@ -28,13 +28,15 @@ import { calm, change, IN, OUT, says, slide } from './kit';
 const FEEL = '-';
 
 /** Walt reads your ad. Then the one thing nobody wants to print, and the board that you write alone. */
-export const Decide = ({ run }: { run: AdRun }) => {
+export const Decide = ({ run, onBoard }: { run: AdRun; onBoard: (here: boolean) => void }) => {
   const name = useNamed('Walt');
   const [step, setStep] = useState<'ask' | 'why' | 'told' | 'board'>(run.tells === null ? 'ask' : run.why ? 'board' : 'why');
   const [heard, setHeard] = useState(false);
   const [why, setWhy] = useState('');
   useShot({ place: 'town', shot: step === 'board' ? 'marquee' : 'client-close', street: 'calm', power: true });
   useEffect(() => { music('town'); }, []);
+  // The board is a step of its own, so the sign at the top has to know.
+  useEffect(() => { onBoard(step === 'board'); }, [step, onBoard]);
   const choose = (tells: boolean) => {
     setTimeout(() => { sound('stamp'); happen('shake', 0.5); }, calm() ? 0 : 200);
     change((now) => {
@@ -51,8 +53,8 @@ export const Decide = ({ run }: { run: AdRun }) => {
   const lines = step === 'ask' ? says({ walt: name }, 'read', asked ? 'known' : 'confess') : step === 'why' ? says({ walt: name }, 'why') : step === 'told' ? says({ walt: name }, run.tells ? 'told' : 'silent') : says({ walt: name }, 'board');
   return (
     <div className={`scene end press ad-decide at-${step}`}>
-      <Heading key={step} className="sr">{step === 'board' ? 'Write the big board over the door' : 'The heating is broken. Do you say it in the ad?'}</Heading>
-      <Talk key={step} className="end-say" lines={lines} onEnd={() => setHeard(true)} onSaid={() => { if (step === 'told') setStep('board'); }} />
+      <Heading key={`head-${step}`} className="sr">{step === 'board' ? 'Write the big board over the door' : 'The heating is broken. Do you say it in the ad?'}</Heading>
+      <Talk key={`talk-${step}`} className="end-say" lines={lines} onEnd={() => setHeard(true)} onSaid={() => { if (step === 'told') setStep('board'); }} />
       {step !== 'board' ? (
         <div className="end-side">
           <motion.div className="held-up" initial={{ y: 160, rotate: 14 }} animate={{ y: 0, rotate: 2, transition: { duration: 0.45, ease: OUT } }}><Bill key={run.lines.length} style={styleOf(run)} lines={run.lines} /></motion.div>

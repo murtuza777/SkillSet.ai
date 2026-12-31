@@ -37,6 +37,10 @@ export interface Saved {
   job: Job | null;
   /** Jobs left half done, to go on with later. */
   parked: Record<string, Job>;
+  /** The end of a job that is on the screen. A reload comes back to it, until somebody leaves it. */
+  ending: 'job' | 'page' | 'ad' | null;
+  /** The last ad or front page that people have heard about, so a reload does not tell them twice. */
+  told: string;
   page: PageRun | null;
   ad: AdRun | null;
   made: Skin[];
@@ -72,7 +76,7 @@ export interface PageRun {
   why: string;
 }
 
-const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], known: [], helped: [], asked: NEVER_ASKED, sound: true };
+const EMPTY: Saved = { level: null, seen: {}, best: {}, skills: {}, caught: [], opened: false, job: null, parked: {}, ending: null, told: '', page: null, ad: null, made: [], career: null, trust: { code: 0, marketing: 0, business: 0 }, met: [], calls: [], known: [], helped: [], asked: NEVER_ASKED, sound: true };
 const KEY = 'skillset-1';
 
 const isDoor = (stop?: string) => Boolean(stop && Object.hasOwn(STOPS, stop));

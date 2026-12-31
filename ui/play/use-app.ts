@@ -37,7 +37,7 @@ const machine = (change: Partial<MachineState>) => { const now = stage().machine
  * The client's real app, running in the locked box. What happens in it is played by the machine
  * on the table, and touching the machine does the same as the buttons on the page.
  */
-export const useApp = (mission: Mission, files: CodeFile[], runs: 'before' | 'after', onBroken?: (what: string, how: string, steps: Step[]) => void): App => {
+export const useApp = (mission: Mission, files: CodeFile[], runs: 'before' | 'after', onBroken?: (what: string, how: string, steps: Step[]) => void, onHeld?: (touched: string[]) => void): App => {
   const [screen, setScreen] = useState<Screen | null>(null);
   const [crash, setCrash] = useState('');
   const [on, setOn] = useState<Record<string, boolean>>({});
@@ -53,6 +53,9 @@ export const useApp = (mission: Mission, files: CodeFile[], runs: 'before' | 'af
   const cancel = useRef(() => {});
   const tell = useRef(onBroken);
   useEffect(() => { tell.current = onBroken; }, [onBroken]);
+  const calm = useRef(onHeld);
+  useEffect(() => { calm.current = onHeld; }, [onHeld]);
+  const pressed = useRef(false);
 
   const pull = useCallback((id: string, value: boolean) => {
     levers.current = { ...levers.current, [id]: value };
@@ -67,7 +70,7 @@ export const useApp = (mission: Mission, files: CodeFile[], runs: 'before' | 'af
     setUsed((all) => (all.includes(id) ? all : [...all, id]));
     setDown(id);
     setTimeout(() => setDown((one) => (one === id ? null : one)), 180);
-    if (kind === 'press') { sound('press'); app.current?.press(id); return; }
+    if (kind === 'press') { pressed.current = !id.startsWith('k-'); sound('press'); app.current?.press(id); return; }
     sound('lever');
     pull(id, value);
     app.current?.lever(id, value);
@@ -81,6 +84,13 @@ export const useApp = (mission: Mission, files: CodeFile[], runs: 'before' | 'af
     let first = true;
     let busy = 0;
     const plan: ReturnType<typeof setTimeout>[] = [];
+    // Somebody pressed the button, the whole show is over and nothing went wrong: that held.
+    const still = setInterval(() => {
+      const last = steps.current.at(-1);
+      if (!pressed.current || !last || performance.now() < Math.max(busy, last.at) + QUIET) return;
+      pressed.current = false;
+      if (!said) calm.current?.(steps.current.map(({ id }) => id));
+    }, 200);
     let watch: ReturnType<typeof setInterval> | undefined;
     steps.current = [];
     levers.current = {};
@@ -131,7 +141,7 @@ export const useApp = (mission: Mission, files: CodeFile[], runs: 'before' | 'af
         happen('trace', batch);
       },
     });
-    return () => { clearTimeout(late); plan.forEach(clearTimeout); clearInterval(watch); app.current?.close(); };
+    return () => { clearInterval(still); clearTimeout(late); plan.forEach(clearTimeout); clearInterval(watch); app.current?.close(); };
   }, [mission, files, runs, run, touch]);
 
   const again = useCallback(() => { cancel.current(); setScreen(null); setCrash(''); setOn({}); setUsed([]); setBroken(null); setRun((n) => n + 1); }, []);

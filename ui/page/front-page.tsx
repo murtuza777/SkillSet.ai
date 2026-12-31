@@ -308,7 +308,7 @@ export const FrontPage = ({ run, onTown, onAgain }: { run: PageRun; onTown: () =
     told.current = true;
     // Taste gets no stars. But when most of it does not help the readers, people hear about that.
     const helps = READERS[run.reader].weigh(run.page!).filter(({ good }) => good).length > 1;
-    save((now) => ({ best: { ...now.best, post: { stars: 0, good: true } }, ...wordOfMouth(now, 'marketing', 'Ines', helps) }));
+    save((now) => (now.told === run.id ? {} : { told: run.id, best: { ...now.best, post: { stars: 0, good: true } }, ...wordOfMouth(now, 'marketing', 'Ines', helps) }));
     // One report per scene is enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.scene]);
