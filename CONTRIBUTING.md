@@ -169,7 +169,7 @@ Talk to us first, because a career needs people who know the work, and a set of 
 
 **How the two halves talk:** the screens say what should be seen (`setStage({ place, shot, machine, bug })` in `world/stage.ts`), and the world shows it. The world never decides anything about the game.
 
-[docs/PLAN.md](docs/PLAN.md) explains the game and the technique behind it. [docs/RUN-IT.md](docs/RUN-IT.md) is for whoever runs it.
+[docs/RUN-IT.md](docs/RUN-IT.md) is for whoever runs it.
 
 ## How we write
 

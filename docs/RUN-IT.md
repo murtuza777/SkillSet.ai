@@ -120,8 +120,6 @@ The same as plain data:
 curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuzaali777.workers.dev/api/stats
 ```
 
-What the numbers should tell you is in [PLAN.md](PLAN.md#what-we-count).
-
 ## Picture quality
 
 It follows the device, and goes down by itself when a device is slow. To look at one yourself, open the site with `?world=high`, `mid`, `low`, `still` or `off`.

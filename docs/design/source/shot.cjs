@@ -1,4 +1,0 @@
-// node shot.cjs name w h dpr "url"
-const {chromium}=require('playwright'); (async()=>{ const [,,n,w,h,d,u]=process.argv; const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
- const p=await b.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:+d}); p.on('console',m=>{const t=m.text(); if(!/GPU stall|GL Driver/.test(t)) console.log(t.slice(0,600))}); p.on('pageerror',e=>console.log('ERR',e.message));
- await p.goto('http://127.0.0.1:4173/'+u); await p.waitForFunction(()=>(document.title==='done'&&(window.iconsReady??true))||document.title==='fail',null,{timeout:170000}); await p.waitForLoadState('networkidle'); await p.evaluate(()=>document.fonts.ready); await p.screenshot({omitBackground:true,path:`${n.startsWith("/")?n:"out/"+n}.png`,timeout:120000}); console.log(n,await p.title()); await b.close(); })();
