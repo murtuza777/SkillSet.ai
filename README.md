@@ -125,7 +125,7 @@ npm run deploy
 
 **Another address or account?** Change `name` in `wrangler.jsonc`, and set the GitHub variable `SITE_URL` to the new address, so shared links show the picture. In a new account, run `npx wrangler d1 create skillset-ai-db` and put its id in `wrangler.jsonc`.
 
-**Your numbers** (starts, finishes, shares, votes and notes):
+**Your numbers** (votes for a bigger version, starts, finishes, where people stop, notes, and what the AI cost each day) are at `/numbers`, for example https://skillset-ai-web.mdmurtuzaali777.workers.dev/numbers. No link leads there. It asks for your `OWNER_KEY`. The same as JSON:
 
 ```bash
 curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuzaali777.workers.dev/api/stats
@@ -141,6 +141,7 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuza
 | `game/families/` | Rosa, Theo, Mina and June: the client's app, causes, fixes and checks |
 | `game/calls.ts`, `game/trust.ts` | Who calls and when, and your good name |
 | `game/fields.ts` | The three careers |
+| `game/vote.ts`, `ui/vote/` | The question if people want a bigger version: when it may come up, and the card |
 | `game/ad*.ts`, `ui/ad/` | Walt's job: the ad, its readers and the score |
 | `ui/guide/` | The guide for new players: a film (`public/guide/`), and the same in words |
 | `world/` | The live 3D world: town, van, studio, crew, the machine, the bugs, the camera. Plain [three.js](https://threejs.org), no React inside |
@@ -160,7 +161,7 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuza
 
 ## Privacy
 
-The game is saved on the player's device. The server keeps anonymous results, the problems the AI invents, and the notes people send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. The full list is on the site under "How it works and what we keep".
+The game is saved on the player's device. The server keeps anonymous results, the problems the AI invents, and the votes and notes people send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. The full list is on the site under "How it works and what we keep".
 
 ## Licence
 
