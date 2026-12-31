@@ -1,0 +1,38 @@
+# What changed
+
+Newest first. There are no numbered releases: everything on `main` goes live by itself, so the days are the versions.
+
+## 31 December 2026
+
+- **The guide is a film of the real game now**, for phones and for wide screens. It opens at the step you are in.
+- **One thing at a time on every screen:** one panel, one voice, one next step.
+- The people in the problems that the AI made ahead of time have real voices.
+- A second person speaks for themselves, and a company has one name everywhere.
+- Every word stays readable on the smallest phones.
+- **Limits for what the AI may cost** in a month and for each visitor, next to the one for a day. When one is reached, the practice crew takes over, and the game says so.
+- You can play a made-up job a second time.
+- The beam of the lighthouse no longer shines into your eyes.
+
+## 30 December 2026
+
+- **The whole game is one live 3D world:** drive through the town at night, watch the machine, catch the bugs and keep them in jars.
+- **A real AI plays Quill and the clients.** When it is off, the practice crew takes over.
+- **The AI invents new problems**, before you play and while you play. Plain code proves each one first.
+- **Three careers:** programming, marketing and business.
+- **Your good name grows.** Shops call first, then companies, then world companies, where you give your work to a few people before everybody gets it.
+- A business quarter and a row of towers, and a studio that grows with you.
+- New jobs: Walt's cinema needs an honest ad, and June's report wants to close on Mondays.
+- Everybody speaks with a recorded voice. New music, and sounds that do not crackle on slow computers.
+- You start with a bug and not with a menu.
+- Many ways to get stuck, lose a job or see a black page are gone.
+
+## 29 December 2026
+
+- **SkillSet starts again as a game.** You run a crew of AI agents and answer for the result.
+- The first jobs: an order that is charged twice, a table that is booked twice, a reminder on the wrong day, and a front page for a newspaper.
+- A limit for what the AI may cost in a day.
+- The site goes live by itself after every change.
+
+## April 2026
+
+- The first SkillSet was something else: a site to learn skills together, with learning paths, chat and project rooms. It is no longer part of this repository, only of its history.

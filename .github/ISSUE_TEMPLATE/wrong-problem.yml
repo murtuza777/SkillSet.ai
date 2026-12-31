@@ -1,0 +1,42 @@
+name: A problem in the game is wrong
+description: The story does not fit, a number is off, the right repair fails, or a client says something strange
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: An AI invents most problems. Code proves them, but the words can still be wrong. Your report makes the next ones better.
+  - type: input
+    id: title
+    attributes:
+      label: The title of the job
+      description: The big words on the sign when you arrive, and the name of the shop or company.
+      placeholder: The tea house that forgot a promise, Nettle & Steam
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of mistake is it?
+      options:
+        - The story and the machine do not fit together
+        - A number, a date or a rule is wrong
+        - A right repair is called wrong, or a wrong one right
+        - The clue gives the answer away, or does not help
+        - None of the choices is a good one
+        - It names a real company or person
+        - The words are hard to understand
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What was wrong?
+      description: What did it say, and what should it say?
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: The link to the job
+      description: If you have one. "Show a friend" at the end of a job gives it to you.

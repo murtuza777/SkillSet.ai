@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      # The types have to fit the version of three.js, so the two go together.
+      three:
+        patterns: [three, '@types/three']
+      # Major versions are in no group: they come one by one.
+      small-steps:
+        patterns: ['*']
+        exclude-patterns: [three, '@types/three']
+        update-types: [minor, patch]
+    ignore:
+      # Its number follows the version of Node we use.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
