@@ -28,7 +28,7 @@ A free 3D browser game about the skills that still matter when AI can do the wor
 
 **There is no list of levels.** Who calls, when and with what problem is drawn at random. The AI invents the companies and their problems, before you play and while you play, and plain code proves each one before you see it. Every company in the game is made up.
 
-New here? Scout shows you around in your first job. You can switch the guide off and on at the top.
+New here? Press **Guide**, on the first screen or at the top. It opens a short film of the game itself that explains everything, and it starts at the step you are in. Who would rather read can read.
 
 - **What it is and why:** [docs/IDEA.md](docs/IDEA.md)
 - **How the game works, costs, tests, launch:** [docs/PLAN.md](docs/PLAN.md)
@@ -142,7 +142,7 @@ curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuza
 | `game/calls.ts`, `game/trust.ts` | Who calls and when, and your good name |
 | `game/fields.ts` | The three careers |
 | `game/ad*.ts`, `ui/ad/` | Walt's job: the ad, its readers and the score |
-| `ui/guide/` | The guide for new players |
+| `ui/guide/` | The guide for new players: a film (`public/guide/`), and the same in words |
 | `world/` | The live 3D world: town, van, studio, crew, the machine, the bugs, the camera. Plain [three.js](https://threejs.org), no React inside |
 | `ui/`, `app/` | Everything made of words: talk, choices, papers, sound, styles |
 | `server/` | The API: Azure model, prompts, limits, results. `case-job.ts` tells the AI how to invent a problem |

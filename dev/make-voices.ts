@@ -39,7 +39,6 @@ const KNOWN = new Set(`
   ui/play/working.tsx lines[n]
   ui/play/brief.tsx thanks|\`\${client.name} sent me \${name}. I keep it.\`
   ui/play/plan.tsx what|mission.sana.plan|mission.wording.sure
-  ui/guide/guide.tsx line.text
   ui/ad/kit.ts text
   ui/play/desk.tsx words|mission.sana.desk
   ui/page/front-page.tsx line|reader.truth|text

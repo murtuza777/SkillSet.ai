@@ -46,7 +46,7 @@ You do not get the same problem twice until you have seen the others. All compan
 
 No menu and no explanation. Quill shouts "FIXED!", you order a burger, you cut the wifi, and the till charges twice. The bug climbs out and you drop a jar over it. Then come the two questions, and the phone rings.
 
-**The guide:** in the first job, Scout says one short sentence at each new step and a yellow ring shows where to look. A bar at the top shows which step you are on. "Help" is always at the top. The guide can be switched off, and on again.
+**The guide:** a film of the game itself, a minute and a half long, behind the "Guide" button that is always at the top. It is really played, step by step, by a script: no drawings, no made-up screens. It opens at the part you are in, has one button for each part, captions, a version for phones, and the same in words for everybody who would rather read. On the screen itself there is only ever one thing to do: the world on one side, one panel on the other, one next step.
 
 ### One night, step by step
 
@@ -166,14 +166,14 @@ These are estimates from our real prompts at $0.30 in and $1.20 out for a millio
 
 | | Result |
 |---|---|
-| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 416 automatic tests |
+| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 413 automatic tests |
 | API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics, a slow AI, missing files, inventing problems | 32 automatic tests |
 | Full plays in a real browser, desktop and phone, all three levels, with and without a pretend AI | Work from start to end |
 | Hostile code in the locked box: page, storage, network, endless loops, endless memory, faked results | All blocked. Code that eats memory without end crashed the tab with the first, longer timer. With the shorter one it is stopped, but on a weak device it could still happen. A refresh brings the game back |
 | Every town job in a real browser: phone, small phone, desktop, keyboard only, reduced motion, without 3D, and lost on purpose | Work from start to end |
 | Keyboard only, refresh in the middle, broken save, nine screen widths | Work |
 | The real AI on the live site: talking, repairing, checking, ads, front page, new jobs | Works. Most questions take 1 to 4 seconds. When the model is slow, the game asks a second time and takes the first answer. A vague order often gets a wrong repair, a precise one mostly a right one, and that is the game |
-| Sound: 1,400 recorded lines, one voice at a time, music without drop-outs in our measurements | Works. A speech recogniser understood nearly all lines. Nobody has listened to all of them yet |
+| Sound: 1,274 recorded lines, one voice at a time, music without drop-outs in our measurements | Works. A speech recogniser understood nearly all lines. Nobody has listened to all of them yet |
 | A file that is missing for a moment, for example while a new version goes live, or no net for some seconds | The page tries again by itself, and never reloads a game that is in use |
 | Accessibility scan of the screens (WCAG AA) | No known problems |
 
