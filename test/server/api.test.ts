@@ -5,7 +5,7 @@ import { azureReply, fakeAzure } from '../../dev/fake-ai';
 import type { Draft, Facts } from '../../game/case-rules';
 import { CASES } from '../../game/cases';
 import { FIRST } from '../../game/cases/first';
-import { buildMission } from '../../game/mission';
+import { buildMission, FAMILIES } from '../../game/mission';
 import { SKINS } from '../../game/skins';
 import { chatUrl } from '../../server/ai';
 import app from '../../server/index';
@@ -227,6 +227,84 @@ describe('problems that the AI invents', () => {
   });
 });
 
+describe('what is not paid for twice', () => {
+  const papers = { ...rosa, text: '', clues: ['log'], files: ['app.js', 'send.js'], current: {} };
+  const kept = async () => (await base.DB.prepare('SELECT COUNT(*) AS n FROM answers').first<{ n: number }>())!.n;
+  beforeEach(async () => { await base.DB.prepare('DELETE FROM answers').run(); });
+
+  it('asks a few times for the same papers, and then draws one of the answers', async () => {
+    const run = vi.fn(fakeAzure);
+    const answers = [];
+    for (let i = 0; i < 6; i++) answers.push((await call('/api/build', papers, { AI_FETCH: run })).data);
+    expect(run).toHaveBeenCalledTimes(3);
+    for (const answer of answers) expect(answer).toMatchObject({ live: true, files: { 'send.js': expect.any(String) as string } });
+    // Another mission, other papers or another model is another question.
+    await call('/api/build', { ...papers, files: ['send.js'] }, { AI_FETCH: run });
+    await call('/api/build', papers, { AI_FETCH: run, AI_MODEL: 'better-model' });
+    expect(run).toHaveBeenCalledTimes(5);
+  });
+
+  it('never keeps an answer to words that a player typed, and none for work that comes back', async () => {
+    const run = vi.fn(fakeAzure);
+    for (const more of [{ text: 'send it once' }, { failed: [{ id: 'twice', why: 'still two' }] }, { current: { 'app.js': 'exports.x = 1' } }]) await call('/api/build', { ...papers, ...more }, { AI_FETCH: run });
+    await call('/api/ad', { reader: 'late', facts: ['pretzel'], ask: 'come', rule: 'true', text: 'be nice' }, { AI_FETCH: run });
+    expect(await kept()).toBe(0);
+  });
+
+  it('keeps no answer that helps nobody, and none at all when the owner says so', async () => {
+    const lazy = async () => azureReply(JSON.stringify({ say: 'Hm.', plain: '', files: [] }));
+    await call('/api/build', papers, { AI_FETCH: lazy });
+    await call('/api/build', papers, { AI_ANSWERS_KEPT: '0' });
+    expect(await kept()).toBe(0);
+  });
+
+  it('answers a question it knows by heart without the AI', async () => {
+    const run = vi.fn(fakeAzure), mission = buildMission(SKINS[0], 'lost-answer');
+    const known = mission.questions.find(({ clue }) => clue)!;
+    const { data } = await call('/api/talk', { ...rosa, text: `${known.label} ${known.words.join(' ')}`, before: [] }, { AI_FETCH: run });
+    expect(data).toEqual({ live: true, say: known.say, clue: known.clue });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('asks the AI when a sentence says too little to be sure', async () => {
+    for (const text of ['How are you?', 'What is the time?', 'Can you help me?', 'Is it your first time?']) {
+      const run = vi.fn(fakeAzure);
+      await call('/api/talk', { mission: 'theo', cause: Object.keys(FAMILIES[SKINS.find(({ id }) => id === 'theo')!.family].causes)[0], text, before: [] }, { AI_FETCH: run });
+      expect(run, text).toHaveBeenCalled();
+    }
+  });
+
+  it('does not keep work on a file that nobody gave, or that changed nothing', async () => {
+    const mission = buildMission(SKINS[0], 'lost-answer'), app = mission.files.find(({ name }) => name === 'app.js')!;
+    for (const files of [[{ name: 'server.js', code: 'exports.x = 1' }], [{ name: 'app.js', code: app.code }]]) await call('/api/build', papers, { AI_FETCH: async () => azureReply(JSON.stringify({ say: 'Done!', plain: 'x', files })) });
+    expect(await kept()).toBe(0);
+  });
+
+  it('fills a gap when old answers were deleted', async () => {
+    for (let i = 0; i < 3; i++) await call('/api/build', papers);
+    await base.DB.prepare('DELETE FROM answers WHERE n = 0').run();
+    await call('/api/build', papers);
+    expect(await kept()).toBe(3);
+  });
+
+  it('invents nothing while there are ready problems this player has not had', async () => {
+    await base.DB.prepare('DELETE FROM cases').run();
+    await base.DB.prepare("INSERT INTO cases (id, field, size, trap, made, proven, skin) VALUES ('c-ready', 'code', 'mid', 'x', 'ahead', 1, '{}')").run();
+    const run = vi.fn(fakeAzure);
+    expect((await call('/api/cases', { field: 'code', size: 'mid' }, { AI_FETCH: run })).data).toEqual({ live: false, why: 'limit' });
+    expect(run).not.toHaveBeenCalled();
+    expect((await call('/api/cases', { field: 'code', size: 'mid', had: ['c-ready'] })).data.live).toBe(true);
+    expect((await call('/api/cases', { field: 'code', size: 'shop' })).data.live).toBe(true);
+  });
+
+  it('starts a new job only when there is money left to finish it', async () => {
+    const env = { AI_DOLLARS_TO_INVENT: '0.01', AI_PRICE_IN: '0.001', AI_PRICE_OUT: '1', AI_FETCH: (async (url, init) => { const reply = await (await fakeAzure(url, init)).json() as { choices: { message: { content: string } }[] }; return azureReply(reply.choices[0].message.content, { prompt_tokens: 1, completion_tokens: 5500 }); }) as typeof fetch };
+    const wish = (place: string) => call('/api/missions', { wish: place, field: 'code', size: 'shop' }, env, '10.5.5.5');
+    expect((await wish('a cinema')).data.live).toBe(true);
+    expect((await wish('a gym')).data).toEqual({ live: false, why: 'limit' });
+  });
+});
+
 describe('money', () => {
   it('counts the real price', async () => {
     const before = await spent();
@@ -281,17 +359,33 @@ describe('money', () => {
     expect((await call('/api/status', undefined, tiny, '10.7.7.6')).data).toEqual({ live: false, why: 'used' });
   });
 
-  it('gives one visitor five times their part at most, however many calls break or run at once', async () => {
-    const before = (await spent()).micros, run = vi.fn(async () => { throw new Error('timeout'); });
+  it('gives one visitor three times their part at most, however many calls break or run at once', async () => {
+    const asked = async () => (await base.DB.prepare("SELECT SUM(times) AS n FROM visits WHERE kind = 'ai'").first<{ n: number }>())!.n;
+    const before = (await spent()).micros, already = await asked(), run = vi.fn(async () => { throw new Error('timeout'); });
     const mine = { ...priced, AI_FETCH: run, AI_DOLLARS_PER_VISITOR: '0.002' };
     const answers = await Promise.all(Array.from({ length: 30 }, () => call('/api/check', { ...rosa, text: 'hello' }, mine, '10.7.7.4')));
     // It is only busy. Nobody hears that everything is used up, and what was not asked does not count.
     expect(answers.every(({ data }) => data.why === 'error')).toBe(true);
     expect(run.mock.calls.length).toBeLessThan(30);
-    expect(await base.DB.prepare("SELECT times FROM visits WHERE kind = 'ai' ORDER BY rowid DESC LIMIT 1").first()).toEqual({ times: run.mock.calls.length });
+    expect(await asked() - already).toBe(run.mock.calls.length);
     expect((await call('/api/status', undefined, mine, '10.7.7.4')).data).toEqual({ live: true });
-    expect((await spent()).micros - before).toBeLessThanOrEqual(10_000);
+    expect((await spent()).micros - before).toBeLessThanOrEqual(6_000);
+    // Now every question gets a no, and a no writes nothing.
+    const table = async () => JSON.stringify((await base.DB.prepare('SELECT * FROM visits ORDER BY who, kind').all()).results), full = await table(), write = vi.spyOn(base.DB, 'batch');
+    for (let i = 0; i < 5; i++) await call('/api/check', { ...rosa, text: 'hello' }, mine, '10.7.7.4');
+    expect(await table()).toBe(full);
+    expect(write).not.toHaveBeenCalled();
+    write.mockRestore();
     expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...mine, AI_FETCH: priced.AI_FETCH }, '10.7.7.3')).data.live).toBe(true);
+  });
+
+  it('lets one rented network take a fifth of the day at most, and nobody else notices', async () => {
+    const before = (await spent()).micros, broken = { ...priced, AI_FETCH: async () => { throw new Error('timeout'); }, AI_DOLLARS_PER_VISITOR: '0.002', AI_DOLLARS_TO_INVENT: '0.005', AI_DOLLARS_PER_DAY: String((before + 100_000) / 1e6) };
+    const most = (before + 100_000) / 5;
+    // Two hundred homes in one network of the new kind, and each asks until it gets a no.
+    for (let home = 0; home < 200; home += 20) await Promise.all(Array.from({ length: 20 }, (_, i) => call(i % 2 ? '/api/check' : '/api/cases', i % 2 ? { ...rosa, text: 'hello' } : { field: 'code', size: 'shop', had: CASES.map(({ id }) => id) }, broken, `2001:db8:9:${(home + i + 1).toString(16)}::1`)));
+    expect((await spent()).micros - before).toBeLessThanOrEqual(most);
+    expect((await call('/api/check', { ...rosa, text: 'hello' }, { ...broken, AI_FETCH: priced.AI_FETCH }, '2001:db8:10:1::1')).data.live).toBe(true);
   });
 
   it('keeps the money for new jobs apart from the money for playing', async () => {
@@ -406,11 +500,28 @@ describe('results', () => {
     expect(await base.DB.prepare('SELECT scene, finished, worked, shared, seconds, skills FROM plays WHERE id = ?').bind(play.id).first()).toEqual({ scene: 'later', finished: 1, worked: 1, shared: 1, seconds: 900, skills: '{"frame":3}' });
   });
 
+  it('takes the results of every kind of job, in every place they have', async () => {
+    const all = { rosa: ['meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'decide', 'tell', 'later'], walt: ['meet', 'brief', 'choose', 'check', 'decide', 'friday'], post: ['meet', 'goal', 'choose', 'notes', 'why', 'later'] };
+    for (const [mission, scenes] of Object.entries(all)) for (const scene of scenes) expect((await call('/api/plays', { ...play, id: crypto.randomUUID(), mission, cause: 'none', scene })).data, `${mission} ${scene}`).toEqual({ saved: true });
+  });
+
+  it('takes no results from a game that does not exist', async () => {
+    for (const odd of [{ mission: 'buy-my-stuff' }, { scene: 'hello-owner' }]) expect((await call('/api/plays', { ...play, ...odd })).status).toBe(400);
+    expect((await call('/api/plays', { ...play, id: crypto.randomUUID(), mission: 'c-17398ac1-64b1' })).data).toEqual({ saved: true });
+  });
+
   it('keeps the owner page closed', async () => {
     expect((await call('/api/stats')).status).toBe(404);
     const open = await app.fetch(new Request('http://game.test/api/stats', { headers: { authorization: 'Bearer secret' } }), { ...base, OWNER_KEY: 'secret' });
     expect(((await open.json()) as { missions: unknown[] }).missions.length).toBeGreaterThan(0);
     expect((await app.fetch(new Request('http://game.test/api/stats', { headers: { authorization: 'Bearer ' } }), { ...base, OWNER_KEY: '' })).status).toBe(404);
+  });
+
+  it('lets nobody guess the owner key all day', async () => {
+    const knock = async (key: string, ip: string) => (await app.fetch(new Request('http://game.test/api/stats', { headers: { authorization: `Bearer ${key}`, 'cf-connecting-ip': ip } }), { ...base, OWNER_KEY: 'secret' })).status;
+    for (let i = 0; i < 20; i++) expect(await knock(`guess ${i}`, '10.4.4.4')).toBe(404);
+    expect(await knock('secret', '10.4.4.4')).toBe(404);
+    expect(await knock('secret', '10.4.4.5')).toBe(200);
   });
 
   describe('a vote for a bigger version', () => {
@@ -449,8 +560,8 @@ describe('results', () => {
 
     it('stops one address that votes all day', async () => {
       const answers = [];
-      for (let n = 0; n < 201; n++) answers.push((await call('/api/votes', { ...vote, id: crypto.randomUUID() }, {}, '10.9.9.9')).data.saved);
-      expect(answers.filter(Boolean)).toHaveLength(200);
+      for (let n = 0; n < 101; n++) answers.push((await call('/api/votes', { ...vote, id: crypto.randomUUID() }, {}, '10.9.9.9')).data.saved);
+      expect(answers.filter(Boolean)).toHaveLength(100);
       expect((await call('/api/votes', { ...vote, id: crypto.randomUUID() }, {}, '10.9.9.8')).data).toEqual({ saved: true });
     });
 
@@ -468,6 +579,25 @@ describe('results', () => {
     const from = async (site: string) => (await app.fetch(new Request('http://game.test/api/check', { method: 'POST', body: JSON.stringify({ ...rosa, text: 'hello' }), headers: { 'sec-fetch-site': site, 'cf-connecting-ip': '10.6.6.6' } }), base)).status;
     expect(await from('cross-site')).toBe(403);
     expect(await from('same-origin')).toBe(200);
+    // A browser too old to say it still names the page.
+    const old = async (origin: string) => (await app.fetch(new Request('http://game.test/api/check', { method: 'POST', body: JSON.stringify({ ...rosa, text: 'hello' }), headers: { origin, 'cf-connecting-ip': '10.6.6.5' } }), base)).status;
+    expect(await old('https://evil.test')).toBe(403);
+    expect(await old('null')).toBe(403);
+    expect(await old('http://game.test')).toBe(200);
+  });
+
+  it('stops a rush before the database hears of it', async () => {
+    const keys: string[] = [];
+    const RUSH = { limit: async ({ key }: { key: string }) => { keys.push(key); return { success: false }; } };
+    expect((await call('/api/check', { ...rosa, text: 'hello' }, { RUSH, DB: undefined as unknown as D1Database }, '2001:db8:1:2::9')).status).toBe(429);
+    expect(keys).toEqual(['2001:db8:1:2']);
+  });
+
+  it('answers with headers that let no page use it as anything else', async () => {
+    const { headers } = await app.fetch(new Request('http://game.test/api/status'), base);
+    expect(headers.get('x-content-type-options')).toBe('nosniff');
+    expect(headers.get('cache-control')).toBe('no-store');
+    expect(headers.get('content-security-policy')).toContain("default-src 'none'");
   });
 
   it('writes nothing any more for somebody who is over a limit', async () => {

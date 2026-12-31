@@ -2,13 +2,14 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
-import { AD_READERS, ASKS, FACTS, repairAds, repairLine, type AskId, type FactId, type ReaderId } from '../game/ad';
+import { AD_READERS, ASKS, FACTS, repairAds, repairLine, type AdRun, type AskId, type FactId, type ReaderId } from '../game/ad';
 import { draftRules, mendWith, readForm, rightOf, storyRules, toCase, withLazy, type Draft, type Order } from '../game/case-rules';
 import { CASES } from '../game/cases';
 import { FAMILIES, buildMission } from '../game/mission';
 import { pageRules, READERS } from '../game/page';
+import type { Scene } from '../game/play';
 import { SKINS } from '../game/skins';
-import { bestMatch } from '../game/text';
+import { bestMatch, tokens } from '../game/text';
 import { draw } from '../game/traps';
 import type { Skin } from '../game/types';
 import { MOMENTS, PAY_ORDER, WISHES, type Wish } from '../game/vote';
@@ -18,7 +19,8 @@ import { badRule, draftJob, heard, mendDraft, mendStory, readStory, readerJob, s
 import type { Env } from './env';
 import { inParts } from './film';
 import { build, changePage, listen, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
-import { allow, gone, usedUp } from './money';
+import { allow, gone, homeOf, roomToInvent, timesOf, usedUp } from './money';
+import { reused } from './reuse';
 
 const app = new Hono<{ Bindings: Env }>();
 type Ctx = Context<{ Bindings: Env }>;
@@ -77,7 +79,19 @@ const asked = async <T>(c: Ctx, job: Job<T>, inventing = false) => {
 };
 
 /** Another website must not play with our AI through the browsers of its visitors. Every newer browser says where a request comes from. */
-app.use('/api/*', async (c, next) => (c.req.method !== 'GET' && c.req.header('sec-fetch-site') === 'cross-site' ? c.json({ error: 'Not from here' }, 403) : next()));
+app.use('/api/*', async (c, next) => {
+  // Every browser of today says where a request comes from. An older one still names the page.
+  const site = c.req.header('sec-fetch-site'), origin = c.req.header('origin');
+  if (c.req.method !== 'GET' && (site === 'cross-site' || (!site && origin && origin !== new URL(c.req.url).origin))) return c.json({ error: 'Not from here' }, 403);
+  // Far more than a whole class needs. What is over it never reaches the database. It still counts as a request to the Worker.
+  const calm = await c.env.RUSH?.limit({ key: homeOf(c.req.header('cf-connecting-ip') ?? 'local') });
+  if (calm && !calm.success) return c.json({ error: 'Too fast. Wait a minute.' }, 429, { 'retry-after': '60' });
+  await next();
+  c.header('x-content-type-options', 'nosniff');
+  c.header('content-security-policy', "default-src 'none'; frame-ancestors 'none'");
+  c.header('referrer-policy', 'no-referrer');
+  if (!c.res.headers.has('cache-control')) c.header('cache-control', 'no-store');
+});
 
 app.get('/api/status', async (c) => {
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
@@ -91,12 +105,15 @@ app.post('/api/talk', async (c) => {
   if (body instanceof Response) return body;
   const mission = await findMission(c, body);
   if (!mission) return missing(c);
+  const open = untold(mission, body.before);
+  // Somebody who types nearly the words of a ready question gets its answer. That needs no AI.
+  const plain = isOn(c.env) && tokens(body.text).length >= 3 && bestMatch(body.text, open, ({ label, words }) => `${label} ${words.join(' ')}`, 3);
+  if (plain) return c.json({ live: true, say: plain.say, clue: plain.clue });
   const result = await asked(c, talk(mission, body.before, body.text));
   if (!result.live) return c.json(result);
   // The AI can only point at a fact the client really knows. It can't invent a clue.
   // For a known fact the client says it in the words we recorded with a real voice.
   // Sometimes the AI tells one in its own words and forgets to say so. Three words of it in common give it away.
-  const open = untold(mission, body.before);
   const known = open.find((question) => question.id === result.value.fact) ?? bestMatch(result.value.say, open, ({ say }) => say, 3);
   return c.json({ live: true, say: known?.say ?? (result.value.say || 'Hm. I really do not know, sorry.'), clue: known?.clue });
 });
@@ -106,7 +123,10 @@ app.post('/api/build', async (c) => {
   if (body instanceof Response) return body;
   const mission = await findMission(c, body);
   if (!mission) return missing(c);
-  const result = await asked(c, build(mission, body, body.current));
+  const job = build(mission, body, body.current);
+  // Only ready-made cards in the envelope, and Quill's first try: others send exactly the same.
+  const common = !body.text && !body.failed.length && !Object.keys(body.current).length;
+  const result = common ? await reused(c.env, job, () => asked(c, job), ({ files }) => !body.files.includes(mission.needs.file) || files.some(({ name, code }) => body.files.includes(name) && mission.files.some((file) => file.name === name && file.code.trim() !== code.trim()))) : await asked(c, job);
   if (!result.live) return c.json(result);
   const { say, plain } = result.value;
   // Quill can only touch files that were in the envelope.
@@ -148,7 +168,8 @@ const facts = (most: number) => z.array(z.enum(Object.keys(FACTS) as [FactId, ..
 app.post('/api/ad', async (c) => {
   const body = await read(c, z.object({ reader: z.enum(Object.keys(AD_READERS) as [ReaderId, ...ReaderId[]]), facts: facts(4), ask: z.enum(Object.keys(ASKS) as [AskId, ...AskId[]]), rule: z.enum(['only', 'big', 'free', 'own']), text: z.string().trim().max(240) }));
   if (body instanceof Response) return body;
-  const result = await asked(c, writeAd(body));
+  const job = writeAd(body);
+  const result = body.text ? await asked(c, job) : await reused(c.env, job, () => asked(c, job), (value) => Boolean(repairAds(value, body)));
   if (!result.live) return c.json(result);
   // The game needs true lines and invented ones in every ad. If the answer does not have them, the practice version writes.
   const ads = repairAds(result.value, body);
@@ -211,7 +232,9 @@ app.post('/api/cases', async (c) => {
   // Nobody asked for this one, so it may only use the first half of the money for the day and the month. The other half is for players.
   const { day, month } = await gone(c.env);
   if (Math.max(day, month) > 0.5) return c.json({ live: false, why: 'budget' });
-  if (!(await allow(c.env, c.req.raw, 'fresh', Number(c.env.FRESH_PER_VISITOR)))) return c.json({ live: false, why: 'limit' });
+  // A new problem costs about seven times as much as playing one. The ready ones are just as good, so it waits until this player has had them all.
+  if (await c.env.DB.prepare("SELECT 1 FROM cases WHERE field = ?1 AND size = ?2 AND proven = 1 AND own = 0 AND made = 'ahead' AND id NOT IN (SELECT value FROM json_each(?3)) LIMIT 1").bind(body.field, body.size, JSON.stringify(body.had)).first()) return c.json({ live: false, why: 'limit' });
+  if (!(await roomToInvent(c.env, c.req.raw)) || !(await allow(c.env, c.req.raw, 'fresh', Number(c.env.FRESH_PER_VISITOR)))) return c.json({ live: false, why: 'limit' });
   const seen = await c.env.DB.prepare('SELECT trap FROM cases WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(body.had)).all<{ trap: string }>();
   return invent(c, draw(body.field, body.size, seen.results.map(({ trap }) => trap)));
 });
@@ -221,7 +244,7 @@ app.post('/api/missions', async (c) => {
   const body = await read(c, kind.extend({ wish: words(80) }));
   if (body instanceof Response) return body;
   if (!isOn(c.env)) return c.json({ live: false, why: 'off' });
-  if (!(await allow(c.env, c.req.raw, 'mission', Number(c.env.MISSIONS_PER_VISITOR)))) return c.json({ live: false, why: 'limit' });
+  if (!(await roomToInvent(c.env, c.req.raw)) || !(await allow(c.env, c.req.raw, 'mission', Number(c.env.MISSIONS_PER_VISITOR)))) return c.json({ live: false, why: 'limit' });
   return invent(c, draw(body.field, body.size), body.wish);
 });
 
@@ -287,12 +310,15 @@ app.get('/api/missions/:id', async (c) => {
   return skin ? c.json({ skin }, 200, { 'cache-control': 'public, max-age=3600' }) : missing(c);
 });
 
+/** Where somebody can be in an ordinary job, in Walt's ad and in the page for the Harbour Post. */
+const SCENES = ['meet', 'plan', 'brief', 'desk', 'direct', 'dark', 'rollout', 'decide', 'tell', 'later', 'choose', 'check', 'friday', 'goal', 'notes', 'why'] satisfies (Scene | AdRun['scene'] | 'goal' | 'notes' | 'why')[];
+
 const play = z.object({
   id: z.string().uuid(),
-  mission: id,
+  mission: id.refine((name) => name.startsWith('c-') || ['walt', 'post'].includes(name) || [...SKINS, ...CASES].some((skin) => skin.id === name)),
   cause: id,
   level: z.enum(['none', 'some', 'job']),
-  scene: id,
+  scene: z.enum(SCENES),
   finished: z.boolean(),
   worked: z.boolean().nullable(),
   shared: z.boolean(),
@@ -303,7 +329,7 @@ const play = z.object({
 app.post('/api/plays', async (c) => {
   const body = await read(c, play);
   if (body instanceof Response) return body;
-  if (!(await allow(c.env, c.req.raw, 'play', 300))) return c.json({ saved: false });
+  if (!(await allow(c.env, c.req.raw, 'play', 120))) return c.json({ saved: false });
   await c.env.DB.prepare(
     `INSERT INTO plays (id, mission, cause, level, scene, finished, worked, shared, seconds, skills) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET scene = excluded.scene, finished = MAX(finished, excluded.finished), worked = COALESCE(excluded.worked, worked),
@@ -328,7 +354,7 @@ app.post('/api/votes', async (c) => {
   const body = await read(c, vote);
   if (body instanceof Response) return body;
   // A vote takes three requests, and a whole school class can share one address.
-  if (!(await allow(c.env, c.req.raw, 'bigger', 200))) return c.json({ saved: false });
+  if (!(await allow(c.env, c.req.raw, 'bigger', 100))) return c.json({ saved: false });
   await c.env.DB.prepare(
     `INSERT INTO votes (id, want, pay, wish, note, moment, career, jobs) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET want = excluded.want, pay = COALESCE(excluded.pay, pay), wish = COALESCE(excluded.wish, wish), note = COALESCE(excluded.note, note),
@@ -337,14 +363,22 @@ app.post('/api/votes', async (c) => {
   return c.json({ saved: true });
 });
 
+/** Compares two texts in a time that says nothing about how much of them is the same. */
+const same = async (one: string, other: string) => {
+  const [a, b] = await Promise.all([one, other].map(async (text) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))));
+  return a.reduce((differs, byte, i) => differs | (byte ^ b[i]), 0) === 0;
+};
+
 /** For the owner only: how people respond, and what it costs. */
 app.get('/api/stats', async (c) => {
-  const key = c.req.header('authorization')?.replace('Bearer ', '');
-  if (!c.env.OWNER_KEY || key !== c.env.OWNER_KEY) return c.json({ error: 'Not found' }, 404);
+  const key = c.req.header('authorization')?.replace('Bearer ', '') ?? '';
+  // Whoever guesses gets a few tries a day, and after that not even the right key opens it for them.
+  if (!c.env.OWNER_KEY || !key || (await timesOf(c.env, c.req.raw, 'owner')) >= 20) return c.json({ error: 'Not found' }, 404);
+  if (!(await same(key, c.env.OWNER_KEY))) { await allow(c.env, c.req.raw, 'owner', 20); return c.json({ error: 'Not found' }, 404); }
   const count = (what: string) => c.env.DB.prepare(`SELECT ${what}, COUNT(*) AS votes FROM votes GROUP BY ${what} ORDER BY votes DESC`);
   const [missions, scenes, votes, feedback, spend, want, pay, wish, moment, who, notes] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT mission, COUNT(*) AS started, SUM(finished) AS finished, SUM(worked) AS worked, SUM(shared) AS shared, ROUND(AVG(CASE WHEN finished THEN seconds END) / 60.0, 1) AS minutes FROM plays GROUP BY mission ORDER BY started DESC LIMIT 30'),
-    c.env.DB.prepare('SELECT scene AS stopped_at, COUNT(*) AS plays FROM plays GROUP BY scene ORDER BY plays DESC'),
+    c.env.DB.prepare('SELECT scene AS stopped_at, COUNT(*) AS plays FROM plays GROUP BY scene ORDER BY plays DESC LIMIT 20'),
     c.env.DB.prepare("SELECT value, COUNT(*) AS votes FROM notes WHERE kind = 'vote' GROUP BY value ORDER BY votes DESC LIMIT 20"),
     c.env.DB.prepare("SELECT value, created_at FROM notes WHERE kind = 'feedback' ORDER BY id DESC LIMIT 50"),
     c.env.DB.prepare('SELECT day, calls, ROUND(micros / 1000000.0, 4) AS dollars FROM spend ORDER BY day DESC LIMIT 30'),

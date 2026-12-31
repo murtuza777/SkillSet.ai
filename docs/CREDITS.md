@@ -40,9 +40,7 @@ All four are under the [SIL Open Font License 1.1](https://openfontlicense.org),
 
 ## Pictures and film
 
-The photos in `public/world/` and `docs/screens/`, the picture for shared links and the guide film are the game itself. The three newspaper photos in `public/art/` are our own scenes with KayKit models, made with the files in `docs/design/source/`.
-
-The first design pictures in `docs/design/` also use icons from [Lucide](https://lucide.dev) and more fonts from Fontsource. Nothing of that is in the game.
+The photos in `public/world/` and `docs/screens/`, the picture for shared links and the guide film are the game itself. The three newspaper photos in `public/art/` are our own scenes with KayKit models.
 
 ## Libraries
 

@@ -7,5 +7,5 @@ export default defineConfig([
   ...nextTs,
   // The art is made of small ready-to-serve WebP files, so next/image has nothing to do.
   { rules: { '@next/next/no-img-element': 'off' } },
-  globalIgnores(['.claude/**', '.next/**', 'out/**', '.wrangler/**', 'docs/**', 'dev/art/**', 'next-env.d.ts']),
+  globalIgnores(['.claude/**', '.next/**', 'out/**', '.wrangler/**', 'docs/**', 'private/**', 'dev/art/**', 'next-env.d.ts']),
 ]);

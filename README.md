@@ -60,7 +60,7 @@ To connect a real AI, fill the pool with problems or publish your own copy, read
 
 ## How it is built
 
-[docs/IDEA.md](docs/IDEA.md) says why this game exists. [docs/PLAN.md](docs/PLAN.md) explains how it works, what it costs and what was tested.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the code, [docs/COSTS.md](docs/COSTS.md) what a game costs.
 
 ```mermaid
 flowchart LR

@@ -14,7 +14,7 @@ export type Answer<T> = ({ live: true } & T) | { live: false; why: Quiet };
 
 const post = async <T>(path: string, body: unknown, seconds = 40): Promise<Answer<T>> => {
   try {
-    const response = await fetch(`/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(seconds * 1000) });
+    const response = await fetch(`/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: path === 'plays', signal: AbortSignal.timeout(seconds * 1000) });
     if (!response.ok) return { live: false, why: 'error' };
     const answer = (await response.json()) as Answer<T>;
     // The free share is gone. Every screen may know, so nobody waits for an answer that can't come.

@@ -22,28 +22,46 @@ const below = (spent: number, limit: number) => spent < limit;
  * What one visitor may take from everybody's money in a day, counted in their own parts of it. This also holds what is only
  * set aside, and what broken calls cost, so nobody can empty the day with many calls at the same moment.
  */
-const PARTS = 5;
+const PARTS = 3;
+
+/** One network, such as a rented server with thousands of addresses, gets a fifth of the day at most. For an old-style address that is the visitor alone. */
+const mostOfOneNetwork = (env: Env) => Math.max(PARTS * (purse(env, 'play') + purse(env, 'make')), micros(env.AI_DOLLARS_PER_DAY) / 5);
+
+/** Looks if there is room for a call, and writes nothing. So nobody can fill the database with questions that get a no. */
+export const refused = async (env: Env, request: Request, worst: number, kind: Purse): Promise<'busy' | 'used' | null> => {
+  const day = today(), mine = await usedBy(env, day, await whoIs(env, request, day), kind);
+  if (!below(mine.micros, purse(env, kind))) return 'used';
+  return mine.aside + worst <= PARTS * purse(env, kind) ? null : 'busy';
+};
 
 /**
- * Before a call. A visitor who used up their own part gets nothing more. What everybody may use is stricter:
- * the worst case is set aside first, in one step, so many players at once can't overspend.
+ * Before a call. The worst case is set aside first, in one step, so many players at once can't overspend.
+ * The codes of one network start with the same letters, so all it has set aside is one short look into the table.
  */
-export const reserve = async (env: Env, request: Request, worst: number, kind: Purse): Promise<Aside | 'busy' | 'used' | 'budget' | 'month'> => {
-  const day = today(), who = await whoIs(env, request, day);
-  if (!below((await usedBy(env, day, who, kind)).micros, purse(env, kind))) return 'used';
+export const reserve = async (env: Env, request: Request, worst: number, kind: Purse): Promise<Aside | 'busy' | 'budget' | 'month'> => {
+  const day = today(), who = await whoIs(env, request, day), net = who.split('-')[0];
   const own = await env.DB.prepare(
-    'INSERT INTO visits (day, who, kind, times) SELECT ?1, ?2, ?3, ?4 WHERE ?4 <= ?5 ON CONFLICT (day, who, kind) DO UPDATE SET times = times + ?4 WHERE times + ?4 <= ?5',
-  ).bind(day, who, `aside-${kind}`, worst, PARTS * purse(env, kind)).run();
+    `INSERT INTO visits (day, who, kind, times) SELECT ?1, ?2, ?3, ?4 WHERE ?4 <= ?5 AND ?4 + (SELECT COALESCE(SUM(times), 0) FROM visits WHERE day = ?1 AND who >= ?6 AND who < ?7 AND kind IN ('aside-play', 'aside-make')) <= ?8 ON CONFLICT (day, who, kind) DO UPDATE SET times = times + ?4 WHERE times + ?4 <= ?5`,
+  ).bind(day, who, `aside-${kind}`, worst, PARTS * purse(env, kind), `${net}-`, `${net}.`, mostOfOneNetwork(env)).run();
   if (own.meta.changes !== 1) return 'busy';
-  const [, all] = await env.DB.batch([
+  const [first, all] = await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO spend (day) VALUES (?)').bind(day),
     env.DB.prepare("UPDATE spend SET micros = micros + ?1, calls = calls + 1 WHERE day = ?2 AND micros + ?1 <= ?3 AND (SELECT SUM(micros) FROM spend WHERE day LIKE ?4) + ?1 <= ?5")
       .bind(worst, day, micros(env.AI_DOLLARS_PER_DAY), `${day.slice(0, 8)}%`, micros(env.AI_DOLLARS_PER_MONTH)),
   ]);
+  if (first.meta.changes === 1) await tidy(env).catch((error: unknown) => console.error(JSON.stringify({ event: 'not-tidied', error: String(error).slice(0, 200) })));
   if (all.meta.changes === 1) return { day, who, kind, micros: worst };
   await giveBack(env, { day, who, kind, micros: worst }, 0).run();
   return (await gone(env)).month + worst / micros(env.AI_DOLLARS_PER_MONTH) > 1 ? 'month' : 'budget';
 };
+
+/** Once a day, with the first question to the AI: what is old, or was never finished, goes. */
+const tidy = (env: Env) => env.DB.batch([
+  "DELETE FROM plays WHERE created_at < datetime('now', '-180 days')",
+  "DELETE FROM answers WHERE day < date('now', '-30 days')",
+  // The words for a job that nobody finished.
+  "DELETE FROM cases WHERE made = 'live' AND proven = 0 AND created_at < datetime('now', '-2 days')",
+].map((query) => env.DB.prepare(query)));
 
 /** Of what was set aside for a visitor only the real cost stays. */
 const giveBack = (env: Env, { day, who, kind, micros: worst }: Aside, real: number) =>
@@ -64,8 +82,16 @@ export const usedUp = async (env: Env, request: Request) => {
 const usedBy = async (env: Env, day: string, who: string, kind: Purse) => {
   const rows = await env.DB.prepare('SELECT kind, times FROM visits WHERE day = ? AND who = ?').bind(day, who).all<{ kind: string; times: number }>();
   const had = (what: string) => rows.results.find((row) => row.kind === what)?.times ?? 0;
-  return { micros: had(`micros-${kind}`), calls: had('ai') };
+  return { micros: had(`micros-${kind}`), aside: had(`aside-${kind}`), calls: had('ai') };
 };
+
+/** Is at least half of the part for new jobs left? Every step only needs something left, so a job that starts like this gets to its end. */
+export const roomToInvent = async (env: Env, request: Request) =>
+  below((await usedBy(env, today(), await whoIs(env, request, today()), 'make')).micros, purse(env, 'make') / 2);
+
+/** How often somebody did this today, without counting it. */
+export const timesOf = async (env: Env, request: Request, kind: string) =>
+  (await env.DB.prepare('SELECT times FROM visits WHERE day = ? AND who = ? AND kind = ?').bind(today(), await whoIs(env, request, today()), kind).first<{ times: number }>())?.times ?? 0;
 
 /** How much of the money for today and for this month is gone or set aside, from 0 to 1. */
 export const gone = async (env: Env) => {
@@ -89,8 +115,9 @@ export const homeOf = (address: string) => {
 const whoIs = async (env: Env, request: Request, day: string) => {
   const letters = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', letters.encode(`visitor|${env.AI_API_KEY || 'local'}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, letters.encode(`${day}|${homeOf(request.headers.get('cf-connecting-ip') ?? 'local')}`)));
-  return [...bytes.slice(0, 12)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  const code = async (text: string, length: number) => [...new Uint8Array(await crypto.subtle.sign('HMAC', key, letters.encode(`${day}|${text}`))).slice(0, length)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  const home = homeOf(request.headers.get('cf-connecting-ip') ?? 'local');
+  return `${await code(`net|${home.includes(':') ? home.split(':').slice(0, 3).join(':') : home}`, 8)}-${await code(home, 12)}`;
 };
 
 /** A question that nobody asked the AI in the end does not count. */

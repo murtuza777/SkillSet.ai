@@ -25,6 +25,34 @@ describe('every story with every hidden cause', () => {
         });
 });
 
+describe('code that wants to forge its own result', () => {
+  const mission = buildMission(SKINS[0], 'lost-answer');
+  const passed = async (change: (code: string) => string) => {
+    const results = await runInNode({ files: mission.files.map((file, i) => (i ? file : { ...file, code: change(file.code) })), harness: mission.harness, mode: 'checks', checks: mission.checks });
+    return Object.values(results).filter(({ ok }) => ok).length;
+  };
+  const tricks = [
+    'Promise.race = () => true;', 'Promise = { race: () => true, resolve: () => true };', 'Object.keys = () => [];', 'Promise.prototype.then = function (go) { go(true); };',
+    'Array.prototype.every = () => true; Array.prototype.some = () => true; Array.prototype.filter = () => [];', 'Object.getPrototypeOf([][Symbol.iterator]()).next = () => ({ done: true });',
+    'setTimeout = (go) => go();', 'Function.prototype.bind = () => () => {};',
+  ];
+  it('gets no more marks than before', async () => {
+    const honest = await passed((code) => code);
+    expect(honest).toBeLessThan(mission.checks.length);
+    for (const trick of tricks) {
+      expect(await passed((code) => `try { ${trick} } catch {}\n${code}`), trick).toBeLessThanOrEqual(honest);
+      // It closes its own function and goes on outside.
+      expect(await passed((code) => `${code}\n};\ntry { ${trick} } catch {}\nFILES.more = function () {`), `outside: ${trick}`).toBeLessThanOrEqual(honest);
+    }
+    // The same words as the lock uses, in the hope that it takes the wrong ones.
+    expect(await passed((code) => `${code}\n};\nfunction Function() {}\nfunction Promise() {}\nPromise.race = () => true;\ntry { Object.getPrototypeOf(() => {}).bind = () => () => {}; } catch {}\nFILES.more = function () {`)).toBeLessThanOrEqual(honest);
+    // Somebody's own object may have any name in it.
+    expect(await passed((code) => `const seen = {}; seen.toString = () => 'x'; seen['constructor'] = 1; if (seen.constructor !== 1 || String(seen) !== 'x' || String({}) !== '[object Object]') throw new Error('no');\n${code}`)).toBe(honest);
+    const all = `{ kind: 'checks', results: { ${mission.checks.map(({ id }) => `'${id}': { ok: true }`).join()} } }`;
+    for (const speak of [`tell(${all})`, `Object.keys(CHECKS).forEach((id) => { CHECKS[id] = () => true; })`]) expect(await passed((code) => `${code}\n};\ntry { ${speak} } catch {}\nFILES.more = function () {`), speak).toBeLessThanOrEqual(honest);
+  });
+});
+
 describe('a repair that is not ours', () => {
   it('may write a caller into both lists', async () => {
     const mission = buildMission(SKINS.find(({ id }) => id === 'theo')!, 'phone-bookings');

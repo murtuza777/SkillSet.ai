@@ -42,8 +42,9 @@ These are optional, and also in `wrangler.jsonc`:
 | `AI_DOLLARS_PER_DAY` | $1 | What everybody together may cost in a day |
 | `AI_DOLLARS_PER_MONTH` | $10 | What everybody together may cost in a month |
 | `AI_DOLLARS_PER_VISITOR` | $0.01 | What one visitor may cost in a day by playing |
-| `AI_DOLLARS_TO_INVENT` | $0.03 | What new jobs for one visitor may cost in a day |
+| `AI_DOLLARS_TO_INVENT` | $0.01 | What new jobs for one visitor may cost in a day |
 | `AI_CALLS_PER_VISITOR` | 40 | Questions one visitor may ask in a day |
+| `AI_ANSWERS_KEPT` | 3 | How many answers are kept for the same papers without typed words. After that one of them is drawn, and it costs nothing. 0 keeps none |
 | `MISSIONS_PER_VISITOR` | 2 | Jobs one visitor may order in a day with "Make your own job" |
 | `FRESH_PER_VISITOR` | 1 | New jobs the AI invents in a day for one visitor, while they play |
 
@@ -118,8 +119,6 @@ The same as plain data:
 ```bash
 curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuzaali777.workers.dev/api/stats
 ```
-
-What the numbers should tell you is in [PLAN.md](PLAN.md#what-we-count).
 
 ## Picture quality
 

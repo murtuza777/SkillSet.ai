@@ -25,6 +25,10 @@ export interface Env {
   MISSIONS_PER_VISITOR: string;
   /** New problems the AI invents for one visitor in a day. */
   FRESH_PER_VISITOR: string;
+  /** So many different answers of the AI are kept for one and the same question. 0 keeps none. */
+  AI_ANSWERS_KEPT: string;
+  /** Stops an address that sends far too many requests, before they reach the database. */
+  RUSH?: { limit: (of: { key: string }) => Promise<{ success: boolean }> };
   /** Opens /api/stats. Without it that page stays closed. */
   OWNER_KEY?: string;
 }
