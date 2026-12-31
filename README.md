@@ -16,7 +16,7 @@ You run a small studio with a crew of three AI robots. The phone rings: a shop o
 
 | 1. Ask what happened | 2. Make it go wrong yourself | 3. Brief the AI, then check its work |
 |---|---|---|
-| ![A client at his door answers a question](docs/screens/client.webp) | ![The machine shows 18 coins where 22 are right](docs/screens/machine.webp) | ![A list of checks, before and after the repair](docs/screens/check.webp) |
+| ![A client stands at his door, and you can ask four questions](docs/screens/client.webp) | ![The machine shows 18 coins where 22 are right](docs/screens/machine.webp) | ![After the repair the machine says 22 coins, and there is a sign: Fixed!](docs/screens/check.webp) |
 
 | 4. Do one part with no AI | 5. Decide who gets it first | 6. One month later: did it hold? |
 |---|---|---|
@@ -32,13 +32,13 @@ Pick what you want to get good at. You can change it at any time.
 
 Small shops call first. Do good work and bigger companies hear about you, up to world companies, where one mistake reaches millions of people. Step 5 is only for those.
 
-New here? Press **Guide** in the game. It opens a short film of the game itself, at the step you are in. You can read it too.
+New here? Press **Watch how to play** on the first screen. It is a short film of the game itself. Later the same film is behind **Guide** at the top, and opens at the step you are in. You can read it too.
 
 ## What is special
 
-- **The mistakes are real.** Nobody tells the AI to fail. It only knows what you gave it, so a bad brief gets a bad repair.
-- **The problems are new.** An AI invents the companies and what goes wrong there, and plain code proves each problem before you play it. Every company is made up.
-- **The code really runs.** The client's app and the AI's repair run in a locked box in your browser, without network and without access to the page. Plain code reads the result. No AI judges you.
+- **The mistakes are real.** When the AI repairs something, nobody tells it to fail. It only knows what you gave it, so a bad brief gets a bad repair. One job is different: in Walt's cinema ad we ask the AI to make things up, and you have to find them.
+- **Most problems are new.** An AI invents the companies and what goes wrong there, and plain code proves each of these problems before you play it. A few in town are written by hand. Every company is made up.
+- **The code really runs.** The client's app and the AI's repair run in a locked box in your browser, without network and without access to the page. Plain code reads the result, so no AI decides if your repair works.
 - **Everybody has a voice.** The lines we wrote are recorded ahead of time, so nothing is generated for them while you play.
 - **No account.** Your game is saved on your own device.
 - **It works without an AI key.** If the AI is off or a limit for its cost is reached, a practice crew with fixed answers takes over, and the game says so.
@@ -48,7 +48,8 @@ New here? Press **Guide** in the game. It opens a short film of the game itself,
 You need [Node](https://nodejs.org) 22.19 or newer. You need no key and no account.
 
 ```bash
-git clone https://github.com/murtuza777/SkillSet.ai.git && cd SkillSet.ai
+git clone https://github.com/murtuza777/SkillSet.ai.git
+cd SkillSet.ai
 npm install
 npm run dev:fake
 ```
@@ -107,7 +108,7 @@ You do not have to write code. A good idea for a mistake that an AI makes at wor
 
 ## Privacy
 
-The game is saved on the player's device. The server keeps anonymous results, the problems the AI invents, and the notes people send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. The full list is on the site under ["How it works and what we keep"](https://skillset-ai-web.mdmurtuzaali777.workers.dev/about).
+The game is saved on the player's device. The server keeps anonymous results, the problems the AI invents, and the notes people send. No accounts, cookies or trackers. What players type to the crew goes to the AI model on Azure and is not stored by us. One thing is different: the words typed for "Make your own job" are saved with that job, and anybody who has its link can open it. To count the limits we keep a code made from the internet address. It changes every day. The full list is on the site under ["How it works and what we keep"](https://skillset-ai-web.mdmurtuzaali777.workers.dev/about).
 
 ## Licence and credits
 

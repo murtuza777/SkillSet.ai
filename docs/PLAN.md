@@ -1,4 +1,4 @@
-# SkillSet: what we built, how it works, and how we launch
+# SkillSet: what we built and how it works
 
 **Status: live at https://skillset-ai-web.mdmurtuzaali777.workers.dev with a real AI model (DeepSeek V4.1 Flash on Microsoft Azure).** Every push to `main` goes live. The idea and the reasons behind it are in [IDEA.md](IDEA.md). How to run it is in [RUN-IT.md](RUN-IT.md).
 
@@ -25,8 +25,8 @@ Marketing and business came next because these are the things people in offices 
 | Who calls | When | What is new |
 |---|---|---|
 | **Small shops** | Always | One owner, one problem |
-| **Mid-size companies** | After three good jobs, because a client told them about you | Two people who do not agree. One of them may be an AI that is very sure of itself. Your work goes out in steps |
-| **World companies** | After about four more | One mistake reaches millions of people. You ship to 1 in 100, then 1 in 10, then everybody, and you can pull it back when people complain |
+| **Mid-size companies** | After three good jobs, because a client told them about you | Two people who do not agree. |
+| **World companies** | After about four more | One mistake reaches millions of people. The second opinion comes from an AI that is very sure of itself. You ship to 1 in 100, then 1 in 10, then everybody, and you can pull it back when people complain |
 
 A job that holds makes your name better, a job that breaks makes it worse. Nobody is ever locked out: shops always call again. Your studio grows with you.
 
@@ -58,7 +58,7 @@ No menu and no explanation. Quill shouts "FIXED!", you order a burger, you cut t
 6. **Send it back.** Tell Quill what to build instead. Some answers sound smart and break something else.
 7. **Power cut.** The crew is asleep. You do one step alone, by torchlight.
 8. **You find out who it was.** The bug gets a name and a face, and you see side by side what broke and what Quill changed.
-9. **Let it out**, in a bigger company: to a few people first, then to more.
+9. **Let it out**, in a world company: to a few people first, then to more.
 10. **Decide.** What about the people it already happened to? You choose and say why.
 11. **Tell the client** in words they understand. Your letter flies over as a paper plane.
 12. **One month later.** You open the jar in front of everybody. It is still in there, or it is not. Then you see what you did for each skill, and how an experienced engineer sees it.
@@ -74,7 +74,7 @@ The bugs you keep stand on a shelf in your studio.
 
 ### How skills are read
 
-Plain code reads what you did. No AI judges you. Each of the six skills gets up to three marks, and each mark points at something that happened.
+Plain code reads what you did. No AI decides if your repair works. Only when you write your letter in your own words, the AI that plays the client says if it was clear. Each of the six skills gets up to three marks, and each mark points at something that happened.
 
 | Skill | What the code looks for |
 |---|---|
@@ -126,13 +126,13 @@ flowchart LR
 
 Problems for the pool pass two more tests: the real model has to solve them with the clue and fail without it, and a second reading looks for mistakes. Problems made while you play are run in your own browser, and one that fails is thrown away before you ever see it.
 
-**4. The AI's mistakes are real.** Quill is never told to fail. If you leave out a clue or a file, Quill can not know about it.
+**4. The AI's mistakes are real.** When Quill repairs something, it is never told to fail. If you leave out a clue or a file, Quill can not know about it. One job is different: for Walt's ad we ask the AI to make things up, because finding them is the job. If it stays honest, our code adds one.
 
 **5. AI-written code runs in the player's browser, in a locked box.** It has no network and no access to the page or the saved game. Code that never ends is stopped after three seconds.
 
 **6. Voices are recorded, not generated while you play.** Every sentence we wrote is a small sound file, made once with the open model [Kokoro](https://github.com/hexgrad/kokoro). So is every sentence in the problems the AI made ahead of time. That costs nothing for each player. What the AI writes while you play has no recording, so there the person says a few fitting words ("Oh no.") and the screen shows the rest.
 
-**7. There is always a practice crew.** If the AI is off, broken, or has used its money for the day, a crew with fixed answers takes over. The game says so.
+**7. There is always a practice crew.** If the AI is off, broken, or a limit for its cost is reached, a crew with fixed answers takes over. The game says so.
 
 ### What changed from the approved plan, and why
 
@@ -142,7 +142,7 @@ Problems for the pool pass two more tests: the real model has to solve them with
 | A game room on the server for each player | The rules run in the browser | No server cost while playing, and it survives a refresh |
 | Quill works in up to 8 AI steps | One AI question for each brief | About 50 times cheaper. Ledger's checks cost nothing, because they are plain code |
 | $5 a month for hosting | Built for the free plan | Only the small API uses the server |
-| Two fixed missions | Three careers, companies of three sizes, and problems invented by the AI | You asked for real, random problems and no fixed road |
+| Two fixed missions | Three careers, companies of three sizes, and problems invented by the AI | Players should get real, random problems |
 | Voting results after 30 players | Not built | Nothing to show before there are players |
 
 **An honest limit:** every invented problem has the same shape, a chain of small steps where one is wrong. That fits prices, dates, lists, counts, texts and rules. It does not fit problems like "the server is slow" or "the page looks ugly". About one invented problem in three is good enough, and the rest is thrown away.
@@ -181,16 +181,9 @@ These are estimates from our real prompts at $0.30 in and $1.20 out for a millio
 
 **Not tested yet:** Safari and Firefox, how smooth the 3D runs on real phones and graphics cards, and real people.
 
-## Launch
+## What we count
 
-1. Go live with a low daily limit ($1 a day).
-2. The Azure model is connected and measured.
-3. Ten friends play first. We fix what confuses them.
-4. Small Reddit and Discord communities, then Show HN and Product Hunt.
-
-**The message:** "AI wrote the code. Would you have shipped it?" I would avoid "AI is taking your job". People would argue with the claim instead of playing.
-
-**What we count, without names or emails:**
+Without names or emails:
 
 | Question | Number | A good sign (a guess, not an industry figure) |
 |---|---|---|

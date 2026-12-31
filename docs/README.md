@@ -6,7 +6,7 @@ What is true today, and what is history.
 
 | Document | Read it when you want to know |
 |---|---|
-| [PLAN.md](PLAN.md) | How the game works, the technique behind it, what it costs, what was tested, how we launch |
+| [PLAN.md](PLAN.md) | How the game works, the technique behind it, what it costs, what was tested, what we count |
 | [IDEA.md](IDEA.md) | What the game is for, what players learn, and why. The example mission in it is from the first design |
 | [RUN-IT.md](RUN-IT.md) | How to run your own: the AI, new problems, publishing, your numbers |
 | [COSTS.md](COSTS.md) | What a game costs, measured, and the limits that stop it |

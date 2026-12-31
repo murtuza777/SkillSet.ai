@@ -9,6 +9,7 @@ Newest first. There are no numbered releases: everything on `main` goes live by 
 - The people in the problems that the AI made ahead of time have real voices.
 - A second person speaks for themselves, and a company has one name everywhere.
 - Every word stays readable on the smallest phones.
+- **Limits for what the AI may cost** in a month and for each visitor, next to the one for a day. When one is reached, the practice crew takes over, and the game says so.
 - You can play a made-up job a second time.
 - The beam of the lighthouse no longer shines into your eyes.
 
