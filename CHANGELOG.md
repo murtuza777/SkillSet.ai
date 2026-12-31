@@ -4,6 +4,7 @@ Newest first. There are no numbered releases: everything on `main` goes live by 
 
 ## 31 December 2026
 
+- **A card at the start:** username, age group, what you do, and an email if you like. The owner's page shows players by name, with what they played and voted. Players can delete their card on "How it works and what we keep".
 - **SkillSet says what it is for:** practice for AI-native skills in a simulation of real-world work. The six skills have one name everywhere, every step shows which one it trains, and almost every job ends with a skill report.
 - **The skill report is fairer.** It counts what you tried with your own hands, an order in your own words that worked, and a better order after a bad one. It no longer says things that did not happen. The skill at the top of each step is the one the report looks at.
 - **A reload at the end keeps the ending** and the report, and people hear about a job only once.
