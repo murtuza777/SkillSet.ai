@@ -32,6 +32,7 @@
 .dock :is(.more, .mine-check) { grid-template-columns: minmax(0, 1fr); } .mine-check :is(.paper, .sheet, pre) { min-width: 0; max-width: 100%; }
 /* When the window is too low the glass scrolls, and its buttons stay at the bottom. */
 .dock .phone .glass { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7f969e transparent; padding-bottom: 0; }
+.dock .phone:not(.any) .said { flex: 1 0 auto; }
 .dock .phone .keys { position: sticky; bottom: 0; z-index: 1; flex: none; padding-bottom: 14px; background: inherit; } .dock .phone .glass[data-goes-on] .keys { box-shadow: 0 -12px 10px -4px #f4f8f8, 0 -15px 9px -6px rgb(7 29 38 / .4); }
 
 /* The papers for Quill. */

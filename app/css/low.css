@@ -91,7 +91,7 @@
   .call-in { inset: auto var(--edge) 12px; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; justify-items: start; } .call-in > :not(.phone) { width: auto; } .call-in .say { --say: 20px; margin: 0; } .call-in .ringing { display: none; } .go-on { justify-items: end; } .go-on .slab { width: auto; } .call-in .slab .face { font-size: 26px; } .go-on small { font-size: 15px; } .call-in .go-on .small .face { font-size: 17px; }
 
   /* The town. */
-  .town:has(.rings) .honk { display: none; }
+  .town:has(.rings) .honk { display: none; } .rings { width: min(430px, 52vw); } .rings .doors { flex-wrap: wrap; }
   .town > .offer { position: absolute; right: var(--edge); bottom: 0; width: 52vw; max-height: calc(100dvh - var(--top)); padding: 3px 3px 10px; gap: 8px; overflow: hidden auto; } .offer .title { font-size: min(5vw, 9.4vh); margin: 8px 0 2px; } .offer .hook { font-size: 16px; } .offer .slab.sun .face, .doors .sun .face { font-size: 23px; } .town:has(.offer) .honk { display: none; }
 
   /* The front page and Walt's ad. */

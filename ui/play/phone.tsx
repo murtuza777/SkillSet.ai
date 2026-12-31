@@ -42,10 +42,12 @@ export const Phone = ({ mission, app: { screen, crash, press, on, down, broken, 
   // While it works, small screens follow the steps. A touch brings the other side back.
   const [input, setInput] = useState(false);
   const steps = made.length > 0 && !input;
-  // In a low window the glass scrolls. What comes out is at the end, and what goes in at the top.
+  // In a low window the glass scrolls. What comes out is at the end, and what goes in at the top. Whoever changes a value stays where they are.
   const said = useRef<HTMLDivElement>(null);
   const out = screen?.lines.at(-1)?.text;
-  useEffect(() => { const glass = said.current?.parentElement; if (glass) glass.scrollTop = !input && (steps || broken) ? glass.scrollHeight : 0; }, [input, steps, made.length, out, broken]);
+  const end = !input && (steps || Boolean(broken) || !knobs.length);
+  useEffect(() => { const glass = said.current?.parentElement; if (end) glass?.scrollTo(0, glass.scrollHeight); }, [end, made.length, out, broken]);
+  useEffect(() => { const glass = said.current?.parentElement; if (!end) glass?.scrollTo(0, 0); }, [end]);
   const touch = (id: string) => { setInput(false); press(id); };
   return (
     <section className={`phone ${knobs.length ? 'any' : ''} ${steps ? 'on-steps' : ''} ${crash ? 'off' : ''} ${broken ? 'wrong' : ''}`} aria-label={`${mission.skin.place}, the ${mission.wording.it}`}>
