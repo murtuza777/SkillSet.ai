@@ -41,7 +41,7 @@ New here? Press **Guide** in the game. It opens a short film of the game itself,
 - **The code really runs.** The client's app and the AI's repair run in a locked box in your browser, without network and without access to the page. Plain code reads the result. No AI judges you.
 - **Everybody has a voice.** The lines we wrote are recorded ahead of time, so nothing is generated for them while you play.
 - **No account.** Your game is saved on your own device.
-- **It works without an AI key.** If the AI is off or has used its money for the day, a practice crew with fixed answers takes over, and the game says so.
+- **It works without an AI key.** If the AI is off or a limit for its cost is reached, a practice crew with fixed answers takes over, and the game says so.
 
 ## Run it on your computer
 

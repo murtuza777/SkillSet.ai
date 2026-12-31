@@ -18,7 +18,7 @@ Tell us what somebody could do, how you did it step by step, and what you think 
 
 - **A way out of the locked box.** Code that an AI or a player wrote runs in a worker inside a frame without an origin and without network (`game/box.ts`, `game/kit.ts`). It must never reach the page, the saved game or the internet, and never answer in the name of the checks.
 - **A link that harms whoever opens it.** Invented problems can be shared with `?job=`. Everything in them came from an AI and from what a player typed.
-- **A way around the money limits.** The money for each question is set aside before it is asked, there is a limit for each day and for each visitor (`server/ai.ts`, `server/money.ts`). Anything that spends more than that, or uses up everybody's share alone.
+- **A way around the money limits.** The money for each question is set aside before it is asked, there are limits for each day, each month and each visitor (`server/ai.ts`, `server/money.ts`). Anything that spends more than that, or uses up everybody's share alone.
 - **The owner's page.** `/api/stats` must stay closed without the secret `OWNER_KEY`.
 - **A secret that gets out**: the key of the AI, `OWNER_KEY`, or a token of a GitHub workflow. For example through an answer of the AI, a log or a pull request.
 - **Data of players.** We keep no names or addresses. If something that we keep points to a person, we want to know.

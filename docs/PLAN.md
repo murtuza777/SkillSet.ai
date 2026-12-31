@@ -35,7 +35,7 @@ A job that holds makes your name better, a job that breaks makes it worse. Nobod
 | Source | What it is |
 |---|---|
 | **The pool** | Problems invented ahead of time and kept in the database. We start with more than 60 |
-| **Made while you play** | While you are in town, the AI invents new ones, up to four a day for each visitor. They ring like the others |
+| **Made while you play** | While you are in town, the AI invents new ones, up to a daily limit for each visitor. They ring like the others |
 | **Make your own job** | You name an app or a place, and the AI invents a client and a problem for it |
 | **The town** | Rosa, Theo, Mina, June, Walt and the Harbour Post. We wrote these. The app jobs have three or four hidden causes that change each time |
 | **The reserve** | 15 invented problems that come with the game, for when the database or the AI is away |
@@ -148,6 +148,8 @@ Problems for the pool pass two more tests: the real model has to solve them with
 **An honest limit:** every invented problem has the same shape, a chain of small steps where one is wrong. That fits prices, dates, lists, counts, texts and rules. It does not fit problems like "the server is slow" or "the page looks ugly". About one invented problem in three is good enough, and the rest is thrown away.
 
 ## What it costs
+
+Measured again later, on the live site, and with the limits of today: [COSTS.md](COSTS.md). Where the numbers differ, that page is right.
 
 | | Amount |
 |---|---|

@@ -33,13 +33,23 @@ These are optional, and also in `wrangler.jsonc`:
 | Setting | Meaning |
 |---|---|
 | `AI_OPTIONS` | Extra settings for the model as JSON, for example `{"thinking":{"type":"disabled"}}`. This keeps "thinking" models fast and cheap. If the model does not know a setting, the game asks again without it |
-| `AI_PRICE_IN`, `AI_PRICE_OUT` | Your model's price in dollars for a million tokens. The daily limit is counted with these, so keep them right |
-| `AI_DOLLARS_PER_DAY` | The most it may spend in a day (UTC). After that, the practice crew plays |
-| `AI_CALLS_PER_VISITOR` | How many questions one visitor may ask in a day |
-| `MISSIONS_PER_VISITOR` | How many jobs one visitor may order with "Make your own job" in a day |
-| `FRESH_PER_VISITOR` | How many brand-new problems the AI invents for one visitor in a day, while they play |
+| `AI_PRICE_IN`, `AI_PRICE_OUT` | Your model's price in dollars for a million tokens. Every limit in dollars is counted with these, so keep them right |
 
-**The real AI on your own computer:** make a file `.dev.vars` in the main folder with the line `AI_API_KEY=your-key`, put your address and model into `wrangler.jsonc`, and start `npm run dev`. Git ignores `.dev.vars`. From then on the game on your computer spends real money, up to `AI_DOLLARS_PER_DAY`.
+**The limits** are in `wrangler.jsonc` too. The first one that is reached wins. When it is about money or questions, the practice crew takes over; when it is about new jobs, the ready ones still ring. Days and months are counted in UTC.
+
+| Setting | Now | What it limits |
+|---|---|---|
+| `AI_DOLLARS_PER_DAY` | $1 | What everybody together may cost in a day |
+| `AI_DOLLARS_PER_MONTH` | $10 | What everybody together may cost in a month |
+| `AI_DOLLARS_PER_VISITOR` | $0.01 | What one visitor may cost in a day by playing |
+| `AI_DOLLARS_TO_INVENT` | $0.03 | What new jobs for one visitor may cost in a day |
+| `AI_CALLS_PER_VISITOR` | 40 | Questions one visitor may ask in a day |
+| `MISSIONS_PER_VISITOR` | 2 | Jobs one visitor may order in a day with "Make your own job" |
+| `FRESH_PER_VISITOR` | 1 | New jobs the AI invents in a day for one visitor, while they play |
+
+Keep all of them. Without a limit in dollars, or with one that is not a number, the AI stays off. What a game costs, how the limits work together and what they do not count is in [COSTS.md](COSTS.md).
+
+**The real AI on your own computer:** make a file `.dev.vars` in the main folder with the line `AI_API_KEY=your-key`, put your address and model into `wrangler.jsonc`, and start `npm run dev`. Git ignores `.dev.vars`. From then on the game on your computer spends real money, up to the limits above. It counts on its own and does not see what the live site has spent.
 
 **How good is a model at this game?** This lets it solve every puzzle that comes with the game. Our own checks decide if its code works, and it prints the real cost. Put the key in your shell first, as `AI_API_KEY`:
 
@@ -48,8 +58,6 @@ AI_ENDPOINT=https://my-name.openai.azure.com AI_MODEL=my-deployment AI_PRICE_IN=
 ```
 
 Without a key, `npm run try-model` works out what a play costs at any price.
-
-What a play costs, and what was measured, is in [PLAN.md](PLAN.md#what-it-costs).
 
 ### Fill the pool with new problems
 
