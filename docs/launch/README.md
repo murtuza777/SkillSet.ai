@@ -39,7 +39,7 @@ At work, more and more often the AI does the job and a person has to say if it i
 
 You run a small studio at night. The phone rings. For example, a tea house counts 18 coins, and there are 22 in the till. You ask the owner, make the mistake happen again, and tell the AI what you found out. It says "Fixed!". Sometimes it is. You have to find out before the client does.
 
-Nobody tells the AI to fail. It is told to be quick and sure of itself, and it only knows what you gave it. With the facts and the right part it is often right. With nothing but a guess it is not. Then the power goes out, and you explain the problem without any help.
+Nobody tells the AI to fail. It is told to be quick and sure of itself, and it only knows what you gave it. With the facts and the right part it is often right. With nothing but a guess it is often wrong. Then the power goes out, and you explain the problem without any help.
 
 It is free, needs no account, and the code is open. A small job takes about six minutes.
 
