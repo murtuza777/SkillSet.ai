@@ -81,7 +81,11 @@ const Screens = () => {
   // Null: nobody has decided yet, so it follows from what is saved.
   const [view, setView] = useState<View | null>(null);
   const [invite, setInvite] = useState<Invite | null>(null);
-  const now: View = view ?? (saved?.level ? 'town' : 'title');
+  const now: View = view ?? (saved?.level ? (saved.ending && saved[saved.ending] ? saved.ending : 'town') : 'title');
+  const ending = (now === 'job' && saved?.job?.play.scene === 'later') || (now === 'page' && saved?.page?.scene === 'later') || (now === 'ad' && saved?.ad?.scene === 'friday') ? now : null;
+  // The first picture comes before the saved game is read. It knows of no ending and must not wipe one.
+  const ready = saved !== null;
+  useEffect(() => { if (ready && savedNow().ending !== ending) save({ ending }); }, [ready, ending]);
 
   /** Into a job: the camera flies when we already stand at the door, otherwise the wipe hides the trip. */
   const play = useCallback((skin: Skin, cause?: string, stop?: string) => {
@@ -114,6 +118,7 @@ const Screens = () => {
 
   // A link from a friend: "?job=rosa&bug=2" opens that job with that bug. People without a level catch the first bug before.
   const asked = useRef(false);
+  const links = useRef({ walt: toAd, post: openPage });
   // app/try-again.ts reads this: a page that runs needs no second try.
   useEffect(() => { document.documentElement.setAttribute('data-runs', ''); }, []);
   useEffect(() => {
@@ -125,6 +130,8 @@ const Screens = () => {
     query.delete('job');
     query.delete('bug');
     history.replaceState(null, '', query.size ? `/?${query}` : '/');
+    // The two jobs that are no mission. They need somebody who plays already.
+    if (id === 'walt' || id === 'post') { if (savedNow().level) links.current[id](); return; }
     const own = SKINS.find((skin) => skin.id === id);
     void (own ? Promise.resolve(own) : api.find(id)).then(async (skin) => {
       if (!skin) return;
