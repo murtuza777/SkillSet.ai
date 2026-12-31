@@ -1,6 +1,6 @@
 # SkillSet: what we built, how it works, and how we launch
 
-**Status: live at https://skillset-ai-web.mdmurtuzaali777.workers.dev with a real AI model (DeepSeek V4.1 Flash on Microsoft Azure).** Every push to `main` goes live. The idea and the reasons behind it are in [IDEA.md](IDEA.md). How to run it is in the [README](../README.md).
+**Status: live at https://skillset-ai-web.mdmurtuzaali777.workers.dev with a real AI model (DeepSeek V4.1 Flash on Microsoft Azure).** Every push to `main` goes live. The idea and the reasons behind it are in [IDEA.md](IDEA.md). How to run it is in [RUN-IT.md](RUN-IT.md).
 
 ## The game
 
