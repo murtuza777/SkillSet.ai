@@ -4,15 +4,25 @@
 set -euo pipefail
 site="${1%/}"
 
-page=$(curl -sS --fail --retry 8 --retry-delay 5 --retry-all-errors "$site/")
-grep -q "SkillSet" <<< "$page"
-echo "The page opens."
-
-# Every file the page asks for has to be there. Right after publishing that can take a moment.
-grep -oE '/_next/static/[^"\\ ]+\.(js|css)' <<< "$page" | sort -u | while read -r file; do
-  curl -sS --fail -o /dev/null --retry 8 --retry-delay 3 --retry-all-errors "$site$file"
+# In the first seconds after publishing the old page can still come, and its files are gone. So every try starts with the page.
+whole() {
+  local page file
+  page=$(curl -sS --fail "$site/") && grep -q "SkillSet" <<< "$page" || return 1
+  for file in $(grep -oE '/_next/static/[^"\\ ]+\.(js|css)' <<< "$page" | sort -u) /guide/guide.mp4 /guide/guide-tall.mp4; do
+    curl -sS --fail -o /dev/null -r 0-99 "$site$file" || { echo "Not there yet: $file"; return 1; }
+  done
+}
+for try in {1..12}; do
+  whole && break
+  [ "$try" = 12 ] && { echo "::error::The page or one of its files does not come."; exit 1; }
+  sleep 5
 done
-echo "All its files are there."
+echo "The page opens, and all its files are there."
+
+# An iPhone plays the film only when it comes in parts.
+part=$(curl -sS -o /dev/null -w '%{http_code}' -r 0-1 "$site/guide/guide.mp4")
+[ "$part" = 206 ] || { echo "::error::The film does not come in parts: $part"; exit 1; }
+echo "The film comes in parts."
 
 status=$(curl -sS --fail --retry 5 --retry-delay 5 --retry-all-errors "$site/api/status")
 echo "The API answers: $status"
