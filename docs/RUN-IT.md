@@ -49,7 +49,17 @@ These are optional, and also in `wrangler.jsonc`:
 
 Keep all of them. Without a limit in dollars, or with one that is not a number, the AI stays off. What a game costs, how the limits work together and what they do not count is in [COSTS.md](COSTS.md).
 
-**The real AI on your own computer:** make a file `.dev.vars` in the main folder with the line `AI_API_KEY=your-key`, put your address and model into `wrangler.jsonc`, and start `npm run dev`. Git ignores `.dev.vars`. From then on the game on your computer spends real money, up to the limits above. It counts on its own and does not see what the live site has spent.
+**The real AI on your own computer:** make a file `.dev.vars` in the main folder. Git ignores it, so nothing of it gets into a commit. What stands there wins over `wrangler.jsonc`:
+
+```bash
+AI_ENDPOINT=https://my-name.openai.azure.com
+AI_MODEL=my-deployment
+AI_API_KEY=your-key
+AI_PRICE_IN=0.30
+AI_PRICE_OUT=1.20
+```
+
+Put in the prices of your own model, then start `npm run dev`. From then on the game on your computer spends real money, up to the limits above. It counts on its own and does not see what the live site has spent.
 
 **How good is a model at this game?** This lets it solve every puzzle that comes with the game. Our own checks decide if its code works, and it prints the real cost. Put the key in your shell first, as `AI_API_KEY`:
 
@@ -92,20 +102,22 @@ After adding or changing a secret, open Actions, Deploy, and choose "Run workflo
 You can also publish from your own computer, if Wrangler is signed in there. Set the key once with `npx wrangler secret put AI_API_KEY`, then:
 
 ```bash
-npm run deploy
+SITE_URL=https://your-address npm run deploy
 ```
+
+`SITE_URL` is the address in the picture of shared links. Without it, they show the picture of our site.
 
 **Another address or account?** Change `name` in `wrangler.jsonc`, and set the GitHub variable `SITE_URL` to the new address, so that the test after publishing and the picture of shared links use it. In a new account, run `npx wrangler d1 create skillset-ai-db` and put its id in `wrangler.jsonc`.
 
 ## Your numbers
 
-Starts, finishes, shares, votes and notes, and what the AI has cost each day. It needs the secret `OWNER_KEY`. Without that secret the page stays closed.
+Starts, finishes, shares, votes and notes, and what the AI has cost each day. It needs the secret `OWNER_KEY`: in GitHub as above, or from your own computer with `npx wrangler secret put OWNER_KEY`. Without that secret the page stays closed.
 
 ```bash
 curl -H "Authorization: Bearer YOUR_OWNER_KEY" https://skillset-ai-web.mdmurtuzaali777.workers.dev/api/stats
 ```
 
-What the numbers should tell you is in [PLAN.md](PLAN.md#launch).
+What the numbers should tell you is in [PLAN.md](PLAN.md#what-we-count).
 
 ## Picture quality
 

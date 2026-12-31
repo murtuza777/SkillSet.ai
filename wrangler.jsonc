@@ -16,12 +16,12 @@
   },
   "vars": {
     // The Azure model. Without all three of address, name and key (a secret), the practice crew plays and nothing is spent.
-    // See README, "The AI".
+    // See docs/RUN-IT.md.
     "AI_ENDPOINT": "https://contexer-agent-resource.services.ai.azure.com",
     "AI_MODEL": "DeepSeek-V4.1-Flash-1017",
     // This model can think before it answers. Players should not wait for that.
     "AI_OPTIONS": "{\"thinking\":{\"type\":\"disabled\"}}",
-    // Dollars per million tokens. The daily limit is counted with these, so keep them right.
+    // Dollars per million tokens. Every limit in dollars is counted with these, so keep them right.
     "AI_PRICE_IN": "0.30",
     "AI_PRICE_OUT": "1.20",
     // One game costs about $0.001, at most $0.004. Inventing a new job costs about $0.01. After a limit the practice crew plays.
