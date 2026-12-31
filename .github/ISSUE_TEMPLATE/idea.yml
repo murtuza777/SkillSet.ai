@@ -1,0 +1,33 @@
+name: An idea
+description: A new problem, a shop, a career, or something that would make the game better
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - A mistake that AI or people really make at work
+        - A whole problem, with a client
+        - A new career
+        - The game itself
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: For a mistake at work, tell us what went wrong, who noticed, and what the lazy repair would have been. Please change all names.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would the player learn, or what gets better?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Do you want to build it?
+      options:
+        - label: Yes, I would like to try it myself
