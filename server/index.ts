@@ -339,19 +339,20 @@ app.get('/api/stats', async (c) => {
   const key = c.req.header('authorization')?.replace('Bearer ', '');
   if (!c.env.OWNER_KEY || key !== c.env.OWNER_KEY) return c.json({ error: 'Not found' }, 404);
   const count = (what: string) => c.env.DB.prepare(`SELECT ${what}, COUNT(*) AS votes FROM votes GROUP BY ${what} ORDER BY votes DESC`);
-  const [missions, scenes, votes, feedback, spend, want, pay, wish, moment, notes] = await c.env.DB.batch([
+  const [missions, scenes, votes, feedback, spend, want, pay, wish, moment, who, notes] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT mission, COUNT(*) AS started, SUM(finished) AS finished, SUM(worked) AS worked, SUM(shared) AS shared, ROUND(AVG(CASE WHEN finished THEN seconds END) / 60.0, 1) AS minutes FROM plays GROUP BY mission ORDER BY started DESC LIMIT 30'),
     c.env.DB.prepare('SELECT scene AS stopped_at, COUNT(*) AS plays FROM plays GROUP BY scene ORDER BY plays DESC'),
     c.env.DB.prepare("SELECT value, COUNT(*) AS votes FROM notes WHERE kind = 'vote' GROUP BY value ORDER BY votes DESC LIMIT 20"),
     c.env.DB.prepare("SELECT value, created_at FROM notes WHERE kind = 'feedback' ORDER BY id DESC LIMIT 50"),
     c.env.DB.prepare('SELECT day, calls, ROUND(micros / 1000000.0, 4) AS dollars FROM spend ORDER BY day DESC LIMIT 30'),
     count('want'), count('want, pay'), count('wish'), count('moment'),
+    c.env.DB.prepare('SELECT career, COUNT(*) AS votes, ROUND(AVG(jobs), 1) AS jobs FROM votes GROUP BY career ORDER BY votes DESC'),
     c.env.DB.prepare('SELECT note, want, pay, created_at FROM votes WHERE note IS NOT NULL ORDER BY updated_at DESC LIMIT 50'),
   ]);
   // `votes` and `feedback` come from the two forms the game had before.
   return c.json({
     missions: missions.results, scenes: scenes.results, votes: votes.results, feedback: feedback.results, spend: spend.results,
-    bigger: { want: want.results, pay: pay.results, wish: wish.results, moment: moment.results, notes: notes.results },
+    bigger: { want: want.results, pay: pay.results, wish: wish.results, moment: moment.results, who: who.results, notes: notes.results },
   });
 });
 

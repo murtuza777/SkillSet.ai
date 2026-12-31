@@ -4,6 +4,7 @@ import '@/app/css/numbers.css';
 
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { FIELDS } from '@/game/fields';
 import { PAY_ORDER, PAYS, WANTS, WISHES, type Moment, type Pay, type Want, type Wish } from '@/game/vote';
 
 import { Slab } from './kit/slab';
@@ -16,7 +17,7 @@ interface Stats {
   feedback: { value: string; created_at: string }[];
   spend: { day: string; calls: number; dollars: number }[];
   bigger: {
-    want: (Count & { want: Want })[]; pay: (Count & { want: Want; pay: Pay | null })[]; wish: (Count & { wish: Wish | null })[]; moment: (Count & { moment: Moment })[];
+    want: (Count & { want: Want })[]; pay: (Count & { want: Want; pay: Pay | null })[]; wish: (Count & { wish: Wish | null })[]; moment: (Count & { moment: Moment })[]; who: (Count & { career: string | null; jobs: number })[];
     notes: { note: string; want: Want; pay: Pay | null; created_at: string }[];
   };
 }
@@ -28,7 +29,7 @@ const keep = (key: string) => { try { if (key) sessionStorage.setItem(KEY, key);
 
 const get = async (key: string): Promise<Stats | 'closed' | 'broken'> => {
   // A header can only hold plain letters, so any other key is wrong for sure.
-  if (!/^[\x21-\x7e]+$/.test(key)) return 'closed';
+  if (!/^[\x20-\x7e]+$/.test(key)) return 'closed';
   try {
     const answer = await fetch('/api/stats', { headers: { authorization: `Bearer ${key}` }, cache: 'no-store' });
     return answer.ok ? ((await answer.json()) as Stats) : answer.status === 404 ? 'closed' : 'broken';
@@ -43,6 +44,7 @@ const SCREEN: Record<string, string> = {
   meet: 'Meeting the client', plan: 'Making it go wrong', brief: 'Telling Quill what to do', desk: 'Checking the work', direct: 'Sending it back', dark: 'The power cut', rollout: 'Letting it out',
   decide: 'The decision', tell: 'Telling the client', later: 'Finished', friday: 'Finished (ad)', choose: 'Choosing one of three', check: 'Checking the ad', goal: 'Choosing a goal', notes: 'Notes for Quill', why: 'Saying why',
 };
+const fieldOf = (career: string | null) => FIELDS.find(({ id }) => id === career)?.name ?? 'Not chosen';
 const share = (part: number, all: number) => (all ? `${Math.round((part / all) * 100)}%` : '');
 
 /** Everything in here is put on the page as text, so nothing a player wrote can do anything. */
@@ -77,10 +79,11 @@ const All = ({ stats: { bigger, missions, scenes, spend, votes, feedback } }: { 
       <Table title="What would they pay a month?" about="People often name a higher price than they would really pay." heads={['Price', 'Yes', 'Maybe']} rows={wantOf('yes') + wantOf('maybe') ? [...PAY_ORDER.map((pay) => [PAYS[pay], payOf('yes', pay), payOf('maybe', pay)]), ['Did not say', payOf('yes', null), payOf('maybe', null)]] : []} />
       <Table title="What should it have?" heads={['Wish', 'Votes']} rows={bigger.wish.filter(({ wish }) => wish).map(({ wish, votes: n }) => [WISHES[wish!] ?? wish, n])} />
       <Table title="When did they vote?" heads={['Moment', 'Votes']} rows={bigger.moment.map(({ moment, votes: n }) => [MOMENT[moment], n])} />
+      <Table title="Who voted?" about="Their work in the game, and how many different jobs they had finished." heads={['Career', 'Votes', 'Jobs']} rows={bigger.who.map(({ career, votes: n, jobs }) => [fieldOf(career), n, jobs])} />
       <Table full title="Jobs" about="How often each job was started, finished, finished with a repair that held, and shared." heads={['Job', 'Started', 'Finished', 'Held', 'Shared', 'Minutes']} rows={missions.map(({ mission, started, finished, worked, shared, minutes }) => [mission, started, finished, worked ?? 0, shared, minutes])} />
       <Table title="Where people stop" about="The last screen of every job." heads={['Screen', 'Jobs', 'Share']} rows={scenes.map(({ stopped_at, plays: n }) => [SCREEN[stopped_at] ?? stopped_at, n, share(n, plays)])} />
       <Table title="What the AI cost" about="Days are counted in UTC." heads={['Day', 'Questions', 'Dollars']} rows={spend.map(({ day, calls, dollars }) => [day, calls, `$${dollars.toFixed(4)}`])} />
-      <Notes title="What they wrote" notes={bigger.notes.map(({ note, want, pay, created_at }) => ({ text: note, about: `${WANTS[want]}${pay ? `. ${PAYS[pay]}` : ''}. ${created_at.slice(0, 10)}` }))} />
+      <Notes title="What they wrote (the newest 50)" notes={bigger.notes.map(({ note, want, pay, created_at }) => ({ text: note, about: `${WANTS[want]}${pay ? `. ${PAYS[pay]}` : ''}. ${created_at.slice(0, 10)}` }))} />
       {votes.length > 0 && <Table title="The old vote" about="From before the bigger version was asked about." heads={['What should come next?', 'Votes']} rows={votes.map(({ value, votes: n }) => [value, n])} />}
       {feedback.length > 0 && <Notes title="Old notes" notes={feedback.map(({ value, created_at }) => ({ text: value, about: created_at.slice(0, 10) }))} />}
     </div>

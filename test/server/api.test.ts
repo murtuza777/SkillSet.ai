@@ -426,6 +426,7 @@ describe('results', () => {
       expect(now.bigger.pay).toEqual([{ want: 'yes', pay: '5', votes: 2 }, { want: 'no', pay: null, votes: 1 }]);
       expect(now.bigger.wish).toContainEqual({ wish: 'farm', votes: 1 });
       expect(now.bigger.moment).toHaveLength(3);
+      expect(now.bigger.who.reduce((sum, { votes }) => sum + Number(votes), 0)).toBe(3);
       expect(now.bigger.notes).toEqual([{ note: '<b>Hi</b>', want: 'yes', pay: '5', created_at: expect.any(String) }]);
       expect([now.votes, now.feedback]).toEqual([[], []]);
       expect((await call('/api/stats')).data).toEqual({ error: 'Not found' });

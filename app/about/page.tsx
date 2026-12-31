@@ -64,7 +64,7 @@ export default function About() {
           <li>We save how far each game got, which skills it showed and how long it took. There is no name, email or account attached to it.</li>
           <li>What you type to the crew goes to an AI model on Microsoft Azure to get an answer. We do not store it. Please leave out names and private things.</li>
           <li>The jobs you make can be opened by anyone who has the link. The words you typed to make one are saved with it.</li>
-          <li>If you vote on a bigger version, we save your answers, your note, the work you chose and how many jobs you finished. A random number from your browser makes sure that you count once. A person reads the notes, so please leave out names.</li>
+          <li>If you vote on a bigger version, we save your answers, your note, the work you chose, how many jobs you finished, the date, and when we asked. A random number from your browser makes sure that you count once. A person reads the notes, so please leave out names.</li>
           <li>To stop abuse we count requests with a code made from your internet address. It changes every day, and we delete the old ones.</li>
           <li>No ads, no trackers, no cookies.</li>
         </ul>
