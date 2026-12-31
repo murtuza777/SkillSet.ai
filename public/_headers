@@ -13,6 +13,9 @@
 /world/*
   Cache-Control: public, max-age=86400
 
+/guide/*
+  Cache-Control: public, max-age=86400
+
 /art/*
   Cache-Control: public, max-age=86400
 

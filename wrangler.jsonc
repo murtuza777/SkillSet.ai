@@ -10,7 +10,8 @@
     "binding": "ASSETS",
     // Static files never wake the Worker, so they cost nothing. What does not exist goes to the Worker:
     // the rules in public/_headers would tell browsers to remember "not found" for a year.
-    "run_worker_first": ["/api/*"],
+    // The film has to come in parts, or an iPhone does not play it (server/film.ts).
+    "run_worker_first": ["/api/*", "/guide/*"],
     "not_found_handling": "none"
   },
   "vars": {

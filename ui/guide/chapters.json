@@ -1,1 +1,19 @@
-{ "long": 60, "chapters": [{ "id": "start", "name": "The idea", "at": 0, "scenes": [] }] }
+{
+  "long": 110.1,
+  "bytes": {"guide.mp4": 18271704, "guide-tall.mp4": 15213745},
+  "chapters": [
+    {"id": "start", "name": "The idea", "at": 0.0, "scenes": []},
+    {"id": "call", "name": "A call", "at": 5.1, "scenes": ["town/town", "town/offer"]},
+    {"id": "ask", "name": "Ask", "at": 13.17, "scenes": ["job/meet", "page/meet", "ad/meet"]},
+    {"id": "wrong", "name": "Make it go wrong", "at": 20.47, "scenes": ["job/plan"]},
+    {"id": "scout", "name": "Scout", "at": 32.93, "scenes": []},
+    {"id": "quill", "name": "Tell Quill", "at": 38.6, "scenes": ["job/brief", "ad/brief"]},
+    {"id": "test", "name": "Test the fix", "at": 47.63, "scenes": ["job/desk", "job/direct", "ad/check"]},
+    {"id": "dark", "name": "Explain it", "at": 59.43, "scenes": ["job/dark", "job/code", "job/light"]},
+    {"id": "decide", "name": "Decide", "at": 69.17, "scenes": ["job/decide", "job/tell", "ad/decide"]},
+    {"id": "month", "name": "One month later", "at": 75.13, "scenes": ["job/later", "page/later", "ad/friday"]},
+    {"id": "career", "name": "Your work", "at": 83.03, "scenes": []},
+    {"id": "big", "name": "Bigger companies", "at": 89.47, "scenes": ["job/rollout"]},
+    {"id": "own", "name": "Your own job", "at": 98.4, "scenes": []}
+  ]
+}

@@ -11,9 +11,11 @@ import { SKINS } from '../game/skins';
 import { bestMatch } from '../game/text';
 import { draw } from '../game/traps';
 import type { Skin } from '../game/types';
+import film from '../ui/guide/chapters.json';
 import { ask, isOn, type Job } from './ai';
 import { badRule, draftJob, heard, mendDraft, mendStory, readStory, readerJob, storyJob } from './case-job';
 import type { Env } from './env';
+import { inParts } from './film';
 import { build, changePage, listen, mendAd, talk, untold, understandCheck, writeAd } from './jobs';
 import { allow, spentToday } from './money';
 
@@ -322,6 +324,11 @@ app.get('/api/stats', async (c) => {
     c.env.DB.prepare('SELECT day, calls, ROUND(micros / 1000000.0, 4) AS dollars FROM spend ORDER BY day DESC LIMIT 30'),
   ]);
   return c.json({ missions: missions.results, scenes: scenes.results, votes: votes.results, feedback: feedback.results, spend: spend.results });
+});
+
+app.get('/guide/:file', async (c) => {
+  const file = await c.env.ASSETS?.fetch(new URL(c.req.path, c.req.url));
+  return file?.ok ? inParts(file, c.req.header('range'), (film.bytes as Record<string, number>)[c.req.param('file')]) : c.notFound();
 });
 
 app.notFound(async (c) => {

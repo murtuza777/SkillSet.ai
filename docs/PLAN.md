@@ -46,7 +46,7 @@ You do not get the same problem twice until you have seen the others. All compan
 
 No menu and no explanation. Quill shouts "FIXED!", you order a burger, you cut the wifi, and the till charges twice. The bug climbs out and you drop a jar over it. Then come the two questions, and the phone rings.
 
-**The guide:** a film of the game itself, a minute and a half long, behind the "Guide" button that is always at the top. It is really played, step by step, by a script: no drawings, no made-up screens. It opens at the part you are in, has one button for each part, captions, a version for phones, and the same in words for everybody who would rather read. On the screen itself there is only ever one thing to do: the world on one side, one panel on the other, one next step.
+**The guide:** a film of the game itself, just under two minutes long, behind the "Guide" button that is always at the top. It is really played, step by step, by a script: no drawings, no made-up screens. It opens at the part you are in, has one button for each part, captions, a version for phones, and the same in words for everybody who would rather read. On the screen itself there is only ever one thing to do: the world on one side, one panel on the other, one next step.
 
 ### One night, step by step
 
@@ -166,8 +166,8 @@ These are estimates from our real prompts at $0.30 in and $1.20 out for a millio
 
 | | Result |
 |---|---|
-| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 413 automatic tests |
-| API: limits, broken AI, 40 players at the same moment, the request to Azure, private statistics, a slow AI, missing files, inventing problems | 32 automatic tests |
+| Rules, all puzzles, the invented problems that come with the game, careers and calls, the ad, the guide, voices and sound, robot players, driving, the packed models | 414 automatic tests |
+| API: limits, the film in parts, broken AI, 40 players at the same moment, the request to Azure, private statistics, a slow AI, missing files, inventing problems | 35 automatic tests |
 | Full plays in a real browser, desktop and phone, all three levels, with and without a pretend AI | Work from start to end |
 | Hostile code in the locked box: page, storage, network, endless loops, endless memory, faked results | All blocked. Code that eats memory without end crashed the tab with the first, longer timer. With the shorter one it is stopped, but on a weak device it could still happen. A refresh brings the game back |
 | Every town job in a real browser: phone, small phone, desktop, keyboard only, reduced motion, without 3D, and lost on purpose | Work from start to end |

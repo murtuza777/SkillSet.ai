@@ -47,6 +47,9 @@ describe('the film', () => {
   it('only names screens that exist', () => {
     for (const { scenes } of chapters) for (const one of scenes as string[]) { const [flow, scene] = one.split('/'); expect(SCENES[flow as HelpFlow], one).toContain(scene); }
   });
+  it('tells the server how big it is, so that it can be sent in parts', () => {
+    for (const file of ['guide.mp4', 'guide-tall.mp4'] as const) expect(film.bytes[file], file).toBe(statSync(`public/guide/${file}`).size);
+  });
   it('lies next to the game, wide and upright, small enough to be served', () => {
     for (const file of ['guide.mp4', 'guide-tall.mp4', 'guide.webp', 'guide-tall.webp', 'guide.vtt']) {
       const { size } = statSync(`public/guide/${file}`);

@@ -35,9 +35,15 @@ export const Film = ({ at, onClose }: { at?: At; onClose: () => void }) => {
   const [reading, setReading] = useState(false);
   const [from] = useState(() => chapters.find(({ scenes }) => at && (scenes as string[]).includes(`${at.flow}/${at.scene}`))?.at ?? 0);
   const [now, setNow] = useState(chapterAt(from));
+  const parts = useRef<HTMLOListElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
 
+  // On a phone the row of parts is longer than the screen.
+  useEffect(() => {
+    const row = parts.current, one = row?.children[now] as HTMLElement | undefined;
+    if (row && one) row.scrollTo({ left: one.offsetLeft - (row.clientWidth - one.offsetWidth) / 2, behavior: 'smooth' });
+  }, [now, reading]);
   // The game holds its breath while the film talks.
   useEffect(() => { hush(true); return () => hush(false); }, []);
   useEffect(() => {
@@ -72,7 +78,7 @@ export const Film = ({ at, onClose }: { at?: At; onClose: () => void }) => {
           <track kind="captions" srcLang="en" label="English" src="/guide/guide.vtt" />
         </video>
       )}
-      {!reading && <ol aria-label="Parts of the film">{chapters.map((one, i) => <li key={one.id}><button type="button" aria-current={i === now} onClick={() => jump(one.at)}>{one.name}</button></li>)}</ol>}
+      {!reading && <ol ref={parts} aria-label="Parts of the film">{chapters.map((one, i) => <li key={one.id}><button type="button" aria-current={i === now} onClick={() => jump(one.at)}>{one.name}</button></li>)}</ol>}
     </div>,
     document.body,
   );
